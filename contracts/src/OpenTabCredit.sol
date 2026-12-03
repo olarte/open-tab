@@ -122,37 +122,24 @@ contract OpenTabCredit is Ownable {
         activeLoanId[family] = loanId;
         poolBalance -= amount;
         
-        // Transfer USDC to this contract first for premium collection
-        // The caller (checkout) will handle the actual payment to merchant
+        // Transfer loan amount to caller (checkout)
         require(usdc.transfer(msg.sender, amount), "Loan transfer failed");
         
-        // Collect insurance premium (caller must have approved this)
-        // Premium is collected from the family's account separately
-        
-        emit LoanOpened(loanId, family, amount, premium);
-        return loanId;
-    }
-
-    /**
-     * @notice Collect insurance premium for a loan
-     * @dev Separate call to handle premium payment
-     */
-    function collectPremium(uint256 loanId) external {
-        Loan storage loan = loans[loanId];
-        require(loan.id == loanId, "Loan does not exist");
-        require(!loan.repaid && !loan.defaulted, "Loan not active");
-        
-        // Transfer premium from caller to this contract
+        // Auto-collect insurance premium from family
+        // Family (or checkout on behalf) must have approved this contract
         require(
-            usdc.transferFrom(msg.sender, address(this), loan.insurancePremium),
+            usdc.transferFrom(family, address(this), premium),
             "Premium transfer failed"
         );
         
-        // Approve insurance contract to collect
-        require(usdc.approve(address(insurance), loan.insurancePremium), "Approval failed");
+        // Approve insurance contract to collect the premium
+        require(usdc.approve(address(insurance), premium), "Premium approval failed");
         
-        // Insurance collects premium
-        insurance.collectPremium(loanId, loan.family, loan.principal);
+        // Insurance collects premium automatically
+        insurance.collectPremium(loanId, family, amount);
+        
+        emit LoanOpened(loanId, family, amount, premium);
+        return loanId;
     }
 
     /**
