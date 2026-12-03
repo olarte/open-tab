@@ -468,6 +468,41 @@ contract OpenTabTest is Test {
         assertLt(credit.poolBalance(), poolBalanceBefore);
     }
 
+    function test_LoanTermIsConfigurable() public {
+        assertEq(credit.loanDuration(), 7 days);
+
+        vm.prank(family);
+        vm.expectRevert();
+        credit.setLoanDuration(60);
+
+        vm.prank(owner);
+        vm.expectRevert("Invalid loan term");
+        credit.setLoanDuration(59);
+
+        vm.prank(owner);
+        credit.setLoanDuration(60);
+
+        vm.prank(owner);
+        credit.setCheckout(address(this));
+
+        uint256 loanId = credit.draw(family, 10_000000, "one-minute");
+        assertEq(credit.getLoan(loanId).dueDate, block.timestamp + 60);
+
+        vm.prank(owner);
+        vm.expectRevert("Loan not overdue");
+        credit.markDefault(loanId);
+
+        vm.warp(block.timestamp + 61);
+        vm.prank(owner);
+        credit.markDefault(loanId);
+        assertTrue(credit.getLoan(loanId).defaulted);
+
+        vm.prank(owner);
+        credit.setLoanDuration(7 days);
+        uint256 customId = credit.drawWithTerm(family, 5_000000, "custom", 120);
+        assertEq(credit.getLoan(customId).dueDate, block.timestamp + 120);
+    }
+
     function test_LoanRepayment() public {
         // Create a loan (via checkout to pass authorization)
         uint256 loanAmount = 25_000000; // $25

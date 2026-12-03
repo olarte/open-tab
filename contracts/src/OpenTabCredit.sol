@@ -34,8 +34,10 @@ contract OpenTabCredit is Ownable {
     mapping(address => uint256) public activeLoanId; // family => loanId
     uint256 public poolBalance;
     
-    // Demo parameters
-    uint256 public constant LOAN_DURATION = 7 days; // Grace period for demo
+    // Demo parameters. Admin can shorten the term (minimum 1 minute) for a testnet default.
+    uint256 public loanDuration = 7 days;
+    uint256 public constant MIN_LOAN_DURATION = 60;
+    uint256 public constant MAX_LOAN_DURATION = 90 days;
     uint256 public constant MIN_LOAN = 1_000000; // $1
     
     // Events
@@ -44,6 +46,7 @@ contract OpenTabCredit is Ownable {
     event LoanRepaid(uint256 indexed loanId, address indexed family, uint256 amount);
     event LoanDefaulted(uint256 indexed loanId, address indexed family, uint256 principal);
     event InsuranceClaim(uint256 indexed loanId, uint256 amount, bool fullyCovered);
+    event LoanDurationUpdated(uint256 duration);
 
     constructor(address _usdc, address _insurance, address _policy) Ownable(msg.sender) {
         require(_usdc != address(0), "Invalid USDC address");
@@ -86,10 +89,41 @@ contract OpenTabCredit is Ownable {
     }
 
     /**
-     * @notice Open a new loan (draw credit)
+     * @notice Set the default loan term. Minimum is 60 seconds so a testnet demo can default quickly.
+     */
+    function setLoanDuration(uint256 duration) external onlyOwner {
+        require(duration >= MIN_LOAN_DURATION && duration <= MAX_LOAN_DURATION, "Invalid loan term");
+        loanDuration = duration;
+        emit LoanDurationUpdated(duration);
+    }
+
+    /**
+     * @notice Open a new loan (draw credit) using the admin-set term
      * @dev Only callable by checkout contract to prevent unauthorized loan creation
      */
     function draw(address family, uint256 amount, string memory purpose) external returns (uint256 loanId) {
+        return _draw(family, amount, purpose, loanDuration);
+    }
+
+    /**
+     * @notice Open a loan with an explicit term. Zero is not accepted; pass the default via draw.
+     */
+    function drawWithTerm(
+        address family,
+        uint256 amount,
+        string memory purpose,
+        uint256 duration
+    ) external returns (uint256 loanId) {
+        require(duration >= MIN_LOAN_DURATION && duration <= MAX_LOAN_DURATION, "Invalid loan term");
+        return _draw(family, amount, purpose, duration);
+    }
+
+    function _draw(
+        address family,
+        uint256 amount,
+        string memory,
+        uint256 duration
+    ) internal returns (uint256 loanId) {
         require(msg.sender == checkout, "Only checkout can draw credit");
         require(family != address(0), "Invalid family address");
         require(amount >= MIN_LOAN, "Loan amount too small");
@@ -114,7 +148,7 @@ contract OpenTabCredit is Ownable {
             principal: amount,
             insurancePremium: premium,
             timestamp: block.timestamp,
-            dueDate: block.timestamp + LOAN_DURATION,
+            dueDate: block.timestamp + duration,
             repaid: false,
             defaulted: false
         });
