@@ -38,7 +38,7 @@ forge script script/DeployV3.s.sol:DeployV3 \
   --verify
 ```
 
-The script deploys Policy, Insurance, Credit, and Checkout. Credit can pay insurance claims. The deployer stays the insurance admin (reserve and premium rate). If `HOUSEHOLD_ACCOUNT` and `HOUSEHOLD_OWNER` are set, it registers the household.
+The script deploys Policy, Insurance, Credit, and Checkout. Credit can pay insurance claims. The deployer stays the insurance admin (reserve and premium rate). If `HOUSEHOLD_ACCOUNT` and `HOUSEHOLD_OWNER` are set, it registers the household. `HOUSEHOLD` still works when `HOUSEHOLD_ACCOUNT` is unset.
 
 Copy the four addresses into `DEPLOYMENTS.md` and into:
 

@@ -19,7 +19,8 @@ import {OpenTabCheckout} from "../src/OpenTabCheckout.sol";
  * - PROTOCOL_TREASURY (defaults to the deployer)
  * - AGENT_WALLET (defaults to the deployer)
  * - LOAN_DURATION_SECONDS (defaults to 7 days; minimum 60)
- * - HOUSEHOLD and HOUSEHOLD_OWNER (both set: register the household)
+ * - HOUSEHOLD_ACCOUNT and HOUSEHOLD_OWNER (both set: register the household)
+ *   HOUSEHOLD is still accepted when HOUSEHOLD_ACCOUNT is unset
  * - ETHERSCAN_API_KEY (only for --verify)
  *
  *   forge script script/DeployV3.s.sol:DeployV3 \
@@ -36,7 +37,7 @@ contract DeployV3 is Script {
         address protocolTreasury = vm.envOr("PROTOCOL_TREASURY", deployer);
         address agentWallet = vm.envOr("AGENT_WALLET", deployer);
         uint256 loanDuration = vm.envOr("LOAN_DURATION_SECONDS", uint256(0));
-        address household = vm.envOr("HOUSEHOLD", address(0));
+        address household = vm.envOr("HOUSEHOLD_ACCOUNT", vm.envOr("HOUSEHOLD", address(0)));
         address householdOwner = vm.envOr("HOUSEHOLD_OWNER", address(0));
 
         vm.startBroadcast(deployerPrivateKey);
