@@ -208,11 +208,12 @@ contract OpenTabTest is Test {
     function test_UnauthorizedRecordSpendReverts() public {
         uint256 amount = 20_000000;
         address attacker = address(0x999);
+        bytes32 orderId = keccak256("test-order");
 
         // Should revert because only checkout can record spend
         vm.prank(attacker);
         vm.expectRevert("Only checkout can record spend");
-        policy.recordSpend(amount);
+        policy.recordSpend(amount, orderId);
     }
 
     function test_NoFundsStuckInCheckout() public {
@@ -320,6 +321,67 @@ contract OpenTabTest is Test {
         assertEq(usdc.balanceOf(owner), ownerBalanceBefore, "Owner should not pay");
     }
 
+    function test_OrderReplayPrevention() public {
+        // Make a payment
+        uint256 amount = 10_000000;
+        bytes32 orderId = keccak256("replay-test");
+
+        vm.prank(family);
+        checkout.pay(family, merchant1, amount, orderId, false);
+
+        // Try to replay the same order
+        vm.prank(family);
+        vm.expectRevert("Order ID already used");
+        checkout.pay(family, merchant1, amount, orderId, false);
+    }
+
+    function test_ApprovalBindingAndExpiry() public {
+        uint256 amount = 70_000000; // Over threshold
+        bytes32 orderId = keccak256("bound-order");
+
+        // Approve for specific family/merchant/amount
+        vm.prank(owner);
+        policy.approveOrder(orderId, family, merchant1, amount, block.timestamp + 1 hours);
+
+        // Try different family - should fail
+        address otherFamily = address(0x888);
+        vm.startPrank(owner);
+        usdc.mint(otherFamily, 100_000000);
+        vm.stopPrank();
+        vm.startPrank(otherFamily);
+        usdc.approve(address(checkout), type(uint256).max);
+        vm.expectRevert("Approval for different family");
+        checkout.pay(otherFamily, merchant1, amount, orderId, false);
+        vm.stopPrank();
+
+        // Try different merchant - should fail
+        vm.prank(family);
+        vm.expectRevert("Approval for different merchant");
+        checkout.pay(family, merchant2, amount, orderId, false);
+
+        // Try different amount - should fail
+        vm.prank(family);
+        vm.expectRevert("Approval for different amount");
+        checkout.pay(family, merchant1, amount + 1_000000, orderId, false);
+
+        // Correct parameters should work
+        vm.prank(family);
+        uint256 paymentId = checkout.pay(family, merchant1, amount, orderId, false);
+        assertGt(paymentId, 0);
+
+        // Test expiry
+        bytes32 expiredOrderId = keccak256("expired-order");
+        vm.prank(owner);
+        policy.approveOrder(expiredOrderId, family, merchant1, amount, block.timestamp + 100);
+        
+        // Warp past expiry
+        vm.warp(block.timestamp + 200);
+        
+        vm.prank(family);
+        vm.expectRevert("Approval expired");
+        checkout.pay(family, merchant1, amount, expiredOrderId, false);
+    }
+
     function test_PaymentOverMonthlyCap() public {
         // Try to pay more than monthly cap
         uint256 amount = 250_000000; // $250 - exceeds $200 cap
@@ -394,7 +456,7 @@ contract OpenTabTest is Test {
         bytes32 orderId = keccak256("order-over-threshold");
 
         // Should require approval
-        (bool canProceed, bool needsApproval,,,) = checkout.quote(merchant1, amount, orderId);
+        (bool canProceed, bool needsApproval,,,) = checkout.quote(family, merchant1, amount, orderId);
         assertTrue(needsApproval);
 
         // Try to pay without approval - should fail
@@ -402,9 +464,9 @@ contract OpenTabTest is Test {
         vm.expectRevert("Requires approval");
         checkout.pay(family, merchant1, amount, orderId, false);
 
-        // Approve order
+        // Approve order with expiry (1 hour from now)
         vm.prank(owner);
-        policy.approveOrder(orderId, merchant1, amount);
+        policy.approveOrder(orderId, family, merchant1, amount, block.timestamp + 1 hours);
 
         // Now should be able to pay
         vm.prank(family);
@@ -468,7 +530,7 @@ contract OpenTabTest is Test {
         bytes32 orderId = keccak256("quote-test");
 
         (bool canProceed, bool needsApproval,, uint256 totalFee, string memory reason) =
-            checkout.quote(merchant1, amount, orderId);
+            checkout.quote(family, merchant1, amount, orderId);
 
         assertTrue(canProceed);
         assertFalse(needsApproval); // Under threshold

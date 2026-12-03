@@ -172,6 +172,7 @@ contract OpenTabCheckout is Ownable {
      * @notice Quote an order (check policy and calculate fees)
      */
     function quote(
+        address family,
         address merchant,
         uint256 amount,
         bytes32 orderId
@@ -189,7 +190,7 @@ contract OpenTabCheckout is Ownable {
         
         // Check policy
         (bool policyOk, bool approval, string memory policyReason) = 
-            policy.checkOrder(merchant, amount, orderId);
+            policy.checkOrder(family, merchant, amount, orderId);
         
         if (!policyOk) {
             return (false, approval, false, 0, policyReason);
@@ -227,7 +228,7 @@ contract OpenTabCheckout is Ownable {
         
         // Check policy
         (bool canProceed, bool needsApproval, string memory reason) = 
-            policy.checkOrder(merchant, amount, orderId);
+            policy.checkOrder(family, merchant, amount, orderId);
         
         require(canProceed, reason);
         require(!needsApproval, "Order requires approval");
@@ -288,8 +289,8 @@ contract OpenTabCheckout is Ownable {
         
         orderToPayment[orderId] = paymentId;
         
-        // Record spend in policy
-        policy.recordSpend(amount);
+        // Record spend in policy and mark order as used
+        policy.recordSpend(amount, orderId);
         
         emit PaymentProcessed(paymentId, orderId, family, merchant, amount, totalFee, loanId);
         emit FeeSplit(paymentId, protocolFee, merchantBonus, agentBonus);

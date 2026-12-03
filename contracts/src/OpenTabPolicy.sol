@@ -26,8 +26,17 @@ contract OpenTabPolicy is Ownable {
     mapping(address => bool) public allowedMerchants;
     address[] public merchantList;
     
-    // Order approval tracking
-    mapping(bytes32 => bool) public approvedOrders;
+    // Order approval tracking with binding and expiry
+    struct OrderApproval {
+        address family;
+        address merchant;
+        uint256 amount;
+        uint256 expiry;
+        bool used;
+    }
+    
+    mapping(bytes32 => OrderApproval) public orderApprovals;
+    mapping(bytes32 => bool) public usedOrderIds;
     
     // Events
     event LimitsUpdated(uint256 monthlyCap, uint256 reviewThreshold, uint256 creditLimit);
@@ -77,12 +86,45 @@ contract OpenTabPolicy is Ownable {
     }
 
     /**
-     * @notice Approve a specific order (for over-threshold purchases)
+     * @notice Approve a specific order with binding and expiry
+     * @param orderId Unique order identifier
+     * @param family Family account for this order
+     * @param merchant Merchant for this order
+     * @param amount Exact amount for this order
+     * @param expiry Timestamp when approval expires
      */
-    function approveOrder(bytes32 orderId, address merchant, uint256 amount) external onlyOwner {
+    function approveOrder(
+        bytes32 orderId,
+        address family,
+        address merchant,
+        uint256 amount,
+        uint256 expiry
+    ) external onlyOwner {
         require(allowedMerchants[merchant], "Merchant not allowed");
-        approvedOrders[orderId] = true;
+        require(expiry > block.timestamp, "Expiry must be in future");
+        require(!usedOrderIds[orderId], "Order ID already used");
+        
+        orderApprovals[orderId] = OrderApproval({
+            family: family,
+            merchant: merchant,
+            amount: amount,
+            expiry: expiry,
+            used: false
+        });
+        
         emit OrderApproved(orderId, merchant, amount);
+    }
+    
+    /**
+     * @notice Mark an order as used (called by checkout after payment)
+     */
+    function markOrderUsed(bytes32 orderId) external {
+        require(msg.sender == checkout, "Only checkout can mark used");
+        require(orderApprovals[orderId].family != address(0), "Order not approved");
+        require(!orderApprovals[orderId].used, "Order already used");
+        
+        orderApprovals[orderId].used = true;
+        usedOrderIds[orderId] = true;
     }
 
     /**
@@ -97,6 +139,7 @@ contract OpenTabPolicy is Ownable {
      * @dev Called by checkout before payment
      */
     function checkOrder(
+        address family,
         address merchant,
         uint256 amount,
         bytes32 orderId
@@ -122,9 +165,34 @@ contract OpenTabPolicy is Ownable {
 
         // Check if needs review
         if (amount > reviewThreshold) {
-            if (!approvedOrders[orderId]) {
+            OrderApproval memory approval = orderApprovals[orderId];
+            
+            if (approval.family == address(0)) {
+                // Not approved at all
                 return (false, true, "Requires approval");
             }
+            
+            // Verify approval binding
+            if (approval.family != family) {
+                return (false, false, "Approval for different family");
+            }
+            if (approval.merchant != merchant) {
+                return (false, false, "Approval for different merchant");
+            }
+            if (approval.amount != amount) {
+                return (false, false, "Approval for different amount");
+            }
+            if (approval.expiry < block.timestamp) {
+                return (false, false, "Approval expired");
+            }
+            if (approval.used) {
+                return (false, false, "Order already paid");
+            }
+        }
+        
+        // Check for replay/double-pay
+        if (usedOrderIds[orderId]) {
+            return (false, false, "Order ID already used");
         }
 
         return (true, false, "");
@@ -142,8 +210,19 @@ contract OpenTabPolicy is Ownable {
      * @notice Record a completed purchase
      * @dev Only callable by checkout to prevent spend manipulation
      */
-    function recordSpend(uint256 amount) external {
+    function recordSpend(uint256 amount, bytes32 orderId) external {
         require(msg.sender == checkout, "Only checkout can record spend");
+        
+        // Mark order as used to prevent replay
+        if (usedOrderIds[orderId]) {
+            revert("Order already used");
+        }
+        usedOrderIds[orderId] = true;
+        
+        // Also mark approval as used if it exists
+        if (orderApprovals[orderId].family != address(0)) {
+            orderApprovals[orderId].used = true;
+        }
         // Reset period if 30 days have passed
         if (block.timestamp >= periodStartTime + 30 days) {
             currentPeriodId++;
