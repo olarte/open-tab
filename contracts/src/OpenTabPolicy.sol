@@ -291,4 +291,180 @@ contract OpenTabPolicy is Ownable {
             periodStartTime
         );
     }
+
+    // --- Per-agent policies. The household owner creates and revokes agents. ---
+
+    struct AgentPolicy {
+        address household;
+        string name;
+        string goal;
+        uint256 monthlyBudget;
+        uint256 spent;
+        uint256 periodStart;
+        uint256 creditCap;
+        bool active;
+        uint256 merchantCount;
+        uint256 categoryCount;
+    }
+
+    mapping(address => AgentPolicy) public agentPolicies;
+    mapping(address => address[]) private householdAgentList;
+    mapping(address => mapping(address => bool)) public agentMerchantAllowed;
+    mapping(address => mapping(bytes32 => bool)) public agentCategoryAllowed;
+    mapping(address => address) public householdOwner;
+
+    event HouseholdRegistered(address indexed household, address indexed owner);
+    event AgentCreated(
+        address indexed household,
+        address indexed agent,
+        string name,
+        string goal,
+        uint256 monthlyBudget,
+        uint256 creditCap
+    );
+    event AgentRevoked(address indexed household, address indexed agent);
+    event AgentSpendRecorded(address indexed agent, uint256 amount, uint256 totalSpent);
+
+    /**
+     * @notice Bind a household account to the owner who may create its agents
+     */
+    function registerHousehold(address household, address owner_) external onlyOwner {
+        require(household != address(0) && owner_ != address(0), "Invalid household");
+        householdOwner[household] = owner_;
+        emit HouseholdRegistered(household, owner_);
+    }
+
+    function agentHousehold(address agent) external view returns (address) {
+        return agentPolicies[agent].household;
+    }
+
+    function isActiveAgent(address agent) external view returns (bool) {
+        return agentPolicies[agent].active;
+    }
+
+    /**
+     * @notice Create a specialist agent. Only the household owner.
+     * @param allowedCategories Empty means no category restriction. A non-empty list is enforced.
+     */
+    function createAgent(
+        address household,
+        address agent,
+        string calldata name,
+        string calldata goal,
+        uint256 monthlyBudget,
+        uint256 creditCap,
+        address[] calldata merchants,
+        bytes32[] calldata allowedCategories
+    ) external {
+        require(msg.sender == householdOwner[household], "Only household owner");
+        require(agent != address(0), "Invalid agent");
+        require(agentPolicies[agent].household == address(0), "Agent already exists");
+        require(bytes(name).length > 0, "Name required");
+        require(monthlyBudget > 0, "Budget required");
+
+        agentPolicies[agent] = AgentPolicy({
+            household: household,
+            name: name,
+            goal: goal,
+            monthlyBudget: monthlyBudget,
+            spent: 0,
+            periodStart: block.timestamp,
+            creditCap: creditCap,
+            active: true,
+            merchantCount: merchants.length,
+            categoryCount: allowedCategories.length
+        });
+
+        for (uint256 i = 0; i < merchants.length; i++) {
+            require(merchants[i] != address(0), "Invalid merchant");
+            agentMerchantAllowed[agent][merchants[i]] = true;
+        }
+        for (uint256 i = 0; i < allowedCategories.length; i++) {
+            agentCategoryAllowed[agent][allowedCategories[i]] = true;
+        }
+
+        householdAgentList[household].push(agent);
+        emit AgentCreated(household, agent, name, goal, monthlyBudget, creditCap);
+    }
+
+    function revokeAgent(address agent) external {
+        AgentPolicy storage agentPolicy = agentPolicies[agent];
+        require(agentPolicy.household != address(0), "Unknown agent");
+        require(msg.sender == householdOwner[agentPolicy.household], "Only household owner");
+        require(agentPolicy.active, "Agent already revoked");
+        agentPolicy.active = false;
+        emit AgentRevoked(agentPolicy.household, agent);
+    }
+
+    /**
+     * @notice Check an agent's own budget, merchant list, category list, and credit cap
+     */
+    function checkAgent(
+        address agent,
+        address household,
+        address merchant,
+        uint256 amount,
+        bytes32 category,
+        bool useCredit
+    ) external view returns (bool ok, string memory reason) {
+        AgentPolicy storage agentPolicy = agentPolicies[agent];
+        if (agentPolicy.household == address(0) || !agentPolicy.active) {
+            return (false, "Agent not active");
+        }
+        if (agentPolicy.household != household) {
+            return (false, "Agent not in household");
+        }
+        if (!agentMerchantAllowed[agent][merchant]) {
+            return (false, "Merchant not allowed for agent");
+        }
+        if (agentPolicy.categoryCount > 0 && !agentCategoryAllowed[agent][category]) {
+            return (false, "Category not allowed for agent");
+        }
+        uint256 spentNow = block.timestamp >= agentPolicy.periodStart + 30 days ? 0 : agentPolicy.spent;
+        if (spentNow + amount > agentPolicy.monthlyBudget) {
+            return (false, "Exceeds agent budget");
+        }
+        if (useCredit && amount > agentPolicy.creditCap) {
+            return (false, "Exceeds agent credit cap");
+        }
+        return (true, "");
+    }
+
+    function recordAgentSpend(address agent, uint256 amount) external {
+        require(msg.sender == checkout, "Only checkout can record spend");
+        AgentPolicy storage agentPolicy = agentPolicies[agent];
+        require(agentPolicy.active, "Agent not active");
+        if (block.timestamp >= agentPolicy.periodStart + 30 days) {
+            agentPolicy.periodStart = block.timestamp;
+            agentPolicy.spent = 0;
+        }
+        agentPolicy.spent += amount;
+        emit AgentSpendRecorded(agent, amount, agentPolicy.spent);
+    }
+
+    function getHouseholdAgents(address household) external view returns (address[] memory) {
+        return householdAgentList[household];
+    }
+
+    function getAgent(address agent) external view returns (
+        address household,
+        string memory name,
+        string memory goal,
+        uint256 monthlyBudget,
+        uint256 spent,
+        uint256 creditCap,
+        bool active
+    ) {
+        AgentPolicy storage agentPolicy = agentPolicies[agent];
+        uint256 spentNow = block.timestamp >= agentPolicy.periodStart + 30 days ? 0 : agentPolicy.spent;
+        return (
+            agentPolicy.household,
+            agentPolicy.name,
+            agentPolicy.goal,
+            agentPolicy.monthlyBudget,
+            spentNow,
+            agentPolicy.creditCap,
+            agentPolicy.active
+        );
+    }
 }

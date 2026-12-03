@@ -261,11 +261,67 @@ contract OpenTabCheckout is Ownable {
         bytes32 orderId,
         bool useCredit
     ) external returns (uint256 paymentId) {
-        // Restrict caller to family or authorized agent
+        address actingAgent = address(0);
+        if (policy.agentHousehold(msg.sender) != address(0)) {
+            actingAgent = msg.sender;
+            _enforceAgent(actingAgent, family, merchant, amount, bytes32(0), useCredit);
+        } else {
+            require(
+                msg.sender == family || msg.sender == owner(),
+                "Only family or authorized agent"
+            );
+        }
+        paymentId = _collect(family, merchant, amount, orderId, useCredit);
+        if (actingAgent != address(0)) {
+            policy.recordAgentSpend(actingAgent, amount);
+        }
+    }
+
+    /**
+     * @notice Pay as a named specialist. The household account, its owner, or the agent may call.
+     * @dev Checkout enforces that agent's budget, merchant list, category, and credit cap.
+     */
+    function payAsAgent(
+        address family,
+        address agent,
+        address merchant,
+        uint256 amount,
+        bytes32 orderId,
+        bool useCredit,
+        bytes32 category
+    ) external returns (uint256 paymentId) {
+        require(agent != address(0), "Agent required");
         require(
-            msg.sender == family || msg.sender == owner(),
-            "Only family or authorized agent"
+            msg.sender == agent ||
+                msg.sender == family ||
+                msg.sender == owner() ||
+                msg.sender == policy.householdOwner(family),
+            "Not authorized for agent"
         );
+        _enforceAgent(agent, family, merchant, amount, category, useCredit);
+        paymentId = _collect(family, merchant, amount, orderId, useCredit);
+        policy.recordAgentSpend(agent, amount);
+    }
+
+    function _enforceAgent(
+        address agent,
+        address family,
+        address merchant,
+        uint256 amount,
+        bytes32 category,
+        bool useCredit
+    ) internal view {
+        (bool ok, string memory reason) = policy.checkAgent(agent, family, merchant, amount, category, useCredit);
+        require(ok, reason);
+    }
+
+    function _collect(
+        address family,
+        address merchant,
+        uint256 amount,
+        bytes32 orderId,
+        bool useCredit
+    ) internal returns (uint256 paymentId) {
         require(merchants[merchant].registered, "Merchant not registered");
         
         // Check policy

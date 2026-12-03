@@ -684,4 +684,154 @@ contract OpenTabTest is Test {
         uint256 expected = creditLimit < poolBalance ? creditLimit : poolBalance;
         assertEq(available, expected);
     }
+
+    function test_HouseholdAgentsHaveTheirOwnPolicies() public {
+        address householdOwner = address(0xA11);
+        address diaperAgent = address(0xD1A);
+        address dinnerAgent = address(0xD1B);
+        bytes32 diapers = keccak256("diapers");
+
+        vm.prank(family);
+        vm.expectRevert();
+        policy.registerHousehold(family, householdOwner);
+
+        vm.prank(owner);
+        policy.registerHousehold(family, householdOwner);
+
+        address[] memory diaperShops = new address[](1);
+        diaperShops[0] = merchant2;
+        bytes32[] memory diaperCategories = new bytes32[](1);
+        diaperCategories[0] = diapers;
+
+        vm.prank(family);
+        vm.expectRevert("Only household owner");
+        policy.createAgent(
+            family,
+            diaperAgent,
+            "Diaper Agent",
+            "Restock diapers",
+            40_000000,
+            20_000000,
+            diaperShops,
+            diaperCategories
+        );
+
+        vm.prank(householdOwner);
+        policy.createAgent(
+            family,
+            diaperAgent,
+            "Diaper Agent",
+            "Restock diapers",
+            40_000000,
+            20_000000,
+            diaperShops,
+            diaperCategories
+        );
+
+        address[] memory dinnerShops = new address[](1);
+        dinnerShops[0] = merchant1;
+        bytes32[] memory noCategories = new bytes32[](0);
+        vm.prank(householdOwner);
+        policy.createAgent(
+            family,
+            dinnerAgent,
+            "Dinner Agent",
+            "The usual at La Cocina",
+            60_000000,
+            40_000000,
+            dinnerShops,
+            noCategories
+        );
+
+        address[] memory agents = policy.getHouseholdAgents(family);
+        assertEq(agents.length, 2);
+
+        // A category-restricted agent cannot skip the category by calling pay().
+        vm.prank(diaperAgent);
+        vm.expectRevert("Category not allowed for agent");
+        checkout.pay(family, merchant2, 10_000000, keccak256("diaper-nocat"), false);
+
+        // The household account (Bloxchain) can pay as that agent with the category.
+        vm.prank(family);
+        uint256 diaperPayment = checkout.payAsAgent(
+            family,
+            diaperAgent,
+            merchant2,
+            10_000000,
+            keccak256("diaper-ok"),
+            false,
+            diapers
+        );
+        assertGt(diaperPayment, 0);
+        (,,,, uint256 diaperSpent,, bool diaperActive) = policy.getAgent(diaperAgent);
+        assertEq(diaperSpent, 10_000000);
+        assertTrue(diaperActive);
+
+        vm.prank(diaperAgent);
+        vm.expectRevert("Merchant not allowed for agent");
+        checkout.payAsAgent(
+            family,
+            diaperAgent,
+            merchant1,
+            5_000000,
+            keccak256("diaper-wrong-shop"),
+            false,
+            diapers
+        );
+
+        // Dinner agent has no category list, so pay() is enough.
+        vm.prank(dinnerAgent);
+        uint256 dinnerPayment = checkout.pay(family, merchant1, 18_000000, keccak256("dinner-ok"), false);
+        assertGt(dinnerPayment, 0);
+
+        vm.prank(diaperAgent);
+        vm.expectRevert("Exceeds agent credit cap");
+        checkout.payAsAgent(
+            family,
+            diaperAgent,
+            merchant2,
+            25_000000,
+            keccak256("diaper-credit"),
+            true,
+            diapers
+        );
+
+        vm.prank(diaperAgent);
+        vm.expectRevert("Exceeds agent budget");
+        checkout.payAsAgent(
+            family,
+            diaperAgent,
+            merchant2,
+            35_000000,
+            keccak256("diaper-budget"),
+            false,
+            diapers
+        );
+
+        vm.prank(family);
+        vm.expectRevert("Only household owner");
+        policy.revokeAgent(diaperAgent);
+
+        vm.prank(householdOwner);
+        policy.revokeAgent(diaperAgent);
+        (,,,,,, bool stillActive) = policy.getAgent(diaperAgent);
+        assertFalse(stillActive);
+
+        vm.prank(family);
+        vm.expectRevert("Agent not active");
+        checkout.payAsAgent(
+            family,
+            diaperAgent,
+            merchant2,
+            1_000000,
+            keccak256("diaper-revoked"),
+            false,
+            diapers
+        );
+
+        // The household itself can still pay under the household rules.
+        vm.prank(family);
+        uint256 familyPayment = checkout.pay(family, merchant1, 5_000000, keccak256("family-direct"), false);
+        assertGt(familyPayment, 0);
+    }
 }
