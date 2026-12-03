@@ -120,6 +120,11 @@ contract OpenTabTest is Test {
         credit.fundPool(400_000000); // $400 pool
         vm.stopPrank();
 
+        // Transfer insurance ownership to credit (as in real deployment)
+        // Do this after funding so tests can drain reserve if needed before ownership transfer
+        vm.prank(owner);
+        insurance.transferOwnership(address(credit));
+
         // Setup family approvals
         vm.startPrank(family);
         usdc.approve(address(checkout), type(uint256).max);
@@ -224,6 +229,78 @@ contract OpenTabTest is Test {
 
         // Checkout should have exact same balance (no funds stuck)
         assertEq(checkoutBalanceAfter, checkoutBalanceBefore, "Funds stuck in checkout");
+    }
+
+    function test_MarkDefaultAndInsurancePayout() public {
+        // Create a loan with credit
+        uint256 loanAmount = 30_000000; // $30
+        
+        vm.prank(family);
+        uint256 paymentId = checkout.pay(family, merchant1, loanAmount, keccak256("loan-default"), true);
+
+        // Get loan ID
+        (uint256 loanId,) = credit.getActiveLoan(family);
+        assertGt(loanId, 0, "Loan should exist");
+
+        // Check insurance reserve before
+        (uint256 reserveBefore,,,) = insurance.getReserveStatus();
+        assertGt(reserveBefore, 0, "Insurance should have premium");
+
+        // Check pool balance before
+        (uint256 poolBefore,,) = credit.getPoolStatus();
+
+        // Fast forward past due date
+        vm.warp(block.timestamp + 8 days);
+
+        // Mark loan as defaulted
+        vm.prank(owner);
+        credit.markDefault(loanId);
+
+        // Check loan is marked as defaulted
+        OpenTabCredit.Loan memory loan = credit.getLoan(loanId);
+        assertTrue(loan.defaulted, "Loan should be defaulted");
+        assertFalse(loan.repaid, "Loan should not be repaid");
+
+        // Check insurance paid out to pool
+        (uint256 poolAfter,,) = credit.getPoolStatus();
+        assertEq(poolAfter, poolBefore + loanAmount, "Pool should receive insurance payout");
+
+        // Check family no longer has active loan
+        (uint256 activeLoanId,) = credit.getActiveLoan(family);
+        assertEq(activeLoanId, 0, "Family should not have active loan");
+    }
+
+    function test_MarkDefaultBeforeDueDateReverts() public {
+        // Create a loan
+        uint256 loanAmount = 20_000000;
+        
+        vm.prank(family);
+        checkout.pay(family, merchant1, loanAmount, keccak256("early-default"), true);
+
+        (uint256 loanId,) = credit.getActiveLoan(family);
+
+        // Try to mark default before due date
+        vm.prank(owner);
+        vm.expectRevert("Loan not overdue");
+        credit.markDefault(loanId);
+    }
+
+    function test_InsurancePremiumIsCollected() public {
+        // Check initial reserve and premiums
+        (uint256 reserveBefore, uint256 premiumsBefore,,) = insurance.getReserveStatus();
+        
+        // Create a loan with credit
+        uint256 loanAmount = 20_000000; // $20
+        
+        vm.prank(family);
+        checkout.pay(family, merchant1, loanAmount, keccak256("premium-test"), true);
+
+        // Check insurance received premium
+        (uint256 reserveAfter, uint256 premiumsAfter,,) = insurance.getReserveStatus();
+        
+        uint256 expectedPremium = insurance.calculatePremium(loanAmount);
+        assertEq(premiumsAfter, premiumsBefore + expectedPremium, "Premium should be collected");
+        assertEq(reserveAfter, reserveBefore + expectedPremium, "Reserve should increase by premium");
     }
 
     function test_PaymentOverMonthlyCap() public {
