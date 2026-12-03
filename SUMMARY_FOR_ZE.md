@@ -107,29 +107,19 @@ You need **4 separate Sepolia wallets** (use MetaMask or similar):
 
 ---
 
-## What I Can Do Friday (Once You Have Funded Wallets)
+## What Happens Next (Deployment by Ze's Bot)
 
-### Step 1: Deploy Contracts (~10 minutes)
+**Note:** Ze's bot will handle all Sepolia deployments from a separate machine. Once deployed, Ze will provide:
+- Contract addresses for all 4 contracts
+- BasicAccount address
+- Transaction hashes for the prize requirements
 
-```bash
-cd contracts
-# You set these in .env:
-# SEPOLIA_RPC_URL=...
-# OPEN_TAB_DEPLOYER_PRIVATE_KEY=(Owner's private key)
-# OPEN_TAB_DEPLOYER_ADDRESS=0x96eE81eE8e9d5760c903F0D0448365943d5509ad
+I'll then:
+- Update `docs/ONCHAIN.md` with the addresses and tx links
+- Update `app/lib/config.ts` to use the deployed contracts
+- Verify everything is wired correctly
 
-forge script script/Deploy.s.sol:Deploy --rpc-url $SEPOLIA_RPC_URL --broadcast --verify
-```
-
-This will:
-- Deploy all 4 contracts to Sepolia
-- Link them together
-- Verify them on Etherscan
-- Print all the addresses
-
-I'll add these addresses to `docs/ONCHAIN.md` and update the app config.
-
-### Step 2: Mint BasicAccount (~5 minutes + lots of gas)
+### Deployment Steps (Ze's Bot)
 
 This is the Bloxchain governed account that will hold your USDC and enforce rules.
 
@@ -180,12 +170,6 @@ For the Bloxchain prize, I need to show:
 - ❌ One rejected payment (reverts on-chain)
 
 I'll run these through a script and save both transaction hashes to `docs/ONCHAIN.md`.
-
----
-
-## Total Time Estimate: ~1 hour
-
-Most of this is waiting for transactions to confirm. The actual work is straightforward.
 
 ---
 
