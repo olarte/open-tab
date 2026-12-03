@@ -1,4 +1,4 @@
-import { type Hex, type Log, parseEventLogs } from 'viem'
+import { type Hex, type Log, decodeErrorResult, parseEventLogs } from 'viem'
 
 /**
  * EngineBlox TxStatus. The outer transaction can succeed while the inner
@@ -20,6 +20,11 @@ export const TxStatus = {
 
 export type ExecutionLabel = 'completed' | 'rejected' | 'cancelled' | 'pending' | 'unknown'
 
+/**
+ * Current EngineBlox event. The last field is resultHash.
+ * Signature: TransactionEvent(uint256,bytes4,uint8,address,address,bytes32,bytes32)
+ * Topic verified against Sepolia tx 0x5babf6fd…26622c0.
+ */
 export const transactionEvent = {
   type: 'event',
   name: 'TransactionEvent',
@@ -30,6 +35,16 @@ export const transactionEvent = {
     { name: 'requester', type: 'address', indexed: true },
     { name: 'target', type: 'address', indexed: false },
     { name: 'operationType', type: 'bytes32', indexed: false },
+    { name: 'resultHash', type: 'bytes32', indexed: false },
+  ],
+} as const
+
+export const txExecutionResultEvent = {
+  type: 'event',
+  name: 'TxExecutionResult',
+  inputs: [
+    { name: 'txId', type: 'uint256', indexed: true },
+    { name: 'result', type: 'bytes', indexed: false },
   ],
 } as const
 
@@ -39,6 +54,7 @@ export interface ExecutionView {
   label: ExecutionLabel
   target: string
   requester: string
+  reason: string
 }
 
 export function executionLabel(status: number): ExecutionLabel {
@@ -64,19 +80,47 @@ export function labelFromStatuses(statuses: number[]): ExecutionLabel {
   return 'unknown'
 }
 
+const errorStringAbi = [
+  {
+    type: 'error',
+    name: 'Error',
+    inputs: [{ name: 'message', type: 'string' }],
+  },
+] as const
+
+export function revertReason(result: Hex): string {
+  if (!result || result === '0x' || !result.startsWith('0x08c379a0')) return ''
+  try {
+    return decodeErrorResult({ abi: errorStringAbi, data: result }).args[0]
+  } catch {
+    return ''
+  }
+}
+
 export function readExecutions(logs: Log[]): ExecutionView[] {
   const parsed = parseEventLogs({
-    abi: [transactionEvent],
+    abi: [transactionEvent, txExecutionResultEvent],
     logs,
-    eventName: 'TransactionEvent',
   })
-  return parsed.map((event) => ({
-    txId: event.args.txId.toString(),
-    status: Number(event.args.status),
-    label: executionLabel(Number(event.args.status)),
-    target: event.args.target,
-    requester: event.args.requester,
-  }))
+  const reasons = new Map<string, string>()
+  for (const event of parsed) {
+    if (event.eventName !== 'TxExecutionResult') continue
+    const reason = revertReason(event.args.result)
+    if (reason) reasons.set(event.args.txId.toString(), reason)
+  }
+  return parsed
+    .filter((event) => event.eventName === 'TransactionEvent')
+    .map((event) => {
+      const txId = event.args.txId.toString()
+      return {
+        txId,
+        status: Number(event.args.status),
+        label: executionLabel(Number(event.args.status)),
+        target: event.args.target,
+        requester: event.args.requester,
+        reason: reasons.get(txId) ?? '',
+      }
+    })
 }
 
 export function isHexHash(value: string): value is Hex {

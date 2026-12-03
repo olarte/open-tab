@@ -6,7 +6,7 @@ import { http, createConfig, WagmiProvider } from 'wagmi'
 import { injected } from 'wagmi/connectors'
 import { sepolia } from 'viem/chains'
 
-const rpcUrl = process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL
+const rpcUrl = process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com'
 
 export const wagmiConfig = createConfig({
   chains: [sepolia],

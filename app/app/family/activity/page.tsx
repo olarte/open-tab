@@ -145,12 +145,13 @@ export default function ActivityPage() {
         {note && <p className="text-sm text-gray-600 px-1">{note}</p>}
 
         <div className="space-y-3">
-          {rows.map((row) => (
-            <div key={`${row.txId}-${row.target}`} className="bg-white rounded-lg shadow p-4 text-sm">
+          {rows.map((row, index) => (
+            <div key={`${row.txId}-${row.status}-${index}`} className="bg-white rounded-lg shadow p-4 text-sm">
               <div className="flex justify-between">
                 <span className="font-semibold text-gray-900">{labelText(row.label)}</span>
                 <span className="text-gray-500">tx {row.txId}</span>
               </div>
+              {row.reason && <p className="text-xs text-red-700 mt-2">{row.reason}</p>}
               <p className="text-xs text-gray-500 mt-2 break-all">target {row.target}</p>
               <p className="text-xs text-gray-500 break-all">requester {row.requester}</p>
             </div>

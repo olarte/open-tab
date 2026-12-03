@@ -49,9 +49,25 @@ export default function MerchantPortal() {
       <div className="min-h-screen bg-gradient-to-br from-green-50 to-emerald-100 flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white rounded-lg shadow-xl p-8">
           <h2 className="text-2xl font-bold text-gray-900 mb-4">Merchant Login</h2>
-          <p className="text-gray-600 mb-6">
+          <p className="text-gray-600 mb-4">
             Connect your wallet to start receiving payments
           </p>
+          <label className="block text-xs text-gray-500 mb-4">
+            Shop name
+            <input
+              value={shopName}
+              onChange={(event) => setShopName(event.target.value)}
+              placeholder="La Cocina"
+              className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900"
+            />
+          </label>
+          {ensName && (
+            <div className="mb-4 text-xs text-green-800 space-y-1">
+              <p className="font-mono">{ensName}</p>
+              <p>{resolving ? 'Resolving…' : resolved ? `Resolves to ${resolved}` : 'This name does not resolve yet'}</p>
+              {preference && <p>Payment preference: {preference}</p>}
+            </div>
+          )}
           {connectors.map((connector) => (
             <button
               key={connector.id}
