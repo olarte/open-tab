@@ -71,13 +71,15 @@ export function executionLabel(status: number): ExecutionLabel {
   return 'unknown'
 }
 
+/**
+ * One Bloxchain call emits a status for each step. A finished payment is
+ * PENDING then COMPLETED. A rejected one is PENDING then FAILED.
+ * Any failure wins. Otherwise the last status is the outcome.
+ */
 export function labelFromStatuses(statuses: number[]): ExecutionLabel {
   if (statuses.length === 0) return 'unknown'
   if (statuses.some((status) => executionLabel(status) === 'rejected')) return 'rejected'
-  if (statuses.every((status) => executionLabel(status) === 'completed')) return 'completed'
-  if (statuses.some((status) => executionLabel(status) === 'cancelled')) return 'cancelled'
-  if (statuses.some((status) => executionLabel(status) === 'pending')) return 'pending'
-  return 'unknown'
+  return executionLabel(statuses[statuses.length - 1])
 }
 
 const errorStringAbi = [

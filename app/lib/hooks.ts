@@ -63,6 +63,35 @@ export function useActiveLoan(family?: `0x${string}`) {
 }
 
 /**
+ * Agents registered for a household account.
+ */
+export function useHouseholdAgents(household?: `0x${string}`) {
+  return useReadContract({
+    address: contracts.policy.address,
+    abi: contracts.policy.abi,
+    functionName: 'getHouseholdAgents',
+    args: household ? [household] : undefined,
+    chainId: config.chain.id,
+    query: {
+      enabled: !!household,
+    },
+  })
+}
+
+/**
+ * One loan by id. Loan 1 was repaid. Loan 2 was covered by insurance.
+ */
+export function useLoan(loanId: bigint) {
+  return useReadContract({
+    address: contracts.credit.address,
+    abi: contracts.credit.abi,
+    functionName: 'getLoan',
+    args: [loanId],
+    chainId: config.chain.id,
+  })
+}
+
+/**
  * Read credit pool balance
  */
 export function usePoolBalance() {

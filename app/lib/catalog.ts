@@ -40,17 +40,17 @@ export const mockMerchants: Merchant[] = [
     ],
   },
   {
-    id: 'babysupplies',
-    name: 'Baby Supplies Plus',
-    ensName: 'babysupplies.opentab.eth',
-    address: '0x0000000000000000000000000000000000000002' as `0x${string}`, // Placeholder
+    id: 'diapershop',
+    name: 'Diaper Shop',
+    ensName: 'diapershop.opentab.eth',
+    address: '0x0000000000000000000000000000000000000002' as `0x${string}`, // Resolved live, not used for payment
     allowed: true,
     products: [
       {
         id: 'diapers-huggies',
         name: 'Huggies Little Snugglers (Size 3, 128 count)',
         category: 'diapers',
-        price: 24_000000, // $24
+        price: 19_500000, // $19.50
         inStock: true,
         description: 'Your preferred brand',
       },
@@ -84,7 +84,7 @@ export const mockMerchants: Merchant[] = [
         id: 'diapers-parent',
         name: "Parent's Choice (Size 3, 120 count)",
         category: 'diapers',
-        price: 19_500000, // $19.50
+        price: 22_000000, // $22.00
         inStock: true,
         description: 'Budget-friendly',
       },

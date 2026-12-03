@@ -1,187 +1,195 @@
 'use client'
 
-import { useAccount, useConnect, useDisconnect } from 'wagmi'
 import Link from 'next/link'
-import { formatUsdc } from '@/lib/config'
-import { usePolicyState, useAvailableCredit, useActiveLoan, useUsdcBalance } from '@/lib/hooks'
+import { useEnsAddress, useReadContract } from 'wagmi'
+import { sepolia } from 'viem/chains'
+import { config, explorerUrl, formatUsdc } from '@/lib/config'
+import { LiveActivity } from '@/components/LiveActivity'
+import {
+  useHouseholdAgents,
+  useInsuranceReserve,
+  useLoan,
+  usePoolBalance,
+  useUsdcBalance,
+} from '@/lib/hooks'
+import { contracts } from '@/lib/contracts'
 
-export default function FamilyDashboard() {
-  const { address, isConnected } = useAccount()
-  const { connect, connectors } = useConnect()
-  const { disconnect } = useDisconnect()
+const namedAgents = [
+  config.ens.agents.billy,
+  config.ens.agents.diapers,
+  config.ens.agents.dinner,
+] as const
 
-  // Read on-chain state
-  const { data: policyState } = usePolicyState()
-  const { data: availableCredit } = useAvailableCredit(address)
-  const { data: activeLoan } = useActiveLoan(address)
-  const { data: usdcBalance } = useUsdcBalance(address)
+const householdActivity = config.demo.activity.slice(0, 2)
 
-  // Extract policy values (default to config values if not loaded)
-  const monthlyCap = policyState?.[0] ?? 200_000000n
-  const reviewThreshold = policyState?.[1] ?? 60_000000n
-  const creditLimit = policyState?.[2] ?? 40_000000n
-  const currentSpend = policyState?.[3] ?? 0n
+function short(address: string) {
+  return `${address.slice(0, 6)}…${address.slice(-4)}`
+}
 
-  // Calculate credit used
-  const loanPrincipal = activeLoan?.[1]?.principal ?? 0n
-  const creditUsed = loanPrincipal
+function loanState(loan: {
+  id: bigint
+  principal: bigint
+  insurancePremium: bigint
+  repaid: boolean
+  defaulted: boolean
+}) {
+  if (loan.id === 0n) return 'not on chain'
+  if (loan.defaulted) return 'defaulted, covered'
+  if (loan.repaid) return 'repaid'
+  return 'open'
+}
 
-  // Calculate remaining budget
-  const remainingBudget = monthlyCap > currentSpend ? monthlyCap - currentSpend : 0n
-  const spentPercentage = Number((currentSpend * 100n) / monthlyCap)
-  
-  // Calculate credit usage percentage
-  const creditUsedPercentage = Number((creditUsed * 100n) / creditLimit)
+function LoanLine({ id }: { id: bigint }) {
+  const { data, isLoading } = useLoan(id)
+  if (isLoading || !data) return <p className="text-sm text-gray-500">Reading loan {id.toString()}…</p>
+  return (
+    <p className="text-sm text-gray-800">
+      Loan {id.toString()}: {formatUsdc(data.principal)} · premium {formatUsdc(data.insurancePremium)} · {loanState(data)}
+    </p>
+  )
+}
 
-  if (!isConnected) {
+function AgentCard({ agent, ensName }: { agent: `0x${string}`; ensName?: string }) {
+  const { data, isLoading } = useReadContract({
+    address: contracts.policy.address,
+    abi: contracts.policy.abi,
+    functionName: 'getAgent',
+    args: [agent],
+    chainId: sepolia.id,
+  })
+  const resolved = useEnsAddress({
+    name: ensName,
+    chainId: sepolia.id,
+    query: { enabled: Boolean(ensName) },
+  })
+  const matches = resolved.data && resolved.data.toLowerCase() === agent.toLowerCase()
+
+  if (isLoading || !data) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white rounded-lg shadow-xl p-8">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Connect Wallet</h2>
-          <p className="text-gray-600 mb-6">
-            Connect your wallet to access the family dashboard
-          </p>
-          {connectors.map((connector) => (
-            <button
-              key={connector.id}
-              onClick={() => connect({ connector })}
-              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors mb-3"
-            >
-              Connect with {connector.name}
-            </button>
-          ))}
-          <Link
-            href="/"
-            className="block text-center text-sm text-gray-500 hover:text-gray-700 mt-4"
-          >
-            ← Back to home
-          </Link>
-        </div>
+      <div className="bg-white rounded-lg shadow p-4">
+        <p className="font-semibold text-gray-900">{ensName ?? short(agent)}</p>
+        <p className="text-sm text-gray-500">Reading limits…</p>
       </div>
     )
+  }
+
+  const spent = data[4]
+  const budget = data[3]
+  return (
+    <div className="bg-white rounded-lg shadow p-4 space-y-1">
+      <div className="flex justify-between gap-3">
+        <h3 className="font-semibold text-gray-900">{data[1]}</h3>
+        <span className="text-xs text-gray-500">{data[6] ? 'active' : 'revoked'}</span>
+      </div>
+      <p className="text-xs text-indigo-700 break-all">
+        {ensName ? (
+          <a href={`https://sepolia.app.ens.domains/${ensName}`}>{ensName}</a>
+        ) : (
+          'No ENS name matched this agent'
+        )}
+      </p>
+      {ensName && (
+        <p className="text-xs text-gray-500">
+          {resolved.isLoading ? 'Resolving…' : matches ? `Resolves to ${short(agent)}` : 'Name does not resolve to this agent'}
+        </p>
+      )}
+      <p className="text-sm text-gray-600">{data[2]}</p>
+      <p className="text-sm text-gray-900">
+        Spent {formatUsdc(spent)} of {formatUsdc(budget)} this month
+      </p>
+      <p className="text-sm text-gray-900">Credit cap {formatUsdc(data[5])}</p>
+    </div>
+  )
+}
+
+export default function HouseholdPage() {
+  const householdName = config.ens.household
+  const { data: household, isLoading: resolvingHousehold } = useEnsAddress({
+    name: householdName,
+    chainId: sepolia.id,
+  })
+  const billy = useEnsAddress({ name: config.ens.agents.billy, chainId: sepolia.id })
+  const diapers = useEnsAddress({ name: config.ens.agents.diapers, chainId: sepolia.id })
+  const dinner = useEnsAddress({ name: config.ens.agents.dinner, chainId: sepolia.id })
+  const { data: agents, isLoading: loadingAgents } = useHouseholdAgents(household ?? undefined)
+  const { data: balance } = useUsdcBalance(household ?? undefined)
+  const { data: pool } = usePoolBalance()
+  const { data: reserve } = useInsuranceReserve()
+
+  const ensByAddress = new Map<string, string>()
+  const resolved = [
+    [config.ens.agents.billy, billy.data],
+    [config.ens.agents.diapers, diapers.data],
+    [config.ens.agents.dinner, dinner.data],
+  ] as const
+  for (const [name, address] of resolved) {
+    if (address) ensByAddress.set(address.toLowerCase(), name)
   }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="max-w-md mx-auto px-4 py-6 space-y-4">
-        {/* Header */}
-        <div className="bg-white rounded-lg shadow p-4 flex justify-between items-center">
-          <div>
-            <h1 className="text-xl font-bold text-gray-900">Family Dashboard</h1>
-            <p className="text-xs text-gray-500">
-              {address?.slice(0, 6)}...{address?.slice(-4)}
-            </p>
-          </div>
-          <button
-            onClick={() => disconnect()}
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
-            Disconnect
-          </button>
-        </div>
-
-        {/* Balance Card */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-sm font-semibold text-gray-600 mb-2">Account Balance</h2>
-          <p className="text-3xl font-bold text-gray-900">
-            {usdcBalance !== undefined ? formatUsdc(usdcBalance) : '$0.00'}
+        <div className="bg-white rounded-lg shadow p-4">
+          <p className="text-xs font-semibold text-indigo-700">Household</p>
+          <h1 className="text-2xl font-bold text-gray-900">
+            <a href={`https://sepolia.app.ens.domains/${householdName}`}>{householdName}</a>
+          </h1>
+          <p className="text-sm text-gray-600 mt-1">
+            {resolvingHousehold
+              ? 'Resolving…'
+              : household
+                ? <a className="break-all" href={explorerUrl(household)}>Resolves to {short(household)}</a>
+                : 'This name does not resolve'}
           </p>
-          <div className="mt-4 pt-4 border-t border-gray-200">
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Credit Used</span>
-              <span className="font-semibold text-gray-900">
-                {formatUsdc(creditUsed)} / {formatUsdc(creditLimit)}
-              </span>
-            </div>
-            <div className="mt-2 w-full bg-gray-200 rounded-full h-2">
-              <div 
-                className="bg-green-500 h-2 rounded-full transition-all" 
-                style={{ width: `${Math.min(creditUsedPercentage, 100)}%` }}
-              ></div>
-            </div>
-          </div>
+          <p className="text-sm text-gray-900 mt-3">
+            USDC in the account: {balance !== undefined ? formatUsdc(balance) : 'reading…'}
+          </p>
         </div>
 
-        {/* Monthly Budget */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-sm font-semibold text-gray-600 mb-4">Monthly Budget</h2>
-          <div className="space-y-3">
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Spent</span>
-              <span className="font-semibold text-gray-900">
-                {formatUsdc(currentSpend)} / {formatUsdc(monthlyCap)}
-              </span>
+        <div className="space-y-3">
+          <h2 className="text-sm font-semibold text-gray-700 px-1">Agents</h2>
+          {loadingAgents && <p className="text-sm text-gray-500 px-1">Reading agents…</p>}
+          {agents && agents.length > 0 && agents.map((agent) => (
+            <AgentCard key={agent} agent={agent} ensName={ensByAddress.get(agent.toLowerCase())} />
+          ))}
+          {!loadingAgents && (!agents || agents.length === 0) && namedAgents.map((name) => (
+            <div key={name} className="bg-white rounded-lg shadow p-4">
+              <a className="font-semibold text-indigo-700 break-all" href={`https://sepolia.app.ens.domains/${name}`}>{name}</a>
+              <p className="text-sm text-gray-500">Waiting for the household list.</p>
             </div>
-            <div className="w-full bg-gray-200 rounded-full h-2">
-              <div 
-                className="bg-indigo-500 h-2 rounded-full transition-all" 
-                style={{ width: `${Math.min(spentPercentage, 100)}%` }}
-              ></div>
-            </div>
-            <div className="flex justify-between text-xs text-gray-500">
-              <span>Review threshold: {formatUsdc(reviewThreshold)}</span>
-              <span>{formatUsdc(remainingBudget)} remaining</span>
-            </div>
-          </div>
+          ))}
         </div>
 
-        {/* Quick Actions */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-sm font-semibold text-gray-600 mb-4">Quick Actions</h2>
-          <div className="space-y-3">
-            <Link
-              href="/family/agents"
-              className="block w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 px-4 rounded-lg transition-colors text-center"
-            >
-              Create agent
-            </Link>
-            <Link
-              href="/family/chat"
-              className="block w-full bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-medium py-3 px-4 rounded-lg transition-colors text-center"
-            >
-              💬 Chat with Agent
-            </Link>
-            <Link
-              href="/family/rules"
-              className="block w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-3 px-4 rounded-lg transition-colors text-center"
-            >
-              ⚙️ Manage Rules
-            </Link>
-            <Link
-              href="/family/activity"
-              className="block w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-3 px-4 rounded-lg transition-colors text-center"
-            >
-              Recent executions
-            </Link>
-          </div>
+        <div className="bg-white rounded-lg shadow p-4 space-y-2">
+          <h2 className="text-sm font-semibold text-gray-700">Credit and cover</h2>
+          <p className="text-sm text-gray-900">
+            Pool {pool !== undefined ? formatUsdc(pool) : 'reading…'}
+          </p>
+          <p className="text-sm text-gray-900">
+            Reserve {reserve ? formatUsdc(reserve[0]) : 'reading…'}
+          </p>
+          <LoanLine id={1n} />
+          <LoanLine id={2n} />
+          <Link href="/family/insurance" className="block text-sm text-indigo-700 pt-1">
+            Open the insurance panel
+          </Link>
         </div>
 
-        {/* Recent Activity */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-sm font-semibold text-gray-600 mb-4">Recent Activity</h2>
-          <div className="text-center py-8 text-gray-400">
-            <p>No recent activity</p>
-            <p className="text-xs mt-2">Transactions will appear here</p>
+        <div className="space-y-3">
+          <div className="flex justify-between items-baseline px-1">
+            <h2 className="text-sm font-semibold text-gray-700">Recent activity</h2>
+            <Link href="/family/activity" className="text-xs text-indigo-700">All executions</Link>
           </div>
-        </div>
-
-        {/* Configuration Status */}
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-yellow-800 mb-2">⚠️ Setup Required</h3>
-          <div className="text-xs text-yellow-700 space-y-1">
-            <p>• Contracts need to be deployed to Sepolia</p>
-            <p>• Bloxchain BasicAccount needs to be minted</p>
-            <p>• Policy rules need to be configured</p>
-            <p>• Merchants need to be allowlisted</p>
-          </div>
+          <LiveActivity items={householdActivity} />
         </div>
 
         <Link
-          href="/"
-          className="block text-center text-sm text-gray-500 hover:text-gray-700"
+          href="/family/chat"
+          className="block w-full bg-indigo-600 text-white font-semibold py-3 px-4 rounded-lg text-center"
         >
-          ← Back to home
+          Talk to Billy
         </Link>
+        <Link href="/" className="block text-center text-sm text-gray-500">← Home</Link>
       </div>
     </div>
   )

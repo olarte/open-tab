@@ -7,7 +7,7 @@ const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Open Tab - Agentic Family Payments",
-  description: "A family agent for restocking and restaurant tabs with on-chain rules",
+  description: "A household agent that buys what a family needs, on rules they set, paid in USDC.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

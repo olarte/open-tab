@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { usePublicClient } from 'wagmi'
 import { config, txUrl } from '@/lib/config'
+import { demoActivity, LiveActivity } from '@/components/LiveActivity'
 import {
   type ExecutionView,
   isHexHash,
@@ -129,6 +130,8 @@ export default function ActivityPage() {
             Check this transaction
           </button>
         </div>
+
+        <LiveActivity items={demoActivity()} />
 
         {headline && (
           <div

@@ -140,6 +140,28 @@ export const creditAbi = [
     stateMutability: 'view',
     type: 'function',
   },
+  {
+    inputs: [{ name: 'loanId', type: 'uint256' }],
+    name: 'getLoan',
+    outputs: [
+      {
+        name: '',
+        type: 'tuple',
+        components: [
+          { name: 'id', type: 'uint256' },
+          { name: 'family', type: 'address' },
+          { name: 'principal', type: 'uint256' },
+          { name: 'insurancePremium', type: 'uint256' },
+          { name: 'timestamp', type: 'uint256' },
+          { name: 'dueDate', type: 'uint256' },
+          { name: 'repaid', type: 'bool' },
+          { name: 'defaulted', type: 'bool' },
+        ],
+      },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
 ] as const
 
 export const insuranceAbi = [

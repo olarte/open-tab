@@ -175,14 +175,14 @@ export function planUsualMeal(familyState: FamilyState): AgentDecision {
 /**
  * Simulate a blocked purchase (for prize demo)
  */
-export function planBlockedPurchase(familyState: FamilyState): AgentDecision {
+export function planBlockedPurchase(_familyState: FamilyState): AgentDecision {
+  void _familyState
   return {
     action: 'reject',
-    merchant: 'Unknown Shop',
-    merchantAddress: '0x0000000000000000000000000000000000000005',
-    amount: 300_000000, // $300 - over cap
-    items: ['Expensive Item'],
-    reason: 'Merchant not on allowlist OR purchase exceeds monthly cap. This transaction will be rejected on-chain.',
+    merchant: 'La Cocina',
+    amount: 18_000000,
+    items: ['The Usual'],
+    reason: 'The diaper agent tried to pay La Cocina. That shop is not on its list. Checkout rejected the call: Merchant not allowed for agent. The Bloxchain transaction still succeeded.',
   }
 }
 
