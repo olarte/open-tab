@@ -2,12 +2,36 @@
 
 import { useAccount, useConnect, useDisconnect } from 'wagmi'
 import Link from 'next/link'
-import { config, formatUsdc, explorerUrl } from '@/lib/config'
+import { formatUsdc } from '@/lib/config'
+import { usePolicyState, useAvailableCredit, useActiveLoan, useUsdcBalance } from '@/lib/hooks'
 
 export default function FamilyDashboard() {
   const { address, isConnected } = useAccount()
   const { connect, connectors } = useConnect()
   const { disconnect } = useDisconnect()
+
+  // Read on-chain state
+  const { data: policyState } = usePolicyState()
+  const { data: availableCredit } = useAvailableCredit(address)
+  const { data: activeLoan } = useActiveLoan(address)
+  const { data: usdcBalance } = useUsdcBalance(address)
+
+  // Extract policy values (default to config values if not loaded)
+  const monthlyCap = policyState?.[0] ?? 200_000000n
+  const reviewThreshold = policyState?.[1] ?? 60_000000n
+  const creditLimit = policyState?.[2] ?? 40_000000n
+  const currentSpend = policyState?.[3] ?? 0n
+
+  // Calculate credit used
+  const loanPrincipal = activeLoan?.[1]?.principal ?? 0n
+  const creditUsed = loanPrincipal
+
+  // Calculate remaining budget
+  const remainingBudget = monthlyCap > currentSpend ? monthlyCap - currentSpend : 0n
+  const spentPercentage = Number((currentSpend * 100n) / monthlyCap)
+  
+  // Calculate credit usage percentage
+  const creditUsedPercentage = Number((creditUsed * 100n) / creditLimit)
 
   if (!isConnected) {
     return (
@@ -59,14 +83,21 @@ export default function FamilyDashboard() {
         {/* Balance Card */}
         <div className="bg-white rounded-lg shadow p-6">
           <h2 className="text-sm font-semibold text-gray-600 mb-2">Account Balance</h2>
-          <p className="text-3xl font-bold text-gray-900">$0.00</p>
+          <p className="text-3xl font-bold text-gray-900">
+            {usdcBalance !== undefined ? formatUsdc(usdcBalance) : '$0.00'}
+          </p>
           <div className="mt-4 pt-4 border-t border-gray-200">
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">Credit Used</span>
-              <span className="font-semibold text-gray-900">$0.00 / $40.00</span>
+              <span className="font-semibold text-gray-900">
+                {formatUsdc(creditUsed)} / {formatUsdc(creditLimit)}
+              </span>
             </div>
             <div className="mt-2 w-full bg-gray-200 rounded-full h-2">
-              <div className="bg-green-500 h-2 rounded-full" style={{ width: '0%' }}></div>
+              <div 
+                className="bg-green-500 h-2 rounded-full transition-all" 
+                style={{ width: `${Math.min(creditUsedPercentage, 100)}%` }}
+              ></div>
             </div>
           </div>
         </div>
@@ -77,14 +108,19 @@ export default function FamilyDashboard() {
           <div className="space-y-3">
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">Spent</span>
-              <span className="font-semibold text-gray-900">$0.00 / $200.00</span>
+              <span className="font-semibold text-gray-900">
+                {formatUsdc(currentSpend)} / {formatUsdc(monthlyCap)}
+              </span>
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2">
-              <div className="bg-indigo-500 h-2 rounded-full" style={{ width: '0%' }}></div>
+              <div 
+                className="bg-indigo-500 h-2 rounded-full transition-all" 
+                style={{ width: `${Math.min(spentPercentage, 100)}%` }}
+              ></div>
             </div>
             <div className="flex justify-between text-xs text-gray-500">
-              <span>Review threshold: $60</span>
-              <span>$200 remaining</span>
+              <span>Review threshold: {formatUsdc(reviewThreshold)}</span>
+              <span>{formatUsdc(remainingBudget)} remaining</span>
             </div>
           </div>
         </div>
