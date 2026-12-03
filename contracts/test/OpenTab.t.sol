@@ -176,6 +176,18 @@ contract OpenTabTest is Test {
         checkout.pay(family, merchantUnknown, amount, orderId, false);
     }
 
+    function test_UnauthorizedPayerReverts() public {
+        uint256 amount = 20_000000;
+        bytes32 orderId = keccak256("order-unauthorized");
+        
+        address attacker = address(0x999);
+
+        // Should revert because caller is not family or authorized agent
+        vm.prank(attacker);
+        vm.expectRevert("Only family or authorized agent");
+        checkout.pay(family, merchant1, amount, orderId, false);
+    }
+
     function test_PaymentOverMonthlyCap() public {
         // Try to pay more than monthly cap
         uint256 amount = 250_000000; // $250 - exceeds $200 cap

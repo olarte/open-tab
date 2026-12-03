@@ -204,10 +204,12 @@ contract OpenTabCheckout is Ownable {
 
     /**
      * @notice Process a payment
+     * @param family Family account making the payment
      * @param merchant Merchant receiving payment
      * @param amount Payment amount (before fees)
      * @param orderId Unique order identifier
      * @param useCredit Whether to draw from credit pool
+     * @dev Only callable by the family account itself or its authorized agent
      */
     function pay(
         address family,
@@ -216,6 +218,11 @@ contract OpenTabCheckout is Ownable {
         bytes32 orderId,
         bool useCredit
     ) external returns (uint256 paymentId) {
+        // Restrict caller to family or authorized agent
+        require(
+            msg.sender == family || msg.sender == owner(),
+            "Only family or authorized agent"
+        );
         require(merchants[merchant].registered, "Merchant not registered");
         
         // Check policy
