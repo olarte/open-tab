@@ -13,6 +13,9 @@ contract OpenTabPolicy is Ownable {
     uint256 public monthlyCap = 200_000000; // $200
     uint256 public reviewThreshold = 60_000000; // $60
     uint256 public creditLimit = 40_000000; // $40
+    
+    // Authorized checkout contract
+    address public checkout;
 
     // Monthly spend tracking
     uint256 public currentPeriodId;
@@ -128,10 +131,19 @@ contract OpenTabPolicy is Ownable {
     }
 
     /**
+     * @notice Set checkout contract address (only owner)
+     */
+    function setCheckout(address _checkout) external onlyOwner {
+        require(_checkout != address(0), "Invalid checkout address");
+        checkout = _checkout;
+    }
+
+    /**
      * @notice Record a completed purchase
-     * @dev Called by checkout after successful payment
+     * @dev Only callable by checkout to prevent spend manipulation
      */
     function recordSpend(uint256 amount) external {
+        require(msg.sender == checkout, "Only checkout can record spend");
         // Reset period if 30 days have passed
         if (block.timestamp >= periodStartTime + 30 days) {
             currentPeriodId++;

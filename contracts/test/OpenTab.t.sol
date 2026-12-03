@@ -93,9 +93,10 @@ contract OpenTabTest is Test {
         checkout.setCredit(address(credit));
         credit.setCheckout(address(checkout));
 
-        // Configure policy - add allowed merchants
+        // Configure policy - add allowed merchants and set checkout
         policy.setMerchantAllowed(merchant1, true);
         policy.setMerchantAllowed(merchant2, true);
+        policy.setCheckout(address(checkout));
 
         // Register merchants in checkout
         checkout.registerMerchant("lacocina.opentab.eth", merchant1);
@@ -197,6 +198,16 @@ contract OpenTabTest is Test {
         vm.prank(attacker);
         vm.expectRevert("Only checkout can draw credit");
         credit.draw(family, amount, "Unauthorized attempt");
+    }
+
+    function test_UnauthorizedRecordSpendReverts() public {
+        uint256 amount = 20_000000;
+        address attacker = address(0x999);
+
+        // Should revert because only checkout can record spend
+        vm.prank(attacker);
+        vm.expectRevert("Only checkout can record spend");
+        policy.recordSpend(amount);
     }
 
     function test_PaymentOverMonthlyCap() public {
