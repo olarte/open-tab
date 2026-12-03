@@ -10,6 +10,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | --- | --- |
 | Claude Sonnet 4.5 (Cursor Cloud Agent) | Thu Dec 3, 2026 5:12 PM - Repository setup, documentation structure, contract scaffolding |
 | Grok 4.7 (Cursor Cloud Agent) | Thu Dec 3, 2026 - v3 contract fixes, per-agent policies, ENS scripts, and the agent UI |
+| Grok 4.7 (Cursor Cloud Agent) | Thu Dec 3, 2026 - v3 deployment record, demo screens, README, and sponsor notes |
 
 ## Files with substantial AI-written code
 
@@ -39,6 +40,14 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | app/lib/ens.ts | Live ENS resolution for households, agents, and payment preferences | Pending Ze review |
 | app/lib/erc7930.ts | ENSIP-31 / ERC-7930 encoding, checked against the published examples | Pending Ze review |
 | scripts/ens/register.ts | Sepolia ENS registration for Ze's bot. Does not run unless --broadcast | Pending Ze review |
+| DEPLOYMENTS.md | v3 addresses, ENS names, demo transactions, and prize evidence copied from the deployment record | Pending Ze review |
+| app/app/page.tsx | Landing line and the four-stop demo path | Pending Ze review |
+| app/app/family/page.tsx | Household view reading agents, spend, loans, reserve, and activity from v3 | Pending Ze review |
+| app/app/family/chat/page.tsx | Diaper restock and blocked attempt, with the real Sepolia transactions | Pending Ze review |
+| app/app/merchant/page.tsx | One-tap shop setup that reads the ENS payment preference | Pending Ze review |
+| app/app/family/insurance/page.tsx | Reserve, premiums, and the covered default | Pending Ze review |
+| README.md | Judge-facing rewrite | Pending Ze review |
+| FEEDBACK.md | ENS and Bloxchain notes | Pending Ze review |
 
 ## Prompts and specs in this repo
 
