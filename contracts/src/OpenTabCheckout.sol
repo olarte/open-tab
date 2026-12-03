@@ -239,22 +239,21 @@ contract OpenTabCheckout is Ownable {
         uint256 loanId = 0;
         
         if (useCredit) {
-            // Draw from credit pool
+            // Draw from credit pool (amount only - fees taken from that)
             require(address(credit) != address(0), "Credit not configured");
-            loanId = credit.draw(family, amount + totalFee, "Purchase");
+            loanId = credit.draw(family, amount, "Purchase");
             
             // Credit contract sends USDC to this contract
-            // Caller must have approved this contract to collect premium
         } else {
-            // Direct payment from family account
+            // Direct payment from family account (amount only - fees taken from that)
             require(
-                usdc.transferFrom(msg.sender, address(this), amount + totalFee),
+                usdc.transferFrom(msg.sender, address(this), amount),
                 "Payment transfer failed"
             );
         }
         
-        // Calculate merchant net
-        uint256 merchantNet = amount - (totalFee - merchantBonus);
+        // Calculate merchant net (amount minus fees, plus merchant bonus)
+        uint256 merchantNet = amount - totalFee + merchantBonus;
         
         // Pay merchant
         require(usdc.transfer(merchant, merchantNet), "Merchant payment failed");
@@ -264,6 +263,10 @@ contract OpenTabCheckout is Ownable {
         
         // Pay agent bonus
         require(usdc.transfer(agentWallet, agentBonus), "Agent bonus failed");
+        
+        // Verify no funds stuck in contract
+        // All amounts should sum exactly: merchantNet + protocolFee + agentBonus = amount
+        assert(merchantNet + protocolFee + agentBonus == amount);
         
         // Update merchant stats
         merchants[merchant].totalReceived += merchantNet;

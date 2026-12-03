@@ -210,6 +210,22 @@ contract OpenTabTest is Test {
         policy.recordSpend(amount);
     }
 
+    function test_NoFundsStuckInCheckout() public {
+        // Pay for something
+        uint256 amount = 50_000000; // $50
+        bytes32 orderId = keccak256("order-no-stuck-funds");
+
+        uint256 checkoutBalanceBefore = usdc.balanceOf(address(checkout));
+
+        vm.prank(family);
+        checkout.pay(family, merchant1, amount, orderId, false);
+
+        uint256 checkoutBalanceAfter = usdc.balanceOf(address(checkout));
+
+        // Checkout should have exact same balance (no funds stuck)
+        assertEq(checkoutBalanceAfter, checkoutBalanceBefore, "Funds stuck in checkout");
+    }
+
     function test_PaymentOverMonthlyCap() public {
         // Try to pay more than monthly cap
         uint256 amount = 250_000000; // $250 - exceeds $200 cap
