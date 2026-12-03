@@ -246,8 +246,9 @@ contract OpenTabCheckout is Ownable {
             // Credit contract sends USDC to this contract
         } else {
             // Direct payment from family account (amount only - fees taken from that)
+            // Always pull from family, not msg.sender (which could be agent/broadcaster)
             require(
-                usdc.transferFrom(msg.sender, address(this), amount),
+                usdc.transferFrom(family, address(this), amount),
                 "Payment transfer failed"
             );
         }

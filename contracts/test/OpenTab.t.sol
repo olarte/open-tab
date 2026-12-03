@@ -303,6 +303,23 @@ contract OpenTabTest is Test {
         assertEq(reserveAfter, reserveBefore + expectedPremium, "Reserve should increase by premium");
     }
 
+    function test_NonCreditPayPullsFromFamily() public {
+        // Owner initiates payment on behalf of family (like Billy agent would)
+        uint256 amount = 10_000000; // $10
+        bytes32 orderId = keccak256("agent-initiated");
+
+        uint256 familyBalanceBefore = usdc.balanceOf(family);
+        uint256 ownerBalanceBefore = usdc.balanceOf(owner);
+
+        // Owner (agent) calls pay, but USDC should come from family
+        vm.prank(owner);
+        checkout.pay(family, merchant1, amount, orderId, false);
+
+        // Family balance should decrease, owner balance unchanged
+        assertEq(usdc.balanceOf(family), familyBalanceBefore - amount, "Family should pay");
+        assertEq(usdc.balanceOf(owner), ownerBalanceBefore, "Owner should not pay");
+    }
+
     function test_PaymentOverMonthlyCap() public {
         // Try to pay more than monthly cap
         uint256 amount = 250_000000; // $250 - exceeds $200 cap
