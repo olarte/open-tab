@@ -99,9 +99,9 @@ OPEN_TAB_DEPLOYER_ADDRESS=0x96eE81eE8e9d5760c903F0D0448365943d5509ad
 ETHERSCAN_API_KEY=YOUR_KEY
 ```
 
-## Deployment Guide
+## Deployment
 
-See [DAY1_LOG.md](./DAY1_LOG.md) for detailed deployment steps and Friday priorities.
+Ze's bot deploys from its own machine. The commands and environment variables are in [RUNBOOK.md](./RUNBOOK.md). v3 is not on Sepolia until that run finishes. Record the addresses in [DEPLOYMENTS.md](./DEPLOYMENTS.md).
 
 ## License
 

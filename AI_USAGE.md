@@ -9,6 +9,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Tool | Where used |
 | --- | --- |
 | Claude Sonnet 4.5 (Cursor Cloud Agent) | Thu Dec 3, 2026 5:12 PM - Repository setup, documentation structure, contract scaffolding |
+| Grok 4.7 (Cursor Cloud Agent) | Thu Dec 3, 2026 - v3 contract fixes, per-agent policies, ENS scripts, and the agent UI |
 
 ## Files with substantial AI-written code
 
@@ -25,6 +26,19 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | app/lib/catalog.ts | Mock merchant catalog with 3 diaper shops + restaurant | Pending Ze review |
 | app/lib/agent.ts | Billy agent logic for automated purchasing decisions | Pending Ze review |
 | app/app/family/chat/page.tsx | Interactive chat interface with demo scenarios | Pending Ze review |
+| contracts/src/OpenTabInsurance.sol | Admin role separate from Credit's payout permission; partial payout amount returned | Pending Ze review |
+| contracts/src/OpenTabCredit.sol | Pool accounting for partial payouts; configurable loan term | Pending Ze review |
+| contracts/src/OpenTabCheckout.sol | Fee-rounding fix, registrar-only merchants, per-agent enforcement | Pending Ze review |
+| contracts/src/OpenTabPolicy.sol | Household owner creates and revokes agents with their own limits | Pending Ze review |
+| contracts/script/DeployV3.s.sol | v3 deploy and wiring, reads PRIVATE_KEY from the environment | Pending Ze review |
+| contracts/script/ConfigureAgents.s.sol | Creates Billy, the diaper agent, and the dinner agent from env | Pending Ze review |
+| contracts/test/OpenTab.t.sol | One test for each v3 fix, plus household agent enforcement | Pending Ze review |
+| app/lib/bloxchain.ts | Labels a failed Bloxchain inner call as rejected | Pending Ze review |
+| app/app/family/activity/page.tsx | Shows those executions in the family app | Pending Ze review |
+| app/app/family/agents/page.tsx | Create-agent flow and each agent's spend and status | Pending Ze review |
+| app/lib/ens.ts | Live ENS resolution for households, agents, and payment preferences | Pending Ze review |
+| app/lib/erc7930.ts | ENSIP-31 / ERC-7930 encoding, checked against the published examples | Pending Ze review |
+| scripts/ens/register.ts | Sepolia ENS registration for Ze's bot. Does not run unless --broadcast | Pending Ze review |
 
 ## Prompts and specs in this repo
 

@@ -130,14 +130,27 @@
 
 ## Version 3 (v3) - Additional Fixes
 
-**Status:** 🚧 In Progress
+**Status:** Code complete. Ze's bot deploys it. See [RUNBOOK.md](./RUNBOOK.md).
 
-### Issues to Fix
+### Fixes in this version
 
-1. ⏳ Non-credit pay pulls from msg.sender, should pull from family
-2. ⏳ Owner approvals need binding and replay prevention
-3. ⏳ Insurance needs admin role for reserve/rate management
-4. ⏳ Partial insurance payouts not accounted into pool
-5. ⏳ Tiny payments may revert on fee rounding
-6. ⏳ Merchant registration needs restrictions and unique names
-7. ⏳ Loan term should be configurable (for testnet demos)
+1. ✅ Non-credit pay pulls USDC from the family (`e4b4233`)
+2. ✅ Owner approvals are bound to family, merchant, amount, and expiry (`2667d67`)
+3. ✅ Insurance admin (the deployer) controls the reserve and the premium rate. Credit is only the payout caller.
+4. ✅ Partial insurance payouts are added to the Credit pool
+5. ✅ Tiny payments keep rounding dust with the merchant and do not revert
+6. ✅ Merchant registration is owner-only (or an onboarding role) and names are unique
+7. ✅ Loan term defaults to 7 days and can be set down to 60 seconds, or set per loan
+
+### Not deployed yet
+
+Run `contracts/script/DeployV3.s.sol`, then `ConfigureAgents.s.sol`, then `scripts/ens/register.ts --broadcast`. Paste the resulting addresses and transaction hashes here. Do not transfer insurance ownership to Credit.
+
+| Contract | Address | Deployment tx |
+|----------|---------|---------------|
+| OpenTabPolicy | | |
+| OpenTabInsurance | | |
+| OpenTabCredit | | |
+| OpenTabCheckout | | |
+
+ENS names to record after registration: `opentab.eth`, `ze.opentab.eth`, `billy.ze.opentab.eth`, `diapers.ze.opentab.eth`, `dinner.ze.opentab.eth`, `lacocina.opentab.eth`, `diapershop.opentab.eth`.
