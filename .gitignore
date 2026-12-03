@@ -9,6 +9,8 @@ broadcast/
 cache/
 out/
 lib/
+!app/lib/
+!app/lib/**
 
 # Node
 node_modules/

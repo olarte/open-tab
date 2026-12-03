@@ -24,16 +24,16 @@ export const config = {
     mockUsdc: '0x240b0316df57887dbbe58b586508b19e633a14aa' as `0x${string}`,
   },
   
-  // Bloxchain
+  // Bloxchain. The factory address is the official deployment. The family account comes from env.
   bloxchain: {
     basicFactory: '0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8' as `0x${string}`,
-    basicAccount: '0x0000000000000000000000000000000000000000' as `0x${string}`, // Will be minted
+    basicAccount: (process.env.NEXT_PUBLIC_BASIC_ACCOUNT_ADDRESS ||
+      '0x0000000000000000000000000000000000000000') as `0x${string}`,
   },
-  
-  // ENS
+
+  // ENS names are resolved through viem. Do not pin a resolver address here.
   ens: {
     parentName: 'opentab.eth',
-    universalResolver: '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe' as `0x${string}`,
   },
   
   // Policy defaults

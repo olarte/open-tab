@@ -144,6 +144,8 @@ export default function FamilyDashboard() {
             <Link
               href="/family/activity"
               className="block w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-3 px-4 rounded-lg transition-colors text-center"
+            >
+              Recent executions
             </Link>
           </div>
         </div>
