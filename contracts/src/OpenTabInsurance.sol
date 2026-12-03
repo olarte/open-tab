@@ -107,27 +107,22 @@ contract OpenTabInsurance is Ownable {
      * @notice Pay out insurance on a defaulted loan
      * @dev Called when a loan defaults and insurance coverage is triggered
      */
-    function payoutDefault(uint256 loanId, address creditPool, uint256 amount) external returns (bool paid) {
+    /**
+     * @notice Pay a defaulted loan back into the credit pool
+     * @dev Returns the amount actually transferred. A short reserve pays what it can.
+     */
+    function payoutDefault(uint256 loanId, address creditPool, uint256 amount) external returns (uint256 paid) {
         require(msg.sender == payoutCaller, "Only payout caller");
-        if (amount > totalReserve) {
-            // Insufficient reserve - partial or no payout
-            if (totalReserve > 0) {
-                uint256 partialAmount = totalReserve;
-                totalReserve = 0;
-                totalPayouts += partialAmount;
-                require(usdc.transfer(creditPool, partialAmount), "Payout transfer failed");
-                emit DefaultPayout(loanId, creditPool, partialAmount);
-                return false; // Partial payout
-            }
-            return false; // No payout possible
+        if (amount == 0 || totalReserve == 0) {
+            emit DefaultPayout(loanId, creditPool, 0);
+            return 0;
         }
-        
-        // Full payout
-        totalReserve -= amount;
-        totalPayouts += amount;
-        require(usdc.transfer(creditPool, amount), "Payout transfer failed");
-        emit DefaultPayout(loanId, creditPool, amount);
-        return true;
+
+        paid = amount > totalReserve ? totalReserve : amount;
+        totalReserve -= paid;
+        totalPayouts += paid;
+        require(usdc.transfer(creditPool, paid), "Payout transfer failed");
+        emit DefaultPayout(loanId, creditPool, paid);
     }
 
     /**

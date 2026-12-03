@@ -179,14 +179,11 @@ contract OpenTabCredit is Ownable {
         
         emit LoanDefaulted(loanId, loan.family, loan.principal);
         
-        // Trigger insurance claim
-        bool fullyCovered = insurance.payoutDefault(loanId, address(this), loan.principal);
-        
-        if (fullyCovered) {
-            poolBalance += loan.principal;
-        }
-        
-        emit InsuranceClaim(loanId, loan.principal, fullyCovered);
+        // Credit the pool for whatever the reserve actually paid, including a partial claim.
+        uint256 paid = insurance.payoutDefault(loanId, address(this), loan.principal);
+        poolBalance += paid;
+
+        emit InsuranceClaim(loanId, paid, paid == loan.principal);
     }
 
     /**

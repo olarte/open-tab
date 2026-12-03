@@ -270,6 +270,32 @@ contract OpenTabTest is Test {
         assertEq(activeLoanId, 0, "Family should not have active loan");
     }
 
+    function test_PartialInsurancePayoutCreditsPool() public {
+        (uint256 reserve,,,) = insurance.getReserveStatus();
+        vm.prank(owner);
+        insurance.withdrawReserve(owner, reserve - 5_000000);
+
+        uint256 loanAmount = 20_000000;
+        vm.prank(family);
+        checkout.pay(family, merchant1, loanAmount, keccak256("partial-default"), true);
+
+        (uint256 reserveBefore,,,) = insurance.getReserveStatus();
+        assertLt(reserveBefore, loanAmount);
+
+        (uint256 poolBefore,,) = credit.getPoolStatus();
+        (uint256 loanId,) = credit.getActiveLoan(family);
+
+        vm.warp(block.timestamp + 8 days);
+        vm.prank(owner);
+        credit.markDefault(loanId);
+
+        (uint256 poolAfter,,) = credit.getPoolStatus();
+        assertEq(poolAfter, poolBefore + reserveBefore, "Partial payout must enter the pool");
+
+        (uint256 reserveAfter,,,) = insurance.getReserveStatus();
+        assertEq(reserveAfter, 0);
+    }
+
     function test_MarkDefaultBeforeDueDateReverts() public {
         // Create a loan
         uint256 loanAmount = 20_000000;
@@ -328,8 +354,8 @@ contract OpenTabTest is Test {
 
         uint256 creditBefore = usdc.balanceOf(address(credit));
         vm.prank(address(credit));
-        bool fullyPaid = insurance.payoutDefault(7, address(credit), 1_000000);
-        assertTrue(fullyPaid);
+        uint256 paid = insurance.payoutDefault(7, address(credit), 1_000000);
+        assertEq(paid, 1_000000);
         assertEq(usdc.balanceOf(address(credit)), creditBefore + 1_000000);
     }
 
