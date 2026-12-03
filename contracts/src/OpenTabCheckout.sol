@@ -1,0 +1,341 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {OpenTabPolicy} from "./OpenTabPolicy.sol";
+import {OpenTabCredit} from "./OpenTabCredit.sol";
+
+/**
+ * @title OpenTabCheckout
+ * @notice Payment processor with merchant registry, fee splits, and policy enforcement
+ * @dev The main interface for payments - enforces caps, routes fees, and coordinates with credit
+ */
+contract OpenTabCheckout is Ownable {
+    IERC20 public immutable usdc;
+    OpenTabPolicy public policy;
+    OpenTabCredit public credit;
+    
+    // Fee configuration (in basis points)
+    uint256 public interchangeBps = 200; // 2% total
+    uint256 public protocolFeeBps = 100; // 1.0%
+    uint256 public merchantBonusBps = 70; // 0.7%
+    uint256 public agentBonusBps = 30; // 0.3%
+    
+    // Fee collection addresses
+    address public protocolTreasury;
+    address public agentWallet;
+    
+    // Merchant registry
+    struct Merchant {
+        string ensName;
+        address payoutAddress;
+        bool registered;
+        uint256 totalReceived;
+        uint256 bonusEarned;
+    }
+    
+    mapping(address => Merchant) public merchants;
+    address[] public merchantList;
+    
+    // Payment tracking
+    struct Payment {
+        bytes32 orderId;
+        address family;
+        address merchant;
+        uint256 amount;
+        uint256 fees;
+        uint256 loanId;
+        uint256 timestamp;
+        bool completed;
+    }
+    
+    uint256 public nextPaymentId = 1;
+    mapping(uint256 => Payment) public payments;
+    mapping(bytes32 => uint256) public orderToPayment;
+    
+    // Events
+    event MerchantRegistered(address indexed merchant, string ensName, address payoutAddress);
+    event FeeConfigUpdated(uint256 interchangeBps, uint256 protocolBps, uint256 merchantBps, uint256 agentBps);
+    event PaymentProcessed(
+        uint256 indexed paymentId,
+        bytes32 indexed orderId,
+        address indexed family,
+        address merchant,
+        uint256 amount,
+        uint256 fees,
+        uint256 loanId
+    );
+    event FeeSplit(
+        uint256 indexed paymentId,
+        uint256 protocolFee,
+        uint256 merchantBonus,
+        uint256 agentBonus
+    );
+
+    constructor(
+        address _usdc,
+        address _policy,
+        address _protocolTreasury,
+        address _agentWallet
+    ) Ownable(msg.sender) {
+        require(_usdc != address(0), "Invalid USDC address");
+        require(_policy != address(0), "Invalid policy address");
+        require(_protocolTreasury != address(0), "Invalid treasury");
+        require(_agentWallet != address(0), "Invalid agent wallet");
+        
+        usdc = IERC20(_usdc);
+        policy = OpenTabPolicy(_policy);
+        protocolTreasury = _protocolTreasury;
+        agentWallet = _agentWallet;
+    }
+
+    /**
+     * @notice Set credit contract address
+     */
+    function setCredit(address _credit) external onlyOwner {
+        require(_credit != address(0), "Invalid credit address");
+        credit = OpenTabCredit(_credit);
+    }
+
+    /**
+     * @notice Update fee configuration
+     */
+    function setFeeConfig(
+        uint256 _interchangeBps,
+        uint256 _protocolBps,
+        uint256 _merchantBps,
+        uint256 _agentBps
+    ) external onlyOwner {
+        require(_interchangeBps <= 1000, "Interchange too high"); // Max 10%
+        require(_protocolBps + _merchantBps + _agentBps == _interchangeBps, "Fee split mismatch");
+        
+        interchangeBps = _interchangeBps;
+        protocolFeeBps = _protocolBps;
+        merchantBonusBps = _merchantBps;
+        agentBonusBps = _agentBps;
+        
+        emit FeeConfigUpdated(_interchangeBps, _protocolBps, _merchantBps, _agentBps);
+    }
+
+    /**
+     * @notice Update treasury and agent addresses
+     */
+    function setFeeRecipients(address _treasury, address _agent) external onlyOwner {
+        require(_treasury != address(0) && _agent != address(0), "Invalid addresses");
+        protocolTreasury = _treasury;
+        agentWallet = _agent;
+    }
+
+    /**
+     * @notice Register a merchant
+     */
+    function registerMerchant(
+        string memory ensName,
+        address payoutAddress
+    ) external returns (bool) {
+        require(payoutAddress != address(0), "Invalid payout address");
+        require(!merchants[payoutAddress].registered, "Already registered");
+        
+        merchants[payoutAddress] = Merchant({
+            ensName: ensName,
+            payoutAddress: payoutAddress,
+            registered: true,
+            totalReceived: 0,
+            bonusEarned: 0
+        });
+        
+        merchantList.push(payoutAddress);
+        
+        emit MerchantRegistered(payoutAddress, ensName, payoutAddress);
+        return true;
+    }
+
+    /**
+     * @notice Calculate fees for an amount
+     */
+    function calculateFees(uint256 amount) public view returns (
+        uint256 totalFee,
+        uint256 protocolFee,
+        uint256 merchantBonus,
+        uint256 agentBonus
+    ) {
+        totalFee = (amount * interchangeBps) / 10000;
+        protocolFee = (amount * protocolFeeBps) / 10000;
+        merchantBonus = (amount * merchantBonusBps) / 10000;
+        agentBonus = (amount * agentBonusBps) / 10000;
+        
+        return (totalFee, protocolFee, merchantBonus, agentBonus);
+    }
+
+    /**
+     * @notice Quote an order (check policy and calculate fees)
+     */
+    function quote(
+        address merchant,
+        uint256 amount,
+        bytes32 orderId
+    ) external view returns (
+        bool canProceed,
+        bool needsApproval,
+        bool needsCredit,
+        uint256 totalFee,
+        string memory reason
+    ) {
+        // Check merchant registration
+        if (!merchants[merchant].registered) {
+            return (false, false, false, 0, "Merchant not registered");
+        }
+        
+        // Check policy
+        (bool policyOk, bool approval, string memory policyReason) = 
+            policy.checkOrder(merchant, amount, orderId);
+        
+        if (!policyOk) {
+            return (false, approval, false, 0, policyReason);
+        }
+        
+        // Calculate fees
+        (totalFee, , , ) = calculateFees(amount);
+        
+        // For now, assume needsCredit is determined by caller
+        return (true, approval, false, totalFee, "");
+    }
+
+    /**
+     * @notice Process a payment
+     * @param merchant Merchant receiving payment
+     * @param amount Payment amount (before fees)
+     * @param orderId Unique order identifier
+     * @param useCredit Whether to draw from credit pool
+     */
+    function pay(
+        address family,
+        address merchant,
+        uint256 amount,
+        bytes32 orderId,
+        bool useCredit
+    ) external returns (uint256 paymentId) {
+        require(merchants[merchant].registered, "Merchant not registered");
+        
+        // Check policy
+        (bool canProceed, bool needsApproval, string memory reason) = 
+            policy.checkOrder(merchant, amount, orderId);
+        
+        require(canProceed, reason);
+        require(!needsApproval, "Order requires approval");
+        
+        // Calculate fees
+        (uint256 totalFee, uint256 protocolFee, uint256 merchantBonus, uint256 agentBonus) = 
+            calculateFees(amount);
+        
+        uint256 loanId = 0;
+        
+        if (useCredit) {
+            // Draw from credit pool
+            require(address(credit) != address(0), "Credit not configured");
+            loanId = credit.draw(family, amount + totalFee, "Purchase");
+            
+            // Credit contract sends USDC to this contract
+            // Caller must have approved this contract to collect premium
+        } else {
+            // Direct payment from family account
+            require(
+                usdc.transferFrom(msg.sender, address(this), amount + totalFee),
+                "Payment transfer failed"
+            );
+        }
+        
+        // Calculate merchant net
+        uint256 merchantNet = amount - (totalFee - merchantBonus);
+        
+        // Pay merchant
+        require(usdc.transfer(merchant, merchantNet), "Merchant payment failed");
+        
+        // Pay protocol fee
+        require(usdc.transfer(protocolTreasury, protocolFee), "Protocol fee failed");
+        
+        // Pay agent bonus
+        require(usdc.transfer(agentWallet, agentBonus), "Agent bonus failed");
+        
+        // Update merchant stats
+        merchants[merchant].totalReceived += merchantNet;
+        merchants[merchant].bonusEarned += merchantBonus;
+        
+        // Record payment
+        paymentId = nextPaymentId++;
+        payments[paymentId] = Payment({
+            orderId: orderId,
+            family: family,
+            merchant: merchant,
+            amount: amount,
+            fees: totalFee,
+            loanId: loanId,
+            timestamp: block.timestamp,
+            completed: true
+        });
+        
+        orderToPayment[orderId] = paymentId;
+        
+        // Record spend in policy
+        policy.recordSpend(amount);
+        
+        emit PaymentProcessed(paymentId, orderId, family, merchant, amount, totalFee, loanId);
+        emit FeeSplit(paymentId, protocolFee, merchantBonus, agentBonus);
+        
+        return paymentId;
+    }
+
+    /**
+     * @notice Get merchant details
+     */
+    function getMerchant(address merchant) external view returns (Merchant memory) {
+        return merchants[merchant];
+    }
+
+    /**
+     * @notice Get payment details
+     */
+    function getPayment(uint256 paymentId) external view returns (Payment memory) {
+        return payments[paymentId];
+    }
+
+    /**
+     * @notice Get payment by order ID
+     */
+    function getPaymentByOrderId(bytes32 orderId) external view returns (uint256 paymentId, Payment memory payment) {
+        paymentId = orderToPayment[orderId];
+        if (paymentId > 0) {
+            payment = payments[paymentId];
+        }
+        return (paymentId, payment);
+    }
+
+    /**
+     * @notice Get list of all registered merchants
+     */
+    function getAllMerchants() external view returns (address[] memory) {
+        return merchantList;
+    }
+
+    /**
+     * @notice Get checkout statistics
+     */
+    function getStats() external view returns (
+        uint256 totalPayments,
+        uint256 totalVolume,
+        uint256 totalFees
+    ) {
+        uint256 volume = 0;
+        uint256 fees = 0;
+        
+        for (uint256 i = 1; i < nextPaymentId; i++) {
+            if (payments[i].completed) {
+                volume += payments[i].amount;
+                fees += payments[i].fees;
+            }
+        }
+        
+        return (nextPaymentId - 1, volume, fees);
+    }
+}

@@ -1,0 +1,339 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {Test, console} from "forge-std/Test.sol";
+import {OpenTabPolicy} from "../src/OpenTabPolicy.sol";
+import {OpenTabCredit} from "../src/OpenTabCredit.sol";
+import {OpenTabInsurance} from "../src/OpenTabInsurance.sol";
+import {OpenTabCheckout} from "../src/OpenTabCheckout.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+
+// Mock USDC for testing
+contract MockUSDC is IERC20 {
+    mapping(address => uint256) private _balances;
+    mapping(address => mapping(address => uint256)) private _allowances;
+    uint256 private _totalSupply;
+
+    function mint(address to, uint256 amount) external {
+        _balances[to] += amount;
+        _totalSupply += amount;
+        emit Transfer(address(0), to, amount);
+    }
+
+    function totalSupply() external view override returns (uint256) {
+        return _totalSupply;
+    }
+
+    function balanceOf(address account) external view override returns (uint256) {
+        return _balances[account];
+    }
+
+    function transfer(address to, uint256 amount) external override returns (bool) {
+        _balances[msg.sender] -= amount;
+        _balances[to] += amount;
+        emit Transfer(msg.sender, to, amount);
+        return true;
+    }
+
+    function allowance(address owner, address spender) external view override returns (uint256) {
+        return _allowances[owner][spender];
+    }
+
+    function approve(address spender, uint256 amount) external override returns (bool) {
+        _allowances[msg.sender][spender] = amount;
+        emit Approval(msg.sender, spender, amount);
+        return true;
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external override returns (bool) {
+        if (_allowances[from][msg.sender] != type(uint256).max) {
+            _allowances[from][msg.sender] -= amount;
+        }
+        _balances[from] -= amount;
+        _balances[to] += amount;
+        emit Transfer(from, to, amount);
+        return true;
+    }
+}
+
+contract OpenTabTest is Test {
+    MockUSDC public usdc;
+    OpenTabPolicy public policy;
+    OpenTabInsurance public insurance;
+    OpenTabCredit public credit;
+    OpenTabCheckout public checkout;
+
+    address public owner = address(1);
+    address public family = address(2);
+    address public merchant1 = address(3); // La Cocina - allowed
+    address public merchant2 = address(4); // Diapers - allowed
+    address public merchantUnknown = address(5); // Not allowed
+    address public protocolTreasury = address(6);
+    address public agentWallet = address(7);
+    address public poolFunder = address(8);
+
+    function setUp() public {
+        vm.startPrank(owner);
+
+        // Deploy mock USDC
+        usdc = new MockUSDC();
+
+        // Deploy contracts
+        policy = new OpenTabPolicy();
+        insurance = new OpenTabInsurance(address(usdc));
+        credit = new OpenTabCredit(address(usdc), address(insurance), address(policy));
+        checkout = new OpenTabCheckout(
+            address(usdc),
+            address(policy),
+            protocolTreasury,
+            agentWallet
+        );
+
+        // Link credit to checkout
+        checkout.setCredit(address(credit));
+
+        // Configure policy - add allowed merchants
+        policy.setMerchantAllowed(merchant1, true);
+        policy.setMerchantAllowed(merchant2, true);
+
+        // Register merchants in checkout
+        checkout.registerMerchant("lacocina.opentab.eth", merchant1);
+        checkout.registerMerchant("diapers.opentab.eth", merchant2);
+
+        // Fund test accounts
+        usdc.mint(family, 1000_000000); // $1000
+        usdc.mint(poolFunder, 500_000000); // $500 for pool
+
+        vm.stopPrank();
+
+        // Fund insurance reserve
+        vm.startPrank(poolFunder);
+        usdc.approve(address(insurance), 100_000000);
+        insurance.fundReserve(100_000000); // $100 reserve
+        vm.stopPrank();
+
+        // Fund credit pool
+        vm.startPrank(poolFunder);
+        usdc.approve(address(credit), 400_000000);
+        credit.fundPool(400_000000); // $400 pool
+        vm.stopPrank();
+
+        // Setup family approvals
+        vm.startPrank(family);
+        usdc.approve(address(checkout), type(uint256).max);
+        usdc.approve(address(credit), type(uint256).max);
+        vm.stopPrank();
+    }
+
+    function test_InitialState() public view {
+        // Policy
+        assertEq(policy.monthlyCap(), 200_000000);
+        assertEq(policy.reviewThreshold(), 60_000000);
+        assertEq(policy.creditLimit(), 40_000000);
+        assertTrue(policy.allowedMerchants(merchant1));
+        assertTrue(policy.allowedMerchants(merchant2));
+        assertFalse(policy.allowedMerchants(merchantUnknown));
+
+        // Insurance
+        (uint256 reserve,,,) = insurance.getReserveStatus();
+        assertEq(reserve, 100_000000);
+
+        // Credit
+        (uint256 poolBalance,,) = credit.getPoolStatus();
+        assertEq(poolBalance, 400_000000);
+    }
+
+    function test_DirectPaymentAllowed() public {
+        // Test allowed payment to merchant1
+        uint256 amount = 50_000000; // $50 - under review threshold
+        bytes32 orderId = keccak256("order1");
+
+        uint256 familyBalanceBefore = usdc.balanceOf(family);
+        uint256 merchantBalanceBefore = usdc.balanceOf(merchant1);
+
+        vm.prank(family);
+        uint256 paymentId = checkout.pay(family, merchant1, amount, orderId, false);
+
+        // Check payment was recorded
+        assertGt(paymentId, 0);
+
+        // Check merchant received payment minus fees
+        uint256 merchantBalanceAfter = usdc.balanceOf(merchant1);
+        assertGt(merchantBalanceAfter, merchantBalanceBefore);
+
+        // Check fees were distributed
+        assertGt(usdc.balanceOf(protocolTreasury), 0);
+        assertGt(usdc.balanceOf(agentWallet), 0);
+    }
+
+    function test_PaymentToUnknownMerchantReverts() public {
+        uint256 amount = 20_000000;
+        bytes32 orderId = keccak256("order-unknown");
+
+        // Should revert because merchant not registered
+        vm.prank(family);
+        vm.expectRevert("Merchant not registered");
+        checkout.pay(family, merchantUnknown, amount, orderId, false);
+    }
+
+    function test_PaymentOverMonthlyCap() public {
+        // Try to pay more than monthly cap
+        uint256 amount = 250_000000; // $250 - exceeds $200 cap
+        bytes32 orderId = keccak256("order-over-cap");
+
+        // Should revert due to policy check
+        vm.prank(family);
+        vm.expectRevert();
+        checkout.pay(family, merchant1, amount, orderId, false);
+    }
+
+    function test_PaymentWithCredit() public {
+        // Make a payment using credit
+        uint256 amount = 30_000000; // $30
+        bytes32 orderId = keccak256("order-credit");
+
+        uint256 poolBalanceBefore = credit.poolBalance();
+
+        vm.prank(family);
+        uint256 paymentId = checkout.pay(family, merchant2, amount, orderId, true);
+
+        assertGt(paymentId, 0);
+
+        // Check loan was created
+        (uint256 loanId,) = credit.getActiveLoan(family);
+        assertGt(loanId, 0);
+
+        // Pool balance should have decreased
+        assertLt(credit.poolBalance(), poolBalanceBefore);
+    }
+
+    function test_LoanRepayment() public {
+        // Create a loan
+        uint256 loanAmount = 25_000000; // $25
+        
+        vm.startPrank(owner);
+        uint256 loanId = credit.draw(family, loanAmount, "Test purchase");
+        vm.stopPrank();
+
+        // Repay loan
+        vm.startPrank(family);
+        usdc.approve(address(credit), loanAmount);
+        credit.repay(loanId, loanAmount);
+        vm.stopPrank();
+
+        // Check loan is marked as repaid
+        OpenTabCredit.Loan memory loan = credit.getLoan(loanId);
+        assertTrue(loan.repaid);
+
+        // Check family no longer has active loan
+        (uint256 activeLoanId,) = credit.getActiveLoan(family);
+        assertEq(activeLoanId, 0);
+    }
+
+    function test_InsurancePremiumCalculation() public view {
+        uint256 loanAmount = 40_000000; // $40
+        uint256 premium = insurance.calculatePremium(loanAmount);
+        
+        // With 50 bps (0.5%), premium should be $0.20 = 200000 (6 decimals)
+        assertEq(premium, 200000); // 0.20 USDC
+    }
+
+    function test_OverThresholdNeedsApproval() public {
+        // Try payment over review threshold without approval
+        uint256 amount = 70_000000; // $70 - over $60 threshold
+        bytes32 orderId = keccak256("order-over-threshold");
+
+        // Should require approval
+        (bool canProceed, bool needsApproval,,,) = checkout.quote(merchant1, amount, orderId);
+        assertTrue(needsApproval);
+
+        // Try to pay without approval - should fail
+        vm.prank(family);
+        vm.expectRevert("Requires approval");
+        checkout.pay(family, merchant1, amount, orderId, false);
+
+        // Approve order
+        vm.prank(owner);
+        policy.approveOrder(orderId, merchant1, amount);
+
+        // Now should be able to pay
+        vm.prank(family);
+        uint256 paymentId = checkout.pay(family, merchant1, amount, orderId, false);
+        assertGt(paymentId, 0);
+    }
+
+    function test_MonthlySpendTracking() public {
+        // Make multiple purchases
+        uint256 amount1 = 50_000000;
+        uint256 amount2 = 30_000000;
+        uint256 amount3 = 40_000000;
+
+        vm.startPrank(family);
+        checkout.pay(family, merchant1, amount1, keccak256("order1"), false);
+        checkout.pay(family, merchant1, amount2, keccak256("order2"), false);
+        checkout.pay(family, merchant2, amount3, keccak256("order3"), false);
+        vm.stopPrank();
+
+        // Check spend was tracked
+        (, , , uint256 currentSpend,,) = policy.getPolicyState();
+        assertEq(currentSpend, amount1 + amount2 + amount3);
+
+        // Try to exceed monthly cap
+        uint256 amount4 = 100_000000; // Would exceed $200 cap
+        vm.prank(family);
+        vm.expectRevert();
+        checkout.pay(family, merchant1, amount4, keccak256("order4"), false);
+    }
+
+    function test_FeeCalculation() public view {
+        uint256 amount = 100_000000; // $100
+
+        (uint256 totalFee, uint256 protocolFee, uint256 merchantBonus, uint256 agentBonus) =
+            checkout.calculateFees(amount);
+
+        // With 2% interchange (200 bps)
+        assertEq(totalFee, 2_000000); // $2.00
+
+        // Split: 1% protocol, 0.7% merchant, 0.3% agent
+        assertEq(protocolFee, 1_000000); // $1.00
+        assertEq(merchantBonus, 700000); // $0.70
+        assertEq(agentBonus, 300000); // $0.30
+    }
+
+    function test_MerchantStats() public {
+        uint256 amount = 50_000000;
+
+        vm.prank(family);
+        checkout.pay(family, merchant1, amount, keccak256("order1"), false);
+
+        // Check merchant stats
+        OpenTabCheckout.Merchant memory merchantInfo = checkout.getMerchant(merchant1);
+        assertGt(merchantInfo.totalReceived, 0);
+        assertGt(merchantInfo.bonusEarned, 0);
+        assertTrue(merchantInfo.registered);
+    }
+
+    function test_QuoteFunctionality() public view {
+        uint256 amount = 45_000000; // $45
+        bytes32 orderId = keccak256("quote-test");
+
+        (bool canProceed, bool needsApproval,, uint256 totalFee, string memory reason) =
+            checkout.quote(merchant1, amount, orderId);
+
+        assertTrue(canProceed);
+        assertFalse(needsApproval); // Under threshold
+        assertGt(totalFee, 0);
+        assertEq(bytes(reason).length, 0);
+    }
+
+    function test_AvailableCreditCheck() public view {
+        uint256 available = credit.getAvailableCredit(family);
+        
+        // Should be credit limit or pool balance, whichever is smaller
+        uint256 creditLimit = policy.creditLimit();
+        uint256 poolBalance = credit.poolBalance();
+        
+        uint256 expected = creditLimit < poolBalance ? creditLimit : poolBalance;
+        assertEq(available, expected);
+    }
+}
