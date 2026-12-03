@@ -160,10 +160,13 @@ contract OpenTabCheckout is Ownable {
         uint256 merchantBonus,
         uint256 agentBonus
     ) {
-        totalFee = (amount * interchangeBps) / 10000;
+        // Each component rounds down. Their sum can be a unit or two under
+        // (amount * interchangeBps) / 10000. That dust stays with the merchant
+        // so a tiny payment never fails the exact-split check.
         protocolFee = (amount * protocolFeeBps) / 10000;
         merchantBonus = (amount * merchantBonusBps) / 10000;
         agentBonus = (amount * agentBonusBps) / 10000;
+        totalFee = protocolFee + merchantBonus + agentBonus;
         
         return (totalFee, protocolFee, merchantBonus, agentBonus);
     }
@@ -254,20 +257,21 @@ contract OpenTabCheckout is Ownable {
             );
         }
         
-        // Calculate merchant net (amount minus fees, plus merchant bonus)
-        uint256 merchantNet = amount - totalFee + merchantBonus;
-        
-        // Pay merchant
-        require(usdc.transfer(merchant, merchantNet), "Merchant payment failed");
-        
-        // Pay protocol fee
-        require(usdc.transfer(protocolTreasury, protocolFee), "Protocol fee failed");
-        
-        // Pay agent bonus
-        require(usdc.transfer(agentWallet, agentBonus), "Agent bonus failed");
-        
-        // Verify no funds stuck in contract
-        // All amounts should sum exactly: merchantNet + protocolFee + agentBonus = amount
+        // Merchant keeps its bonus plus any rounding dust. Fees that round to
+        // zero are skipped so a token that rejects a zero transfer cannot revert.
+        uint256 merchantNet = amount - protocolFee - agentBonus;
+
+        if (merchantNet > 0) {
+            require(usdc.transfer(merchant, merchantNet), "Merchant payment failed");
+        }
+        if (protocolFee > 0) {
+            require(usdc.transfer(protocolTreasury, protocolFee), "Protocol fee failed");
+        }
+        if (agentBonus > 0) {
+            require(usdc.transfer(agentWallet, agentBonus), "Agent bonus failed");
+        }
+
+        // merchantNet + protocolFee + agentBonus == amount for every amount, including 1 unit.
         assert(merchantNet + protocolFee + agentBonus == amount);
         
         // Update merchant stats

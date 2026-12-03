@@ -552,6 +552,27 @@ contract OpenTabTest is Test {
         checkout.pay(family, merchant1, amount4, keccak256("order4"), false);
     }
 
+    function test_TinyPaymentDoesNotRevertOnFeeRounding() public {
+        // 100 units: interchange rounds to 2, but 0.7% and 0.3% each round to 0.
+        // The old split asserted 99 == 100 and reverted.
+        uint256 amount = 100;
+        bytes32 orderId = keccak256("tiny-rounding");
+        uint256 checkoutBefore = usdc.balanceOf(address(checkout));
+        uint256 merchantBefore = usdc.balanceOf(merchant1);
+
+        vm.prank(family);
+        uint256 paymentId = checkout.pay(family, merchant1, amount, orderId, false);
+
+        assertGt(paymentId, 0);
+        assertEq(usdc.balanceOf(address(checkout)), checkoutBefore, "Dust stuck in checkout");
+        assertEq(usdc.balanceOf(merchant1), merchantBefore + 99);
+
+        // 50 units: 2% rounds to 1 while every split component rounds to 0.
+        vm.prank(family);
+        checkout.pay(family, merchant1, 50, keccak256("tinier-rounding"), false);
+        assertEq(usdc.balanceOf(address(checkout)), checkoutBefore, "Dust stuck in checkout");
+    }
+
     function test_FeeCalculation() public view {
         uint256 amount = 100_000000; // $100
 
