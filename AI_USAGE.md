@@ -16,7 +16,11 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | --- | --- | --- |
 | docs/ai/SPEC.md | Copied product specification | Ze approved spec before coding started |
 | docs/ai/DAY1.md | Copied day 1 plan | Ze approved plan before coding started |
-| contracts/ | Contract scaffolding and implementation | Pending Ze review |
+| contracts/src/*.sol | Complete contract implementation (Policy, Credit, Insurance, Checkout) | Pending Ze review |
+| contracts/test/OpenTab.t.sol | Comprehensive test suite (13 tests, all passing) | Pending Ze review |
+| contracts/script/Deploy.s.sol | Sepolia deployment script | Pending Ze review |
+| app/app/**/*.tsx | Next.js application (family & merchant interfaces) | Pending Ze review |
+| app/lib/*.ts | Web3 configuration and providers | Pending Ze review |
 
 ## Prompts and specs in this repo
 

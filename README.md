@@ -10,7 +10,21 @@ A family agent that can restock the house and open a tab at a usual restaurant, 
 
 ## Project Status
 
-🚧 **In Progress** - Day 1 development underway
+✅ **Day 1 Complete** - Contracts and app built, ready for deployment
+
+### What Works
+- ✅ All 4 smart contracts implemented and tested (13/13 tests passing)
+- ✅ Foundry test suite with comprehensive coverage
+- ✅ Next.js web application with family and merchant interfaces
+- ✅ Mobile-responsive UI with Tailwind CSS
+- ✅ Deployment scripts ready for Sepolia
+
+### Waiting For
+- ⏳ Funded Sepolia wallets (owner, recovery, broadcaster, agent)
+- ⏳ Contract deployment to Sepolia
+- ⏳ Bloxchain BasicAccount mint
+- ⏳ ENS parent name registration
+- ⏳ Merchant subname registration and records
 
 ## Repository Structure
 
@@ -34,12 +48,20 @@ open-tab/
 - **Frontend:** Next.js + TypeScript + viem + wagmi
 - **Agent:** Tool-calling server (model TBD)
 
-## Contracts (Pending Deployment)
+## Contracts (Tested Locally, Ready for Deployment)
 
-- `OpenTabPolicy` - Family spending rules and caps
-- `OpenTabCredit` - Short-term lending pool
-- `OpenTabInsurance` - Flash insurance reserve
-- `OpenTabCheckout` - Merchant payments and fee splits
+- **OpenTabPolicy** - Family spending rules and caps (~180 LOC)
+- **OpenTabCredit** - Short-term lending pool (~170 LOC)
+- **OpenTabInsurance** - Flash insurance reserve (~110 LOC)
+- **OpenTabCheckout** - Merchant payments and fee splits (~260 LOC)
+
+**Tests:** 13/13 passing ✅
+
+```bash
+cd contracts
+forge test
+# Suite result: ok. 13 passed; 0 failed; 0 skipped
+```
 
 ## Prize Categories
 
@@ -49,7 +71,37 @@ open-tab/
 
 ## Setup
 
-Detailed setup instructions will be added as components are built.
+### Contracts
+
+```bash
+cd contracts
+forge install
+forge build
+forge test
+```
+
+### Web App
+
+```bash
+cd app
+npm install
+npm run dev
+# Open http://localhost:3000
+```
+
+### Environment Variables
+
+Create `contracts/.env`:
+```bash
+SEPOLIA_RPC_URL=https://sepolia.infura.io/v3/YOUR_KEY
+OPEN_TAB_DEPLOYER_PRIVATE_KEY=0x...
+OPEN_TAB_DEPLOYER_ADDRESS=0x96eE81eE8e9d5760c903F0D0448365943d5509ad
+ETHERSCAN_API_KEY=YOUR_KEY
+```
+
+## Deployment Guide
+
+See [DAY1_LOG.md](./DAY1_LOG.md) for detailed deployment steps and Friday priorities.
 
 ## License
 
