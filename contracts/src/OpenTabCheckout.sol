@@ -37,6 +37,10 @@ contract OpenTabCheckout is Ownable {
     
     mapping(address => Merchant) public merchants;
     address[] public merchantList;
+    mapping(bytes32 => address) public merchantByName;
+
+    // Optional future onboarding role. The owner can always register.
+    address public onboardingRole;
     
     // Payment tracking
     struct Payment {
@@ -56,6 +60,7 @@ contract OpenTabCheckout is Ownable {
     
     // Events
     event MerchantRegistered(address indexed merchant, string ensName, address payoutAddress);
+    event OnboardingRoleUpdated(address indexed role);
     event FeeConfigUpdated(uint256 interchangeBps, uint256 protocolBps, uint256 merchantBps, uint256 agentBps);
     event PaymentProcessed(
         uint256 indexed paymentId,
@@ -128,14 +133,31 @@ contract OpenTabCheckout is Ownable {
     }
 
     /**
+     * @notice Grant a future onboarding role. The owner can always register.
+     */
+    function setOnboardingRole(address role) external onlyOwner {
+        onboardingRole = role;
+        emit OnboardingRoleUpdated(role);
+    }
+
+    /**
      * @notice Register a merchant
+     * @dev Owner or the onboarding role. Names are unique, ignoring ASCII case.
      */
     function registerMerchant(
         string memory ensName,
         address payoutAddress
     ) external returns (bool) {
+        require(
+            msg.sender == owner() || (onboardingRole != address(0) && msg.sender == onboardingRole),
+            "Only registrar"
+        );
         require(payoutAddress != address(0), "Invalid payout address");
+        require(bytes(ensName).length > 0, "Name required");
         require(!merchants[payoutAddress].registered, "Already registered");
+
+        bytes32 nameId = _nameKey(ensName);
+        require(merchantByName[nameId] == address(0), "Name already registered");
         
         merchants[payoutAddress] = Merchant({
             ensName: ensName,
@@ -144,11 +166,28 @@ contract OpenTabCheckout is Ownable {
             totalReceived: 0,
             bonusEarned: 0
         });
+        merchantByName[nameId] = payoutAddress;
         
         merchantList.push(payoutAddress);
         
         emit MerchantRegistered(payoutAddress, ensName, payoutAddress);
         return true;
+    }
+
+    /**
+     * @dev ASCII-lowercase key so "LaCocina" and "lacocina" cannot both register.
+     */
+    function _nameKey(string memory ensName) internal pure returns (bytes32) {
+        bytes memory raw = bytes(ensName);
+        bytes memory lower = new bytes(raw.length);
+        for (uint256 i = 0; i < raw.length; i++) {
+            bytes1 c = raw[i];
+            if (c >= 0x41 && c <= 0x5A) {
+                c = bytes1(uint8(c) + 32);
+            }
+            lower[i] = c;
+        }
+        return keccak256(lower);
     }
 
     /**

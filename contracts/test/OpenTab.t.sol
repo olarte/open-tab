@@ -588,6 +588,31 @@ contract OpenTabTest is Test {
         assertEq(agentBonus, 300000); // $0.30
     }
 
+    function test_MerchantRegistrationIsRestrictedAndUnique() public {
+        address shop = address(0xabc);
+        address attacker = address(0x999);
+
+        vm.prank(attacker);
+        vm.expectRevert("Only registrar");
+        checkout.registerMerchant("newshop.opentab.eth", shop);
+
+        vm.prank(owner);
+        checkout.registerMerchant("NewShop.opentab.eth", shop);
+        assertTrue(checkout.getMerchant(shop).registered);
+
+        vm.prank(owner);
+        vm.expectRevert("Name already registered");
+        checkout.registerMerchant("newshop.opentab.eth", address(0xabd));
+
+        address onboarder = address(0x111);
+        vm.prank(owner);
+        checkout.setOnboardingRole(onboarder);
+
+        vm.prank(onboarder);
+        checkout.registerMerchant("other.opentab.eth", address(0xabe));
+        assertTrue(checkout.getMerchant(address(0xabe)).registered);
+    }
+
     function test_MerchantStats() public {
         uint256 amount = 50_000000;
 
