@@ -71,13 +71,15 @@ forge script script/ConfigureAgents.s.sol:ConfigureAgents \
 
 This creates Billy, the diaper agent, and the dinner agent when their address variables are set. Merchants must be allowlisted on the household policy separately (`Policy.setMerchantAllowed`) and registered in Checkout (`Checkout.registerMerchant`) by the owner. Names must be unique.
 
-To demo a default in about a minute, before the loan:
+To demo a default in about a minute, set `CREDIT_ADDRESS` from the deploy output, then before the loan:
 
 ```bash
-# cast send "$CREDIT_ADDRESS" "setLoanDuration(uint256)" 60 --rpc-url "$SEPOLIA_RPC_URL" --private-key "$PRIVATE_KEY"
+cast send "$CREDIT_ADDRESS" "setLoanDuration(uint256)" 60 \
+  --rpc-url "$SEPOLIA_RPC_URL" \
+  --private-key "$PRIVATE_KEY"
 ```
 
-Set it back to `604800` (7 days) when the demo is over. The owner key is the credit admin.
+Set it back to 604800 (7 days) when the demo is over. The owner key is the credit admin.
 
 ## 3. Register ENS names
 
