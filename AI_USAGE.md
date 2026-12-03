@@ -18,9 +18,13 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | docs/ai/DAY1.md | Copied day 1 plan | Ze approved plan before coding started |
 | contracts/src/*.sol | Complete contract implementation (Policy, Credit, Insurance, Checkout) | Pending Ze review |
 | contracts/test/OpenTab.t.sol | Comprehensive test suite (13 tests, all passing) | Pending Ze review |
-| contracts/script/Deploy.s.sol | Sepolia deployment script | Pending Ze review |
-| app/app/**/*.tsx | Next.js application (family & merchant interfaces) | Pending Ze review |
-| app/lib/*.ts | Web3 configuration and providers | Pending Ze review |
+| contracts/script/Deploy.s.sol | Sepolia deployment script (Ze's bot will execute) | Pending Ze review |
+| app/app/**/*.tsx | Next.js application (family & merchant interfaces, chat) | Pending Ze review |
+| app/lib/config.ts | Web3 configuration with env var support | Pending Ze review |
+| app/lib/providers.tsx | Wagmi Web3 provider setup | Pending Ze review |
+| app/lib/catalog.ts | Mock merchant catalog with 3 diaper shops + restaurant | Pending Ze review |
+| app/lib/agent.ts | Billy agent logic for automated purchasing decisions | Pending Ze review |
+| app/app/family/chat/page.tsx | Interactive chat interface with demo scenarios | Pending Ze review |
 
 ## Prompts and specs in this repo
 
