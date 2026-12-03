@@ -1,0 +1,131 @@
+/**
+ * Custom hooks for reading Open Tab contract state
+ */
+
+import { useReadContract } from 'wagmi'
+import { contracts } from './contracts'
+import { config } from './config'
+
+/**
+ * Read family policy state
+ */
+export function usePolicyState() {
+  return useReadContract({
+    address: contracts.policy.address,
+    abi: contracts.policy.abi,
+    functionName: 'getPolicyState',
+    chainId: config.chain.id,
+  })
+}
+
+/**
+ * Read monthly budget remaining
+ */
+export function useRemainingBudget() {
+  return useReadContract({
+    address: contracts.policy.address,
+    abi: contracts.policy.abi,
+    functionName: 'getRemainingBudget',
+    chainId: config.chain.id,
+  })
+}
+
+/**
+ * Read available credit for a family
+ */
+export function useAvailableCredit(family?: `0x${string}`) {
+  return useReadContract({
+    address: contracts.credit.address,
+    abi: contracts.credit.abi,
+    functionName: 'getAvailableCredit',
+    args: family ? [family] : undefined,
+    chainId: config.chain.id,
+    query: {
+      enabled: !!family,
+    },
+  })
+}
+
+/**
+ * Read active loan for a family
+ */
+export function useActiveLoan(family?: `0x${string}`) {
+  return useReadContract({
+    address: contracts.credit.address,
+    abi: contracts.credit.abi,
+    functionName: 'getActiveLoan',
+    args: family ? [family] : undefined,
+    chainId: config.chain.id,
+    query: {
+      enabled: !!family,
+    },
+  })
+}
+
+/**
+ * Read credit pool balance
+ */
+export function usePoolBalance() {
+  return useReadContract({
+    address: contracts.credit.address,
+    abi: contracts.credit.abi,
+    functionName: 'poolBalance',
+    chainId: config.chain.id,
+  })
+}
+
+/**
+ * Read insurance reserve status
+ */
+export function useInsuranceReserve() {
+  return useReadContract({
+    address: contracts.insurance.address,
+    abi: contracts.insurance.abi,
+    functionName: 'getReserveStatus',
+    chainId: config.chain.id,
+  })
+}
+
+/**
+ * Read USDC balance for an address
+ */
+export function useUsdcBalance(address?: `0x${string}`) {
+  return useReadContract({
+    address: contracts.usdc.address,
+    abi: contracts.usdc.abi,
+    functionName: 'balanceOf',
+    args: address ? [address] : undefined,
+    chainId: config.chain.id,
+    query: {
+      enabled: !!address,
+    },
+  })
+}
+
+/**
+ * Read merchant info
+ */
+export function useMerchantInfo(merchant?: `0x${string}`) {
+  return useReadContract({
+    address: contracts.checkout.address,
+    abi: contracts.checkout.abi,
+    functionName: 'getMerchant',
+    args: merchant ? [merchant] : undefined,
+    chainId: config.chain.id,
+    query: {
+      enabled: !!merchant,
+    },
+  })
+}
+
+/**
+ * Read checkout statistics
+ */
+export function useCheckoutStats() {
+  return useReadContract({
+    address: contracts.checkout.address,
+    abi: contracts.checkout.abi,
+    functionName: 'getStats',
+    chainId: config.chain.id,
+  })
+}
