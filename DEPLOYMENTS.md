@@ -66,9 +66,58 @@
 
 ## Version 2 (v2) - Bug Fixes
 
-**Status:** 🚧 In Progress
+**Network:** Ethereum Sepolia (Chain ID: 11155111)  
+**Deployed:** December 3, 2026  
+**Status:** ✅ Deployed and Tested
 
-### Fixes Applied
+### Contract Addresses
+
+| Contract | Address | Etherscan |
+|----------|---------|-----------|
+| OpenTabPolicy | `0x2B39E3B42B56076f733A37B693F286dE8F701F7e` | [View](https://sepolia.etherscan.io/address/0x2B39E3B42B56076f733A37B693F286dE8F701F7e) |
+| OpenTabInsurance | `0xa27c5a9A778790216Dc18634187250ff5a61950f` | [View](https://sepolia.etherscan.io/address/0xa27c5a9A778790216Dc18634187250ff5a61950f) |
+| OpenTabCredit | `0x6319132fd364F49262d05fa67cb0B3254921f9Af` | [View](https://sepolia.etherscan.io/address/0x6319132fd364F49262d05fa67cb0B3254921f9Af) |
+| OpenTabCheckout | `0x90006Fb7218a883944D87aA3464478AC34379e1F` | [View](https://sepolia.etherscan.io/address/0x90006Fb7218a883944D87aA3464478AC34379e1F) |
+
+### Bloxchain BasicAccount Configuration
+
+| Component | Address | Link | Notes |
+|-----------|---------|------|-------|
+| BasicAccount | `0x99454470b56B3d17eC5386cd0eD71822e516C584` | [View](https://sepolia.etherscan.io/address/0x99454470b56B3d17eC5386cd0eD71822e516C584) | Same as v1 |
+| Billy Agent | `0xE9e2...dDb7` | - | FAMILY_AGENT role |
+
+**Configuration:**
+- SDK: @bloxchain/sdk 2.0.2
+- Functions registered: `pay`, `approve` (USDC)
+- Whitelisted: Checkout, USDC
+- Configured via signed meta-transactions
+
+### Test Transactions
+
+#### ✅ Successful Transactions
+
+| Description | Tx Hash | Link |
+|-------------|---------|------|
+| Allowed payment ($1 credit, Billy-signed) | `0x07c3a92421f1d24520214f439bc5b4d7aa7964c0f0e0ab5a8d5f76c9012e5366` | [View](https://sepolia.etherscan.io/tx/0x07c3a92421f1d24520214f439bc5b4d7aa7964c0f0e0ab5a8d5f76c9012e5366) |
+| Owner payment | `0xccc02a360dab105918b244851b4858451bf8e1c509153da2a3c58cbf231798de` | [View](https://sepolia.etherscan.io/tx/0xccc02a360dab105918b244851b4858451bf8e1c509153da2a3c58cbf231798de) |
+| Family payment | `0x196d728a41f54c9f2a8422acd57d009adc1d4d313b587c0fdc398daf43eecbde` | [View](https://sepolia.etherscan.io/tx/0x196d728a41f54c9f2a8422acd57d009adc1d4d313b587c0fdc398daf43eecbde) |
+| Loan repayment | `0xa415ad007b35eda4872599fb877bd560be731dced2c20c6a0c23e1991f2dd7aa` | [View](https://sepolia.etherscan.io/tx/0xa415ad007b35eda4872599fb877bd560be731dced2c20c6a0c23e1991f2dd7aa) |
+
+#### ❌ Rejected Transactions (Prize Requirements)
+
+| Description | Tx Hash | Link | Rejection Type |
+|-------------|---------|------|----------------|
+| Bloxchain rejected (TargetNotWhitelisted) | `0xc3df509c91458dd0ac5a8c28fd54dc79c9db80d461b1b42ec494c6dea8482eba` | [View](https://sepolia.etherscan.io/tx/0xc3df509c91458dd0ac5a8c28fd54dc79c9db80d461b1b42ec494c6dea8482eba) | Bloxchain guard |
+| Open Tab rejected (inner call) | `0x5babf6fdd6e442be1a2425538f71f4ca0ef6673d6a2b9784d13dc618b26622c0` | [View](https://sepolia.etherscan.io/tx/0x5babf6fdd6e442be1a2425538f71f4ca0ef6673d6a2b9784d13dc618b26622c0) | Policy check (outer tx succeeds) |
+| v2 reject | `0x6e2081f5...` | - | Various policy violations |
+| v2 reject | `0x5c1beb6e...` | - | Various policy violations |
+| v2 reject | `0xdca18fab...` | - | Various policy violations |
+| v2 reject | `0x8e516a9c...` | - | Various policy violations |
+| v2 reject | `0xba9be2c8...` | - | Various policy violations |
+
+**Note:** Inner-call failures show as successful outer transactions. UI must read events/status to detect rejection.
+
+### Fixes Applied in v2
 
 1. ✅ Restrict `Checkout.pay` to authorized callers
 2. ✅ Restrict `Credit.draw` to Checkout only
@@ -77,6 +126,18 @@
 5. ✅ Auto-collect insurance premium in `Credit.draw`
 6. ✅ Add `markDefault` and insurance payout tests
 
-### Deployment
+---
 
-Pending Ze's bot execution of v2 deployment script.
+## Version 3 (v3) - Additional Fixes
+
+**Status:** 🚧 In Progress
+
+### Issues to Fix
+
+1. ⏳ Non-credit pay pulls from msg.sender, should pull from family
+2. ⏳ Owner approvals need binding and replay prevention
+3. ⏳ Insurance needs admin role for reserve/rate management
+4. ⏳ Partial insurance payouts not accounted into pool
+5. ⏳ Tiny payments may revert on fee rounding
+6. ⏳ Merchant registration needs restrictions and unique names
+7. ⏳ Loan term should be configurable (for testnet demos)
