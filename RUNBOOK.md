@@ -69,7 +69,36 @@ forge script script/ConfigureAgents.s.sol:ConfigureAgents \
   --broadcast
 ```
 
-This creates Billy, the diaper agent, and the dinner agent when their address variables are set. Merchants must be allowlisted on the household policy separately (`Policy.setMerchantAllowed`) and registered in Checkout (`Checkout.registerMerchant`) by the owner. Names must be unique.
+This creates Billy, the diaper agent, and the dinner agent when their address variables are set. The same owner key allowlists and registers the merchants. Names must be unique.
+
+```bash
+cast send "$POLICY_ADDRESS" "setMerchantAllowed(address,bool)" "$MERCHANT_LACOCINA_ADDRESS" true \
+  --rpc-url "$SEPOLIA_RPC_URL" --private-key "$PRIVATE_KEY"
+cast send "$POLICY_ADDRESS" "setMerchantAllowed(address,bool)" "$MERCHANT_DIAPERS_ADDRESS" true \
+  --rpc-url "$SEPOLIA_RPC_URL" --private-key "$PRIVATE_KEY"
+cast send "$CHECKOUT_ADDRESS" "registerMerchant(string,address)" "lacocina.opentab.eth" "$MERCHANT_LACOCINA_ADDRESS" \
+  --rpc-url "$SEPOLIA_RPC_URL" --private-key "$PRIVATE_KEY"
+cast send "$CHECKOUT_ADDRESS" "registerMerchant(string,address)" "diapershop.opentab.eth" "$MERCHANT_DIAPERS_ADDRESS" \
+  --rpc-url "$SEPOLIA_RPC_URL" --private-key "$PRIVATE_KEY"
+```
+
+Fund the pools from a wallet that holds Sepolia USDC. Amounts are 6-decimal units ($400 and $100).
+
+```bash
+export USDC_ADDRESS=0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238
+export CREDIT_ADDRESS=0x...
+export INSURANCE_ADDRESS=0x...
+cast send "$USDC_ADDRESS" "approve(address,uint256)" "$CREDIT_ADDRESS" 400000000 \
+  --rpc-url "$SEPOLIA_RPC_URL" --private-key "$PRIVATE_KEY"
+cast send "$CREDIT_ADDRESS" "fundPool(uint256)" 400000000 \
+  --rpc-url "$SEPOLIA_RPC_URL" --private-key "$PRIVATE_KEY"
+cast send "$USDC_ADDRESS" "approve(address,uint256)" "$INSURANCE_ADDRESS" 100000000 \
+  --rpc-url "$SEPOLIA_RPC_URL" --private-key "$PRIVATE_KEY"
+cast send "$INSURANCE_ADDRESS" "fundReserve(uint256)" 100000000 \
+  --rpc-url "$SEPOLIA_RPC_URL" --private-key "$PRIVATE_KEY"
+```
+
+The family BasicAccount must approve the new Checkout and Credit contracts to spend its USDC. Do that from the governed account, the same way v2 was approved. Do not transfer insurance ownership to Credit.
 
 To demo a default in about a minute, set `CREDIT_ADDRESS` from the deploy output, then before the loan:
 
