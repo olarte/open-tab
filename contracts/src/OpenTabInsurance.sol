@@ -14,6 +14,14 @@ contract OpenTabInsurance is Ownable {
     
     // Premium rate in basis points (default 50 bps = 0.5%)
     uint256 public premiumBps = 50;
+
+    // Deployer admin: reserve withdrawal and the premium rate.
+    // Kept separate from payoutCaller so transferring payout rights to Credit
+    // does not lock the reserve or the rate.
+    address public admin;
+
+    // Credit (or another pool) may call payoutDefault. It cannot withdraw or set the rate.
+    address public payoutCaller;
     
     // Reserve tracking
     uint256 public totalReserve;
@@ -26,16 +34,45 @@ contract OpenTabInsurance is Ownable {
     event PremiumRateUpdated(uint256 newBps);
     event ReserveFunded(address indexed funder, uint256 amount);
     event ReserveWithdrawn(address indexed recipient, uint256 amount);
+    event AdminUpdated(address indexed admin);
+    event PayoutCallerUpdated(address indexed payoutCaller);
+
+    modifier onlyAdmin() {
+        require(msg.sender == admin, "Only admin");
+        _;
+    }
 
     constructor(address _usdc) Ownable(msg.sender) {
         require(_usdc != address(0), "Invalid USDC address");
         usdc = IERC20(_usdc);
+        admin = msg.sender;
+        emit AdminUpdated(msg.sender);
+    }
+
+    /**
+     * @notice Hand the admin role to a new address
+     * @dev Admin manages the reserve and the premium rate. It is not the payout role.
+     */
+    function setAdmin(address newAdmin) external onlyAdmin {
+        require(newAdmin != address(0), "Invalid admin");
+        admin = newAdmin;
+        emit AdminUpdated(newAdmin);
+    }
+
+    /**
+     * @notice Allow a contract (OpenTabCredit) to pay claims
+     * @dev Does not grant withdraw or rate changes.
+     */
+    function setPayoutCaller(address caller) external onlyAdmin {
+        require(caller != address(0), "Invalid payout caller");
+        payoutCaller = caller;
+        emit PayoutCallerUpdated(caller);
     }
 
     /**
      * @notice Update the premium rate
      */
-    function setPremiumRate(uint256 newBps) external onlyOwner {
+    function setPremiumRate(uint256 newBps) external onlyAdmin {
         require(newBps <= 300, "Premium rate too high"); // Max 3%
         premiumBps = newBps;
         emit PremiumRateUpdated(newBps);
@@ -70,7 +107,8 @@ contract OpenTabInsurance is Ownable {
      * @notice Pay out insurance on a defaulted loan
      * @dev Called when a loan defaults and insurance coverage is triggered
      */
-    function payoutDefault(uint256 loanId, address creditPool, uint256 amount) external onlyOwner returns (bool paid) {
+    function payoutDefault(uint256 loanId, address creditPool, uint256 amount) external returns (bool paid) {
+        require(msg.sender == payoutCaller, "Only payout caller");
         if (amount > totalReserve) {
             // Insufficient reserve - partial or no payout
             if (totalReserve > 0) {
@@ -107,7 +145,7 @@ contract OpenTabInsurance is Ownable {
     /**
      * @notice Withdraw from reserve (emergency only)
      */
-    function withdrawReserve(address recipient, uint256 amount) external onlyOwner {
+    function withdrawReserve(address recipient, uint256 amount) external onlyAdmin {
         require(amount <= totalReserve, "Insufficient reserve");
         require(recipient != address(0), "Invalid recipient");
         

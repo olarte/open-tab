@@ -120,10 +120,9 @@ contract OpenTabTest is Test {
         credit.fundPool(400_000000); // $400 pool
         vm.stopPrank();
 
-        // Transfer insurance ownership to credit (as in real deployment)
-        // Do this after funding so tests can drain reserve if needed before ownership transfer
+        // Credit may pay claims. The deployer stays admin for the reserve and the rate.
         vm.prank(owner);
-        insurance.transferOwnership(address(credit));
+        insurance.setPayoutCaller(address(credit));
 
         // Setup family approvals
         vm.startPrank(family);
@@ -302,6 +301,36 @@ contract OpenTabTest is Test {
         uint256 expectedPremium = insurance.calculatePremium(loanAmount);
         assertEq(premiumsAfter, premiumsBefore + expectedPremium, "Premium should be collected");
         assertEq(reserveAfter, reserveBefore + expectedPremium, "Reserve should increase by premium");
+    }
+
+    function test_AdminManagesReserveSeparateFromPayout() public {
+        // Credit can pay claims but cannot move the reserve or the rate.
+        vm.prank(address(credit));
+        vm.expectRevert("Only admin");
+        insurance.setPremiumRate(100);
+
+        vm.prank(address(credit));
+        vm.expectRevert("Only admin");
+        insurance.withdrawReserve(address(credit), 1_000000);
+
+        vm.prank(family);
+        vm.expectRevert("Only payout caller");
+        insurance.payoutDefault(1, address(credit), 1_000000);
+
+        vm.prank(owner);
+        insurance.setPremiumRate(100);
+        assertEq(insurance.premiumBps(), 100);
+
+        uint256 ownerBefore = usdc.balanceOf(owner);
+        vm.prank(owner);
+        insurance.withdrawReserve(owner, 1_000000);
+        assertEq(usdc.balanceOf(owner), ownerBefore + 1_000000);
+
+        uint256 creditBefore = usdc.balanceOf(address(credit));
+        vm.prank(address(credit));
+        bool fullyPaid = insurance.payoutDefault(7, address(credit), 1_000000);
+        assertTrue(fullyPaid);
+        assertEq(usdc.balanceOf(address(credit)), creditBefore + 1_000000);
     }
 
     function test_NonCreditPayPullsFromFamily() public {
