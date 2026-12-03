@@ -1,14 +1,48 @@
 'use client'
 
-import { useAccount, useConnect, useDisconnect } from 'wagmi'
-import { useState } from 'react'
+import { useAccount, useConnect, useDisconnect, useEnsAddress, usePublicClient } from 'wagmi'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { sepolia } from 'viem/chains'
+import { config } from '@/lib/config'
+import { describePreference, merchantEnsName, readPaymentPreference } from '@/lib/ens'
 
 export default function MerchantPortal() {
   const { address, isConnected } = useAccount()
   const { connect, connectors } = useConnect()
   const { disconnect } = useDisconnect()
   const [shopName, setShopName] = useState('')
+  const client = usePublicClient()
+  const ensName = useMemo(() => merchantEnsName(shopName), [shopName])
+  const { data: resolved, isLoading: resolving } = useEnsAddress({
+    name: ensName ?? undefined,
+    chainId: sepolia.id,
+    query: { enabled: Boolean(ensName) },
+  })
+  const [preference, setPreference] = useState('')
+
+  useEffect(() => {
+    if (!client || !ensName) {
+      setPreference('')
+      return
+    }
+    let cancelled = false
+    readPaymentPreference(client, ensName)
+      .then((entries) => {
+        if (cancelled) return
+        setPreference(
+          entries.length
+            ? entries.map((entry) => describePreference(entry, config.tokens.circleUsdc)).join(', ')
+            : 'No payment preference published yet',
+        )
+      })
+      .catch(() => {
+        if (!cancelled) setPreference('Could not read the payment preference')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [client, ensName])
 
   if (!isConnected) {
     return (
@@ -80,10 +114,18 @@ export default function MerchantPortal() {
                     placeholder="e.g., La Cocina"
                     className="w-full px-4 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   />
-                  {shopName && (
-                    <p className="mt-2 text-xs text-green-700 font-medium">
-                      ✓ Your name: <span className="font-mono">{shopName.toLowerCase().replace(/\s+/g, '')}.opentab.eth</span>
-                    </p>
+                  {ensName && (
+                    <div className="mt-2 text-xs text-green-700 space-y-1">
+                      <p className="font-medium">Name: <span className="font-mono">{ensName}</span></p>
+                      <p>
+                        {resolving
+                          ? 'Resolving…'
+                          : resolved
+                            ? `Resolves to ${resolved}`
+                            : 'This name does not resolve yet'}
+                      </p>
+                      {preference && <p>Payment preference: {preference}</p>}
+                    </div>
                   )}
                 </div>
               </div>

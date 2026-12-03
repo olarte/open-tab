@@ -130,6 +130,12 @@ export default function FamilyDashboard() {
           <h2 className="text-sm font-semibold text-gray-600 mb-4">Quick Actions</h2>
           <div className="space-y-3">
             <Link
+              href="/family/agents"
+              className="block w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 px-4 rounded-lg transition-colors text-center"
+            >
+              Create agent
+            </Link>
+            <Link
               href="/family/chat"
               className="block w-full bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-medium py-3 px-4 rounded-lg transition-colors text-center"
             >
