@@ -91,6 +91,7 @@ contract OpenTabTest is Test {
 
         // Link credit to checkout
         checkout.setCredit(address(credit));
+        credit.setCheckout(address(checkout));
 
         // Configure policy - add allowed merchants
         policy.setMerchantAllowed(merchant1, true);
@@ -188,6 +189,16 @@ contract OpenTabTest is Test {
         checkout.pay(family, merchant1, amount, orderId, false);
     }
 
+    function test_UnauthorizedCreditDrawReverts() public {
+        uint256 amount = 20_000000;
+        address attacker = address(0x999);
+
+        // Should revert because only checkout can draw credit
+        vm.prank(attacker);
+        vm.expectRevert("Only checkout can draw credit");
+        credit.draw(family, amount, "Unauthorized attempt");
+    }
+
     function test_PaymentOverMonthlyCap() public {
         // Try to pay more than monthly cap
         uint256 amount = 250_000000; // $250 - exceeds $200 cap
@@ -220,12 +231,18 @@ contract OpenTabTest is Test {
     }
 
     function test_LoanRepayment() public {
-        // Create a loan
+        // Create a loan (via checkout to pass authorization)
         uint256 loanAmount = 25_000000; // $25
         
-        vm.startPrank(owner);
+        // Temporarily set test contract as checkout for this test
+        vm.prank(owner);
+        credit.setCheckout(address(this));
+        
         uint256 loanId = credit.draw(family, loanAmount, "Test purchase");
-        vm.stopPrank();
+        
+        // Reset checkout
+        vm.prank(owner);
+        credit.setCheckout(address(checkout));
 
         // Repay loan
         vm.startPrank(family);

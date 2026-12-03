@@ -74,11 +74,23 @@ contract OpenTabCredit is Ownable {
         emit PoolFunded(msg.sender, amount);
     }
 
+    // Authorized checkout contract
+    address public checkout;
+
+    /**
+     * @notice Set checkout contract address (only owner)
+     */
+    function setCheckout(address _checkout) external onlyOwner {
+        require(_checkout != address(0), "Invalid checkout address");
+        checkout = _checkout;
+    }
+
     /**
      * @notice Open a new loan (draw credit)
-     * @dev Called by checkout or family account when payment needs credit
+     * @dev Only callable by checkout contract to prevent unauthorized loan creation
      */
     function draw(address family, uint256 amount, string memory purpose) external returns (uint256 loanId) {
+        require(msg.sender == checkout, "Only checkout can draw credit");
         require(family != address(0), "Invalid family address");
         require(amount >= MIN_LOAN, "Loan amount too small");
         require(activeLoanId[family] == 0, "Active loan exists");
