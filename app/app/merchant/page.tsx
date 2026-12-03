@@ -59,50 +59,90 @@ export default function MerchantPortal() {
 
         {/* Start Receiving */}
         <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-lg font-bold text-gray-900 mb-4">Start Receiving Payments</h2>
+          <h2 className="text-lg font-bold text-gray-900 mb-4">🚀 Start Receiving Payments</h2>
           <p className="text-sm text-gray-600 mb-4">
-            Register your shop to receive USDC payments on Sepolia
+            Three simple steps to start accepting USDC payments
           </p>
 
           <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Shop Name
-              </label>
-              <input
-                type="text"
-                value={shopName}
-                onChange={(e) => setShopName(e.target.value)}
-                placeholder="e.g., La Cocina"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-              />
-              <p className="mt-1 text-xs text-gray-500">
-                Your ENS name will be: {shopName.toLowerCase().replace(/\s+/g, '')}.opentab.eth
+            {/* Step 1 */}
+            <div className="bg-green-50 rounded-lg p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex-shrink-0 w-6 h-6 bg-green-600 text-white rounded-full flex items-center justify-center text-xs font-bold">
+                  1
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-sm font-semibold text-green-900 mb-1">Choose Your Shop Name</h3>
+                  <input
+                    type="text"
+                    value={shopName}
+                    onChange={(e) => setShopName(e.target.value)}
+                    placeholder="e.g., La Cocina"
+                    className="w-full px-4 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  />
+                  {shopName && (
+                    <p className="mt-2 text-xs text-green-700 font-medium">
+                      ✓ Your name: <span className="font-mono">{shopName.toLowerCase().replace(/\s+/g, '')}.opentab.eth</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Step 2 */}
+            <div className="bg-green-50 rounded-lg p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex-shrink-0 w-6 h-6 bg-green-600 text-white rounded-full flex items-center justify-center text-xs font-bold">
+                  2
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-sm font-semibold text-green-900 mb-1">Your Payout Address</h3>
+                  <div className="bg-white px-4 py-2 border border-green-300 rounded-lg text-sm font-mono text-gray-700">
+                    {address ? `${address.slice(0, 10)}...${address.slice(-8)}` : 'Not connected'}
+                  </div>
+                  <p className="mt-2 text-xs text-green-700">
+                    ✓ USDC will be sent here after each payment
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Step 3 */}
+            <div className="bg-green-50 rounded-lg p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex-shrink-0 w-6 h-6 bg-green-600 text-white rounded-full flex items-center justify-center text-xs font-bold">
+                  3
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-sm font-semibold text-green-900 mb-2">Complete Registration</h3>
+                  <button
+                    className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                    disabled={!shopName.trim()}
+                  >
+                    {shopName.trim() ? '✓ Register My Shop' : 'Enter Shop Name to Continue'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+              <p className="text-xs text-yellow-800">
+                <span className="font-semibold">⚠️ Setup Required:</span><br />
+                ENS registration and merchant contracts will be deployed by Ze's bot. This interface will be fully functional once deployment is complete.
               </p>
             </div>
+          </div>
+        </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Payout Address
-              </label>
-              <input
-                type="text"
-                value={address || ''}
-                disabled
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600"
-              />
-            </div>
-
-            <button
-              className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={!shopName.trim()}
-            >
-              Register Shop
-            </button>
-
-            <p className="text-xs text-gray-500 text-center">
-              ⚠️ ENS registration and merchant contracts need to be deployed first
-            </p>
+        {/* What You Get */}
+        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+          <h3 className="text-sm font-semibold text-green-800 mb-2">✨ What You Get</h3>
+          <div className="text-xs text-green-700 space-y-1">
+            <p>• Your own .eth name (e.g., yourshop.opentab.eth)</p>
+            <p>• Instant USDC payments after each order</p>
+            <p>• 0.7% cashback bonus on every payment</p>
+            <p>• Real-time order notifications</p>
+            <p>• Zero setup fees or monthly charges</p>
           </div>
         </div>
 
