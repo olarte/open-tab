@@ -1,0 +1,49 @@
+{
+  "parentLabel": "opentab",
+  "durationSeconds": 31536000,
+  "households": [
+    {
+      "label": "ze",
+      "accountEnv": "HOUSEHOLD_ACCOUNT",
+      "ownerEnv": "HOUSEHOLD_OWNER",
+      "coordinator": {
+        "label": "billy",
+        "name": "Billy",
+        "purpose": "Household coordinator. Plans restocks and restaurant tabs within the family rules.",
+        "addressEnv": "BILLY_ADDRESS",
+        "monthlyBudget": "200000000",
+        "creditCap": "40000000"
+      },
+      "agents": [
+        {
+          "label": "diapers",
+          "name": "Diaper Agent",
+          "purpose": "Restock diapers from allowed shops when stock is low.",
+          "addressEnv": "DIAPER_AGENT_ADDRESS",
+          "monthlyBudget": "40000000",
+          "creditCap": "20000000"
+        },
+        {
+          "label": "dinner",
+          "name": "Dinner Agent",
+          "purpose": "Open the usual tab at allowed restaurants.",
+          "addressEnv": "DINNER_AGENT_ADDRESS",
+          "monthlyBudget": "60000000",
+          "creditCap": "40000000"
+        }
+      ]
+    }
+  ],
+  "merchants": [
+    {
+      "label": "lacocina",
+      "name": "La Cocina",
+      "addressEnv": "MERCHANT_LACOCINA_ADDRESS"
+    },
+    {
+      "label": "diapershop",
+      "name": "Diaper shop",
+      "addressEnv": "MERCHANT_DIAPERS_ADDRESS"
+    }
+  ]
+}

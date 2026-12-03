@@ -4,6 +4,9 @@
 *.pem
 *.key
 
+# ENS registration resume file (contains the commit secret, not a key, but not for git)
+scripts/ens/.commitment.json
+
 # Foundry
 broadcast/
 cache/
