@@ -128,29 +128,79 @@
 
 ---
 
-## Version 3 (v3) - Additional Fixes
+## Version 3 (v3) - Deployed on Sepolia
 
-**Status:** Code complete. Ze's bot deploys it. See [RUNBOOK.md](./RUNBOOK.md).
+**Status:** Live. Deployed from commit `a0dad1d`. Chain 11155111. USDC `0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238`.
 
-### Fixes in this version
+The deployer stayed the insurance admin. Credit is only the payout caller. Ownership of Insurance was not transferred.
 
-1. ✅ Non-credit pay pulls USDC from the family (`e4b4233`)
-2. ✅ Owner approvals are bound to family, merchant, amount, and expiry (`2667d67`)
-3. ✅ Insurance admin (the deployer) controls the reserve and the premium rate. Credit is only the payout caller.
-4. ✅ Partial insurance payouts are added to the Credit pool
-5. ✅ Tiny payments keep rounding dust with the merchant and do not revert
-6. ✅ Merchant registration is owner-only (or an onboarding role) and names are unique
-7. ✅ Loan term defaults to 7 days and can be set down to 60 seconds, or set per loan
-
-### Not deployed yet
-
-Run `contracts/script/DeployV3.s.sol`, then `ConfigureAgents.s.sol`, then `scripts/ens/register.ts --broadcast`. Paste the resulting addresses and transaction hashes here. Do not transfer insurance ownership to Credit.
+### Contracts
 
 | Contract | Address | Deployment tx |
 |----------|---------|---------------|
-| OpenTabPolicy | | |
-| OpenTabInsurance | | |
-| OpenTabCredit | | |
-| OpenTabCheckout | | |
+| OpenTabPolicy | [0x1118f04020049efA549908eb5D1E8419e533Ca4d](https://sepolia.etherscan.io/address/0x1118f04020049efA549908eb5D1E8419e533Ca4d) | [0x13681296d9e057d14efd5f9e367d114df102de9f8a30290c83fdbf611283a76f](https://sepolia.etherscan.io/tx/0x13681296d9e057d14efd5f9e367d114df102de9f8a30290c83fdbf611283a76f) |
+| OpenTabInsurance | [0x5aAfF5265f618aaA080a879b877cD9328BAedC07](https://sepolia.etherscan.io/address/0x5aAfF5265f618aaA080a879b877cD9328BAedC07) | [0xfe5aefdd87e1ff631cb1df0bb13f04771d80bea4e9ec92e18d106d03b23a1ccb](https://sepolia.etherscan.io/tx/0xfe5aefdd87e1ff631cb1df0bb13f04771d80bea4e9ec92e18d106d03b23a1ccb) |
+| OpenTabCredit | [0x2bA2B8354607dD1c673462de81975f461cb97f16](https://sepolia.etherscan.io/address/0x2bA2B8354607dD1c673462de81975f461cb97f16) | [0x5d8bf01567be94fbfb11e92f8cf8c226e9ce3dc85e34b7278033bec011e631f4](https://sepolia.etherscan.io/tx/0x5d8bf01567be94fbfb11e92f8cf8c226e9ce3dc85e34b7278033bec011e631f4) |
+| OpenTabCheckout | [0xe795aF34FFD60190Fa3920f7ec37B3FB2Fc27a89](https://sepolia.etherscan.io/address/0xe795aF34FFD60190Fa3920f7ec37B3FB2Fc27a89) | [0x07cd6f6558bc16c37371e37c3e4a82cdbce9746734821b9cf8599193928e5549](https://sepolia.etherscan.io/tx/0x07cd6f6558bc16c37371e37c3e4a82cdbce9746734821b9cf8599193928e5549) |
 
-ENS names to record after registration: `opentab.eth`, `ze.opentab.eth`, `billy.ze.opentab.eth`, `diapers.ze.opentab.eth`, `dinner.ze.opentab.eth`, `lacocina.opentab.eth`, `diapershop.opentab.eth`.
+Household account (Bloxchain BasicAccount): [0x99454470b56B3d17eC5386cd0eD71822e516C584](https://sepolia.etherscan.io/address/0x99454470b56B3d17eC5386cd0eD71822e516C584). Owner: [0x96eE81eE8e9d5760c903F0D0448365943d5509ad](https://sepolia.etherscan.io/address/0x96eE81eE8e9d5760c903F0D0448365943d5509ad). Registered in [0xdbc41dcf2abfc2ed6aad53e9aa15ae34a00e73a62dce0177beda3f5f110b6f21](https://sepolia.etherscan.io/tx/0xdbc41dcf2abfc2ed6aad53e9aa15ae34a00e73a62dce0177beda3f5f110b6f21).
+
+Wiring: [setCheckout on Policy](https://sepolia.etherscan.io/tx/0xac1a5537a96e25d6570f2f6fb1dc87010b8cf3956dd022d9cb1db0e5810de542), [setCheckout on Credit](https://sepolia.etherscan.io/tx/0xeb0b3def46e4257469faf8281c9931ae8f92e9098bbb3a2254ddaa4f25ed8f46), [setCredit](https://sepolia.etherscan.io/tx/0x6a10cadf3a4f5bd4bb8283be8f6eb5d20ab17526cc2a7de76e3a7987b5e75d38), [setPayoutCaller](https://sepolia.etherscan.io/tx/0xdcc6fb52251c005c306e327ec3cea5470ca0db1f2d25696c2dfb8512ff1aa182).
+
+That deploy read the env var `HOUSEHOLD`. The script now reads `HOUSEHOLD_ACCOUNT` and falls back to `HOUSEHOLD`.
+
+### Agents
+
+| Agent | Address | Budget | Credit cap | Allowed | Create tx |
+|-------|---------|--------|------------|---------|-----------|
+| Billy | [0xE9e23CcCdEb75CcCe6De8BA14e6594a593F5dDb7](https://sepolia.etherscan.io/address/0xE9e23CcCdEb75CcCe6De8BA14e6594a593F5dDb7) | $200 | $40 | La Cocina and the diaper shop | [0xf33a50ab81b7f8c640328676fc227787b3b4ba70ac00428490f4cea64528f0ac](https://sepolia.etherscan.io/tx/0xf33a50ab81b7f8c640328676fc227787b3b4ba70ac00428490f4cea64528f0ac) |
+| Diaper agent | [0xB7ed20f9CfebAe246892238b763d10B2CC1C6aAB](https://sepolia.etherscan.io/address/0xB7ed20f9CfebAe246892238b763d10B2CC1C6aAB) | $40 | $20 | Diaper shop, category `diapers` | [0x4230085927f8e958b85f32db4a08e2c5bddb8dd8ea65bd6c361611a8a4b9de26](https://sepolia.etherscan.io/tx/0x4230085927f8e958b85f32db4a08e2c5bddb8dd8ea65bd6c361611a8a4b9de26) |
+| Dinner agent | [0x3886f41a53666c9Cd905DD156B4Fd48Ed8366cCC](https://sepolia.etherscan.io/address/0x3886f41a53666c9Cd905DD156B4Fd48Ed8366cCC) | $60 | $40 | La Cocina, category `dinner` | [0x0c682353b17a5c73ab476a63ef483798ffa2d7ca4649be7ce62b9b7793b6f116](https://sepolia.etherscan.io/tx/0x0c682353b17a5c73ab476a63ef483798ffa2d7ca4649be7ce62b9b7793b6f116) |
+
+Merchants: La Cocina [0xE6d65EF97203d46d2ca95446344A036C7969AD31](https://sepolia.etherscan.io/address/0xE6d65EF97203d46d2ca95446344A036C7969AD31) (allow [0x5c68dfb862c791505cdbeee042c5c26f05959bd0390d21e87fbb7349dac8b5ce](https://sepolia.etherscan.io/tx/0x5c68dfb862c791505cdbeee042c5c26f05959bd0390d21e87fbb7349dac8b5ce), register [0x3e85ddcfb799ec2102bef87a8b87eb4764306528e555675432abddae2c223d79](https://sepolia.etherscan.io/tx/0x3e85ddcfb799ec2102bef87a8b87eb4764306528e555675432abddae2c223d79)). Diaper shop [0xbFcE497d5EA09639473c162315cec41Eae441b3D](https://sepolia.etherscan.io/address/0xbFcE497d5EA09639473c162315cec41Eae441b3D) (allow [0xe0d273852198969184ebef2517b472db6aecaade1cdac180976bfddbb1ea2c59](https://sepolia.etherscan.io/tx/0xe0d273852198969184ebef2517b472db6aecaade1cdac180976bfddbb1ea2c59), register [0x7868d3b95b26024f8088e2ffda0b186b92ef2107b34f41c3483e3f8a8cee09e7](https://sepolia.etherscan.io/tx/0x7868d3b95b26024f8088e2ffda0b186b92ef2107b34f41c3483e3f8a8cee09e7)).
+
+### ENS names
+
+Resolver: [0x6f8634802B6F84bb700e19F560E945F99607b00C](https://sepolia.etherscan.io/address/0x6f8634802B6F84bb700e19F560E945F99607b00C). Parent registration: [0x3a7b0717f850495b3130a937253aa5f3bdecf4c2bd4a29b78b8874653668f107](https://sepolia.etherscan.io/tx/0x3a7b0717f850495b3130a937253aa5f3bdecf4c2bd4a29b78b8874653668f107). `opentab.eth` has no text or address records. The subnames do.
+
+| Name | What it is | App |
+|------|------------|-----|
+| ze.opentab.eth | Household, the BasicAccount. agent-context for the coordinator | [ze.opentab.eth](https://sepolia.app.ens.domains/ze.opentab.eth) |
+| billy.ze.opentab.eth | Billy. ENSIP-26 agent-context | [billy.ze.opentab.eth](https://sepolia.app.ens.domains/billy.ze.opentab.eth) |
+| diapers.ze.opentab.eth | Diaper agent. ENSIP-26 agent-context | [diapers.ze.opentab.eth](https://sepolia.app.ens.domains/diapers.ze.opentab.eth) |
+| dinner.ze.opentab.eth | Dinner agent. ENSIP-26 agent-context | [dinner.ze.opentab.eth](https://sepolia.app.ens.domains/dinner.ze.opentab.eth) |
+| lacocina.opentab.eth | La Cocina. ENSIP-31 payment preference, USDC on Sepolia | [lacocina.opentab.eth](https://sepolia.app.ens.domains/lacocina.opentab.eth) |
+| diapershop.opentab.eth | Diaper shop. ENSIP-31 payment preference, USDC on Sepolia | [diapershop.opentab.eth](https://sepolia.app.ens.domains/diapershop.opentab.eth) |
+
+Publish transactions: [ze](https://sepolia.etherscan.io/tx/0xe23ddd11af4859a31f673a23870d6ac164fead2360b79224dc53b4d9b999add2), [lacocina](https://sepolia.etherscan.io/tx/0xba6139e93372e1f4a8a183d75a0ef1beb2a152a0d03fe654c9576e278c4a2fb1), [diapershop](https://sepolia.etherscan.io/tx/0xaacd6d7f04db1982902df041bca92c7aad912854e54c10ca20bc7bbd6c3faf9b). Payment-preference bytes: `0x0001000003aa36a7141c7d4b196cb0c7b01d743fbc6116a902379c7238`.
+
+### Demo transactions
+
+| What happened | Transaction | Result |
+|---------------|-------------|--------|
+| Diaper agent paid the diaper shop $0.50 from the BasicAccount | [0xcc294134c6a34650ca5d841ade1788964698fa99f95478ea74e53474c154b0cc](https://sepolia.etherscan.io/tx/0xcc294134c6a34650ca5d841ade1788964698fa99f95478ea74e53474c154b0cc) | Inner call completed. Shop received 0.4935 USDC |
+| Diaper agent tried to pay La Cocina | [0x156d5b6c4317e37c340873607decd966950f4deedbebac17c6d474bfc2425984](https://sepolia.etherscan.io/tx/0x156d5b6c4317e37c340873607decd966950f4deedbebac17c6d474bfc2425984) | Outer transaction succeeded. Inner call failed: "Merchant not allowed for agent" |
+| Same rejection, sent directly | [0xc8d59004059141fdf7028efbcd2ec5fc24598e6dbc1cf695cc067c18b71f79be](https://sepolia.etherscan.io/tx/0xc8d59004059141fdf7028efbcd2ec5fc24598e6dbc1cf695cc067c18b71f79be) | Transaction reverted |
+| $1 on credit, loan 1, premium 0.005 USDC | [0xdd9232dac60c475fef223ebc0e06b8f2a4fb86c0886d0145ffcbb06031202a6e](https://sepolia.etherscan.io/tx/0xdd9232dac60c475fef223ebc0e06b8f2a4fb86c0886d0145ffcbb06031202a6e) | Pool 12 to 11 |
+| BasicAccount repaid loan 1 | [0xe31cc3a7188d78f367e5eb8f8659376990e8df7016b2602f4c5b3dd357ba55e3](https://sepolia.etherscan.io/tx/0xe31cc3a7188d78f367e5eb8f8659376990e8df7016b2602f4c5b3dd357ba55e3) | Pool back to 12 |
+| Loan 2, due in 60 seconds | [0xbb8f0f1c525a7f650005232652c8fd2f0708d27856ada943b5396e7aa84d503a](https://sepolia.etherscan.io/tx/0xbb8f0f1c525a7f650005232652c8fd2f0708d27856ada943b5396e7aa84d503a) | Inner call completed |
+| markDefault too early | [0x9ddeab4d00b6d533fdae2dbfb97db858a00747bddf784ed88133975e8d9c63dd](https://sepolia.etherscan.io/tx/0x9ddeab4d00b6d533fdae2dbfb97db858a00747bddf784ed88133975e8d9c63dd) | Reverted "Loan not overdue" |
+| Default covered | [0xf891369fdb43f7734eb438f5858faf6815b33670e9bb0aede52656b6be76ad13](https://sepolia.etherscan.io/tx/0xf891369fdb43f7734eb438f5858faf6815b33670e9bb0aede52656b6be76ad13) | Insurance paid 1 USDC into the pool. Reserve 3.01 to 2.01 |
+
+End state of that run: credit pool 12 USDC, insurance reserve 2.01 USDC, BasicAccount 0.105 USDC.
+
+### Prize evidence
+
+**ENS, live resolution.** The app resolves these names through viem. None of the merchant or agent payout addresses are pinned in the UI.
+
+- Household: [ze.opentab.eth](https://sepolia.app.ens.domains/ze.opentab.eth) resolves to the BasicAccount.
+- Agents: [billy.ze.opentab.eth](https://sepolia.app.ens.domains/billy.ze.opentab.eth), [diapers.ze.opentab.eth](https://sepolia.app.ens.domains/diapers.ze.opentab.eth), [dinner.ze.opentab.eth](https://sepolia.app.ens.domains/dinner.ze.opentab.eth).
+- Merchants: [lacocina.opentab.eth](https://sepolia.app.ens.domains/lacocina.opentab.eth), [diapershop.opentab.eth](https://sepolia.app.ens.domains/diapershop.opentab.eth).
+
+**ENS, ENSIP-26 agent-context.** The household and the three agent names carry an `agent-context` text record (owner, household, purpose, limits, Checkout). Published in [0xe23ddd11af4859a31f673a23870d6ac164fead2360b79224dc53b4d9b999add2](https://sepolia.etherscan.io/tx/0xe23ddd11af4859a31f673a23870d6ac164fead2360b79224dc53b4d9b999add2). Read it on [billy.ze.opentab.eth](https://sepolia.app.ens.domains/billy.ze.opentab.eth).
+
+**ENS, ENSIP-31 payment preference.** Both shops publish `payment-preference` as ERC-7930 bytes for Circle USDC on Sepolia (`0x0001000003aa36a7141c7d4b196cb0c7b01d743fbc6116a902379c7238`). [lacocina](https://sepolia.etherscan.io/tx/0xba6139e93372e1f4a8a183d75a0ef1beb2a152a0d03fe654c9576e278c4a2fb1), [diapershop](https://sepolia.etherscan.io/tx/0xaacd6d7f04db1982902df041bca92c7aad912854e54c10ca20bc7bbd6c3faf9b). Open [lacocina.opentab.eth](https://sepolia.app.ens.domains/lacocina.opentab.eth).
+
+**Bloxchain, allowed execution on the BasicAccount.** [0xcc294134c6a34650ca5d841ade1788964698fa99f95478ea74e53474c154b0cc](https://sepolia.etherscan.io/tx/0xcc294134c6a34650ca5d841ade1788964698fa99f95478ea74e53474c154b0cc). Billy signed, the broadcaster submitted, the inner `payAsAgent` completed.
+
+**Bloxchain, rejected execution on the BasicAccount.** [0x156d5b6c4317e37c340873607decd966950f4deedbebac17c6d474bfc2425984](https://sepolia.etherscan.io/tx/0x156d5b6c4317e37c340873607decd966950f4deedbebac17c6d474bfc2425984). The outer transaction succeeded and the inner call failed with "Merchant not allowed for agent". The same account also rejected a direct call in [0xc8d59004059141fdf7028efbcd2ec5fc24598e6dbc1cf695cc067c18b71f79be](https://sepolia.etherscan.io/tx/0xc8d59004059141fdf7028efbcd2ec5fc24598e6dbc1cf695cc067c18b71f79be).
