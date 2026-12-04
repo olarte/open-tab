@@ -1,4 +1,5 @@
-import { allowMessage, clientIp } from '@/lib/limits'
+import { clientIp } from '@/lib/limits'
+import { allowRequest } from '@/lib/rate-limit'
 import { readThread } from '@/lib/agent/messages'
 import { runLucho } from '@/lib/agent/run'
 
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
   const thread = readThread(body)
   if (!thread) return new Response('Send a chat message.', { status: 400 })
 
-  if (!allowMessage(clientIp(request))) {
+  if (!(await allowRequest(clientIp(request)))) {
     return new Response(
       'Too many messages from this network. Wait a few minutes and try again.',
       { status: 429 },

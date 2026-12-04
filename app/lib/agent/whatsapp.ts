@@ -6,7 +6,7 @@ export type WhatsappDeps = {
   secret: string | undefined
   groupJid?: string
   allowlist?: string
-  allow?: (key: string) => boolean
+  allow?: (key: string) => boolean | Promise<boolean>
   run: (input: RunLuchoInput) => Promise<LuchoTurn>
 }
 
@@ -97,7 +97,7 @@ export async function handleWhatsappRequest(request: Request, deps: WhatsappDeps
     return Response.json({ error: 'This chat is not allowed to talk to Lucho.' }, { status: 403 })
   }
   const allow = deps.allow ?? (() => true)
-  if (!allow(`wa:${digits(row.sender) || row.sender}`)) {
+  if (!(await allow(`wa:${digits(row.sender) || row.sender}`))) {
     return Response.json({ error: 'Too many messages. Wait a few minutes.' }, { status: 429 })
   }
   const text = row.text.trim()

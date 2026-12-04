@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { createBlobJsonStore, vercelBlobClient, type JsonStore } from '../../persist'
 import {
   emptyMemory,
   type Fact,
@@ -207,10 +208,25 @@ export function defaultMemoryFilePath(): string {
   return process.env.FAMILY_MEMORY_PATH || path.join(process.cwd(), 'data', 'family-memory.json')
 }
 
-export function createDefaultMemoryStore(): MemoryStore {
-  const redis = redisConfigFromEnv()
+export function createBlobMemoryStore(store: JsonStore): MemoryStore {
+  const key = (id: string) => `memory:${householdKey(id)}`
+  return {
+    async load(id) {
+      return asMemory(await store.read(key(id)))
+    },
+    async save(id, memory) {
+      await store.update(key(id), () => asMemory(memory))
+    },
+  }
+}
+
+export function createDefaultMemoryStore(env: NodeJS.ProcessEnv = process.env): MemoryStore {
+  const redis = redisConfigFromEnv(env)
   if (redis) return createRedisStore(redis)
-  return createFallbackStore(createFileStore(defaultMemoryFilePath()), createMemoryBackend())
+  const file = createFallbackStore(createFileStore(defaultMemoryFilePath()), createMemoryBackend())
+  const token = env.BLOB_READ_WRITE_TOKEN
+  if (!token) return file
+  return createFallbackStore(createBlobMemoryStore(createBlobJsonStore(vercelBlobClient(token))), file)
 }
 
 let singleton: MemoryStore | null = null
