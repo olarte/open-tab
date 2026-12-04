@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IAgentCover} from "./IAgentCover.sol";
+import {AumOracle} from "./AumOracle.sol";
 
 /**
  * @title AgentCover
@@ -30,7 +31,13 @@ import {IAgentCover} from "./IAgentCover.sol";
  *   `((monthsOnTime / monthsSeen) - 50%) * 200`, plus +10 per on-time month (max +50).
  *   A month counts as on time when the reported top-up for that 30-day period
  *   reaches the budget.
- * - Collateral: +1 per $10 deposited for the agent (max +150).
+ * - Collateral: +1 per $10 deposited for the agent (max +150). Collateral is the
+ *   only balance this contract can seize. AUM is not collateral.
+ * - AUM: +1 per $5 of assets under management (max +150). If AUM is at least
+ *   the credit limit, add another +50. AUM is the agent's USDC, the linked
+ *   household's USDC, RoundUpVault savings, and stock holdings priced from a
+ *   30-minute Uniswap TWAP (spot if the window is missing). Each stock counts
+ *   for at most the credit limit.
  *
  * # Price and cover
  *
@@ -80,6 +87,14 @@ contract AgentCover is IAgentCover {
     mapping(address => uint256) public collateralOf;
     mapping(address => uint256) public activeCoverOf;
 
+    struct AgentAccounts {
+        address household;
+        address vault;
+    }
+
+    mapping(address => AgentAccounts) public agentAccounts;
+    address public uniswapFactory;
+
     mapping(uint256 => Cover) public covers;
 
     uint256 public totalShares;
@@ -93,6 +108,8 @@ contract AgentCover is IAgentCover {
     event LenderSet(address indexed lender);
     event ReporterSet(address indexed reporter, bool allowed);
     event UnderwritingSet(address indexed agent, uint256 initialScore, uint256 creditLimit, uint256 monthlyBudget);
+    event AgentAccountsSet(address indexed agent, address indexed household, address vault);
+    event UniswapFactorySet(address indexed factory);
     event PaymentReported(address indexed agent, uint256 volume, uint256 count);
     event FundingReported(address indexed agent, uint256 month, uint256 amount, bool onTime);
     event CollateralDeposited(address indexed agent, address indexed from, uint256 amount);
@@ -172,6 +189,25 @@ contract AgentCover is IAgentCover {
             exists: true
         });
         emit UnderwritingSet(agent, initialScore, creditLimit, monthlyBudget);
+    }
+
+    /**
+     * @notice Link the household account and RoundUpVault used to measure AUM.
+     * @dev The agent address itself is the agent wallet. Passing the zero vault
+     *      counts cash only. Does not reset score history.
+     */
+    function setAgentAccounts(address agent, address household, address vault) external onlyAttester {
+        require(profiles[agent].exists, "Unknown agent");
+        require(household != address(0), "Household required");
+        agentAccounts[agent] = AgentAccounts({household: household, vault: vault});
+        emit AgentAccountsSet(agent, household, vault);
+    }
+
+    /// @notice Uniswap v3 factory used to price vault stock holdings.
+    function setUniswapFactory(address factory) external onlyAttester {
+        require(factory != address(0), "Factory required");
+        uniswapFactory = factory;
+        emit UniswapFactorySet(factory);
     }
 
     /// @notice A reporter records one payment and its USDC volume.
@@ -334,7 +370,63 @@ contract AgentCover is IAgentCover {
     }
 
     function scoreOf(address agent) public view returns (uint256) {
-        return _clamp(_rawScore(agent));
+        (,,,,,, uint256 total) = scoreBreakdown(agent);
+        return total;
+    }
+
+    /**
+     * @notice USDC value of the agent's wallet, the household wallet, vault savings, and capped stocks.
+     * @dev Zero until the attester links a household. This balance is not slashable.
+     */
+    function aumOf(address agent) public view returns (uint256) {
+        if (!profiles[agent].exists) return 0;
+        AgentAccounts memory link = agentAccounts[agent];
+        if (link.household == address(0)) return 0;
+        return AumOracle.total(
+            address(usdc),
+            agent,
+            link.household,
+            link.vault,
+            uniswapFactory,
+            profiles[agent].creditLimit
+        );
+    }
+
+    /**
+     * @notice Each score input, plus the clamped total.
+     * @dev `aum` includes the +50 bonus when assets cover the credit limit.
+     */
+    function scoreBreakdown(address agent)
+        public
+        view
+        returns (
+            int256 initial,
+            int256 payments,
+            int256 loans,
+            int256 funding,
+            int256 collateral,
+            int256 aum,
+            uint256 total
+        )
+    {
+        Profile storage profile = profiles[agent];
+        if (!profile.exists) return (0, 0, 0, 0, 0, 0, 0);
+
+        initial = int256(profile.initialScore);
+        payments = int256(_cap(paymentCount[agent], 100) + _cap(paymentVolume[agent] / (100 * USDC_UNIT), 100));
+        loans = int256(_cap(repaidOnTime[agent] * 20, 200));
+        loans -= int256(_cap(repaidLate[agent] * 15, 150));
+        loans -= int256(_cap(defaults[agent] * 200, 600));
+        if (monthsSeen[agent] > 0) {
+            int256 ratioBps = int256(monthsFundedOnTime[agent] * 10000 / monthsSeen[agent]);
+            funding = (ratioBps - 5000) * 200 / 10000;
+            funding += int256(_cap(monthsFundedOnTime[agent] * 10, 50));
+        }
+        collateral = int256(_cap(collateralOf[agent] / (10 * USDC_UNIT), 150));
+        uint256 assets = aumOf(agent);
+        aum = int256(_cap(assets / (5 * USDC_UNIT), 150));
+        if (assets >= profile.creditLimit) aum += 50;
+        total = _clamp(initial + payments + loans + funding + collateral + aum);
     }
 
     function premiumBpsOf(address agent) external view returns (uint256) {
@@ -364,26 +456,6 @@ contract AgentCover is IAgentCover {
         )
     {
         return (totalAssets, totalShares, activeCoverage, _unlocked(), totalPremiums, totalPayouts);
-    }
-
-    function _rawScore(address agent) internal view returns (int256) {
-        Profile storage profile = profiles[agent];
-        if (!profile.exists) return 0;
-
-        int256 payments = int256(_cap(paymentCount[agent], 100) + _cap(paymentVolume[agent] / (100 * USDC_UNIT), 100));
-        int256 loans = int256(_cap(repaidOnTime[agent] * 20, 200));
-        loans -= int256(_cap(repaidLate[agent] * 15, 150));
-        loans -= int256(_cap(defaults[agent] * 200, 600));
-
-        int256 funding = 0;
-        if (monthsSeen[agent] > 0) {
-            int256 ratioBps = int256(monthsFundedOnTime[agent] * 10000 / monthsSeen[agent]);
-            funding = (ratioBps - 5000) * 200 / 10000;
-            funding += int256(_cap(monthsFundedOnTime[agent] * 10, 50));
-        }
-
-        int256 collateral = int256(_cap(collateralOf[agent] / (10 * USDC_UNIT), 150));
-        return int256(profile.initialScore) + payments + loans + funding + collateral;
     }
 
     function _rate(uint256 score) internal pure returns (uint256) {
