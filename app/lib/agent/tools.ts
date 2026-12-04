@@ -19,6 +19,7 @@ import {
   dueSummary,
   essentialsDue,
   purchaseMatches,
+  purchaseWhen,
   type Purchase,
 } from './history/decode'
 import { loadPurchases } from './history/read'
@@ -78,13 +79,17 @@ function blocked(ctx: ToolContext, name: string): ToolOutput | null {
 }
 
 function present(purchase: Purchase) {
+  const when = purchase.timestamp ? new Date(purchase.timestamp * 1000).toISOString() : null
+  const relative = purchase.timestamp ? purchaseWhen(purchase.timestamp) : null
   return {
     paymentId: purchase.paymentId,
     merchant: purchase.merchantLabel,
     amount: formatUsdc(purchase.amount),
     category: purchase.category,
     item: purchase.item,
-    when: purchase.timestamp ? new Date(purchase.timestamp * 1000).toISOString() : null,
+    when,
+    daysAgo: relative?.daysAgo ?? null,
+    relative: relative?.relative ?? null,
     etherscan: purchase.txHash ? txUrl(purchase.txHash) : undefined,
   }
 }
@@ -228,7 +233,7 @@ export function buildTools(ctx: ToolContext) {
       },
     }),
     last_purchase: tool({
-      description: 'Most recent CasaOlarte payment for a category or item, such as diapers.',
+      description: 'Most recent CasaOlarte payment for a category or item, such as diapers. Returns daysAgo and relative (today, yesterday, or N days ago). Use those fields. Do not guess how long ago it was.',
       inputSchema: toolSchemas.last_purchase,
       execute: async ({ category, item }) => {
         const loaded = await loadPurchases()
@@ -241,9 +246,11 @@ export function buildTools(ctx: ToolContext) {
           })
         }
         const shown = present(match)
-        const when = shown.when ?? 'an unknown time'
+        const timing = shown.relative
+          ? `${shown.relative} (${shown.daysAgo} days ago, ${shown.when})`
+          : 'on an unknown date'
         return trace(ctx, 'last_purchase', {
-          summary: `Last ${item || category}: ${shown.amount} at ${shown.merchant} on ${when}.`,
+          summary: `Last ${item || category}: ${shown.amount} at ${shown.merchant} ${timing}. Use daysAgo and relative. Do not guess a different relative time.`,
           confirmed: false,
           etherscan: shown.etherscan,
           purchase: shown,

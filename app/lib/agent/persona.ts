@@ -1,3 +1,4 @@
+import { mexicoCityDate } from './history/decode'
 import type { AgentMode, Channel } from './types'
 
 export const LUCHO_MODEL = process.env.AI_GATEWAY_MODEL || 'nvidia/nemotron-3.5-lightning-free'
@@ -18,6 +19,7 @@ The public demo caps each payment. If a tool says the cap stopped you, say that.
 WhatsApp uses the same cap as the web chat.
 
 When they ask when something was last bought, call last_purchase before you answer.
+The tool returns daysAgo and relative ("today", "yesterday", or "N days ago"). Use that wording. Do not turn a recent date into "about a month ago" or invent a different relative time.
 When they ask about the month or what to cut, call spending_summary or budget_advice.
 When they state a need or a lasting preference, call remember_need or remember_fact.
 If the family context says an essential is likely due, mention it when they ask what is needed. Do not repeat it on every later message.
@@ -47,8 +49,11 @@ export function luchoInstructions(input: {
   mode: AgentMode
   familySummary: string
   sender: string
+  now?: Date
 }): string {
-  const context = `Family context (a snapshot; call a tool before you state a balance, a payment, or a vault number):
+  const today = mexicoCityDate(input.now ?? new Date())
+  const context = `Today is ${today} in Mexico City. Use this date with daysAgo and relative from last_purchase. Do not guess how long ago a purchase was.
+Family context (a snapshot; call a tool before you state a balance, a payment, or a vault number):
 ${input.familySummary || 'No family notes yet.'}
 
 Sender: ${input.sender}`

@@ -317,6 +317,29 @@ export function mexicoCityMonthStart(now = new Date()): number {
   return Math.floor(new Date(`${year}-${month}-01T00:00:00-06:00`).getTime() / 1000)
 }
 
+/** Calendar day in Mexico City, as YYYY-MM-DD. */
+export function mexicoCityDate(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Mexico_City',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now)
+}
+
+function calendarDayNumber(key: string): number {
+  const [year, month, day] = key.split('-').map(Number)
+  return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000)
+}
+
+/** Relative wording the model should repeat instead of guessing from an ISO timestamp. */
+export function purchaseWhen(timestampSec: number, nowSec = Math.floor(Date.now() / 1000)): { daysAgo: number; relative: string } {
+  const daysAgo = calendarDayNumber(mexicoCityDate(new Date(nowSec * 1000))) - calendarDayNumber(mexicoCityDate(new Date(timestampSec * 1000)))
+  if (daysAgo <= 0) return { daysAgo: 0, relative: 'today' }
+  if (daysAgo === 1) return { daysAgo: 1, relative: 'yesterday' }
+  return { daysAgo, relative: `${daysAgo} days ago` }
+}
+
 export function mexicoCityMonthKey(now = new Date()): string {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Mexico_City',

@@ -10,8 +10,10 @@ import {
   paymentWithHashCategoryEvent,
   paymentWithStringCategoryEvent,
   purchaseMatches,
+  purchaseWhen,
   type Purchase,
 } from '../lib/agent/history/decode'
+import { luchoInstructions } from '../lib/agent/persona'
 
 const family = '0x99454470b56B3d17eC5386cd0eD71822e516C584'
 const diapers = '0xbFcE497d5EA09639473c162315cec41Eae441b3D'
@@ -143,4 +145,23 @@ test('essentials are due after their usual interval', () => {
   const due = essentialsDue(purchases, now)
   assert.deepEqual(due.map((row) => row.category), ['diapers'])
   assert.equal(due[0].daysSince, 16)
+})
+
+test('purchase dates use Mexico City calendar days', () => {
+  const now = Math.floor(Date.parse('2026-12-04T18:00:00Z') / 1000)
+  assert.deepEqual(purchaseWhen(now, now), { daysAgo: 0, relative: 'today' })
+  const lateYesterdayMexico = Math.floor(Date.parse('2026-12-04T05:30:00Z') / 1000)
+  assert.deepEqual(purchaseWhen(lateYesterdayMexico, now), { daysAgo: 1, relative: 'yesterday' })
+  const week = Math.floor(Date.parse('2026-11-26T18:00:00Z') / 1000)
+  assert.deepEqual(purchaseWhen(week, now), { daysAgo: 8, relative: '8 days ago' })
+  const prompt = luchoInstructions({
+    channel: 'web',
+    mode: 'reply',
+    familySummary: '',
+    sender: 'family',
+    now: new Date('2026-12-04T18:00:00Z'),
+  })
+  assert.match(prompt, /Today is 2026-12-04/)
+  assert.match(prompt, /daysAgo/)
+  assert.match(prompt, /about a month ago/)
 })
