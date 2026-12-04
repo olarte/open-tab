@@ -4,7 +4,7 @@ Drafts from building Open Tab on Ethereum Sepolia in December 2026. These are no
 
 ## ENS
 
-What was straightforward: once a name exists, viem resolves it on Sepolia from the universal resolver in the chain definition. We never pinned that address in the app. Subnames fit the product. `ze.opentab.eth` is the household, `billy.ze.opentab.eth` is an agent, `lacocina.opentab.eth` is a shop. Writing an ENSIP-26 `agent-context` text record is just JSON, and reading it back is a normal text read.
+What was straightforward: once a name exists, viem resolves it on Sepolia from the universal resolver in the chain definition. We never pinned that address in the app. Subnames fit the product. `casaolarte.opentab.eth` is the household, `lucho.casaolarte.opentab.eth` is the agent, `lacocina.opentab.eth` is a shop. Writing an ENSIP-26 `agent-context` text record is just JSON, and reading it back is a normal text read.
 
 What took the time:
 
@@ -18,7 +18,7 @@ What took the time:
 
 ## Bloxchain
 
-What was straightforward: a BasicAccount is a good household wallet. Billy signs and holds no ETH. A broadcaster pays gas. The allow and reject story is visible on chain, because a governed call can fail inside an outer transaction that still succeeds. That is the outcome we wanted to show: the diaper restock completed, and the diaper agent paying La Cocina was rejected with "Merchant not allowed for agent".
+What was straightforward: a BasicAccount is a good household wallet for a governed agent. The signer holds no ETH and a broadcaster pays gas. The allow and reject story is visible on chain, because a governed call can fail inside an outer transaction that still succeeds. That is the outcome the earlier demo showed: a diaper restock completed, and a payment to the wrong shop was rejected with "Merchant not allowed for agent". Lucho's chat now sends a normal Checkout transaction and shows the same kind of revert, with the transaction hash, when the rules refuse him.
 
 What took the time:
 

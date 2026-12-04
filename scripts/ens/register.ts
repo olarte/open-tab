@@ -483,7 +483,7 @@ async function main() {
       functionName: 'ownerOf',
       args: [labelId(file.parentLabel)],
     })
-    if (owner.toLowerCase() !== account.address.toLowerCase()) {
+    if (owner !== '0x0000000000000000000000000000000000000000' && owner.toLowerCase() !== account.address.toLowerCase()) {
       throw new Error(`${parent} is owned by ${owner}. Change parentLabel or use that owner key.`)
     }
     console.log(`${parent} is already registered`)
@@ -498,7 +498,7 @@ async function main() {
     const owner = requireAddress(household.ownerEnv)
     const householdAccount = requireAddress(household.accountEnv)
     await ensureSubname(parentRegistry, household.label, owner, resolver, expiry)
-    // The household name resolves to the governed account. Its agent-context describes Billy.
+    // The household name resolves to the household account. Its agent-context describes the coordinator.
     await publishAgent(householdName, household.coordinator, owner, householdName, householdAccount, checkout)
     const childRegistry = await ensureRegistry(householdName, parentRegistry, labelId(household.label))
     for (const agent of [household.coordinator, ...household.agents]) {

@@ -69,7 +69,7 @@ forge script script/ConfigureAgents.s.sol:ConfigureAgents \
   --broadcast
 ```
 
-This creates Billy, the diaper agent, and the dinner agent when their address variables are set. The same owner key allowlists and registers the merchants. Names must be unique.
+This creates an agent for each address variable that is set, including `LUCHO_ADDRESS`. The same owner key allowlists and registers the merchants. Names must be unique.
 
 ```bash
 cast send "$POLICY_ADDRESS" "setMerchantAllowed(address,bool)" "$MERCHANT_LACOCINA_ADDRESS" true \
@@ -126,12 +126,14 @@ Then send:
 node --experimental-strip-types ens/register.ts --broadcast
 ```
 
-Names:
+Names in `registration.example.json`:
 
 - `opentab.eth`
-- `ze.opentab.eth` resolves to `HOUSEHOLD_ACCOUNT`. Its `agent-context` describes Billy.
-- `billy.ze.opentab.eth`, `diapers.ze.opentab.eth`, `dinner.ze.opentab.eth`
+- `casaolarte.opentab.eth` resolves to `HOUSEHOLD_ACCOUNT`. Its `agent-context` describes Lucho.
+- `lucho.casaolarte.opentab.eth`
 - `lacocina.opentab.eth`, `diapershop.opentab.eth` with an ENSIP-31 `payment-preference` for USDC on Sepolia
+
+The earlier Ze household names are in the historical section of `DEPLOYMENTS.md`.
 
 The parent registration commits, waits for the registrar's minimum commitment age (60 seconds on the current contract), then registers. If it stops after the commit, run the same command again. The secret is kept in `scripts/ens/.commitment.json` until registration finishes. That file is gitignored.
 
@@ -148,4 +150,19 @@ In `DEPLOYMENTS.md`:
 - One rejected execution. If the outer Bloxchain transaction succeeds, the inner `TransactionEvent` status is what matters. The family activity page labels FAILED and REJECTED as rejected.
 - The loan, the insurance premium, and a repayment or a short-term default
 
-Do not commit `PRIVATE_KEY`, `scripts/ens/.commitment.json`, or `contracts/broadcast` cache if it contains the key. `broadcast/` is gitignored.
+Do not commit `PRIVATE_KEY`, `LUCHO_PRIVATE_KEY`, `scripts/ens/.commitment.json`, or `contracts/broadcast` cache if it contains the key. `broadcast/` is gitignored.
+
+## 5. Lucho, the current demo
+
+The app is one household, CasaOlarte (`casaolarte.opentab.eth`), and one agent, Lucho (`lucho.casaolarte.opentab.eth`). Ze creates the wallet, registers Lucho on the v3 policy, and registers the names. The example file is `scripts/ens/registration.example.json`. It reads `LUCHO_ADDRESS`.
+
+Lucho signs on the server. On Vercel, with the project root set to `app`, set:
+
+- `LUCHO_PRIVATE_KEY` — test Sepolia key. Server only. Never commit it.
+- `NEXT_PUBLIC_LUCHO_ADDRESS` — optional. The default is `0xe2e75fF834e4a93A50452e4fa6531fe050aB73Eb`.
+- Nothing for the model provider. The chat route uses the Vercel AI Gateway, and a Vercel deployment authenticates with its OIDC token. Optional `AI_GATEWAY_MODEL`. The default is `nvidia/nemotron-3.5-lightning-free`, which the free tier can call. Grok models on the catalog need AI Gateway credit.
+- Optional `MAX_PAYMENT_USDC` (default 5). Optional `NEXT_PUBLIC_SEPOLIA_RPC_URL`.
+
+`casaolarte.opentab.eth` has to resolve to the household account the payment pulls from. If that account is not Lucho's own address, it must have approved Checkout for a balance payment and Credit for the tab premium. Lucho needs a little Sepolia ETH for gas.
+
+The chat route is dynamic. `npm run build` in `app` is the production build. The route allows 8 messages per IP per 10 minutes. A payment above the cap is refused before a transaction. A payment inside the cap that breaks policy is sent, and the revert is shown in the chat with its Etherscan link.

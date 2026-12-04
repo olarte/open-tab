@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { usePublicClient } from 'wagmi'
 import { config, txUrl } from '@/lib/config'
-import { demoActivity, LiveActivity } from '@/components/LiveActivity'
 import {
   type ExecutionView,
   isHexHash,
@@ -102,9 +101,9 @@ export default function ActivityPage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="max-w-md mx-auto px-4 py-6 space-y-4">
         <div className="bg-white rounded-lg shadow p-4">
-          <h1 className="text-xl font-bold text-gray-900">Executions</h1>
+          <h1 className="text-xl font-bold text-gray-900">A transaction</h1>
           <p className="text-xs text-gray-500 mt-1">
-            A Bloxchain outer transaction can succeed while the inner call fails. Those show up here as rejected.
+            Lucho puts the Etherscan link in the chat. Paste a hash here to read a Bloxchain execution. An outer success with a failed inner call shows as rejected.
           </p>
         </div>
 
@@ -130,8 +129,6 @@ export default function ActivityPage() {
             Check this transaction
           </button>
         </div>
-
-        <LiveActivity items={demoActivity()} />
 
         {headline && (
           <div

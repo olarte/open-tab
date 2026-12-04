@@ -2,77 +2,67 @@
 
 A household agent that buys what a family needs, on rules they set, paid in USDC.
 
-Open Tab is a Sepolia demo for migrant families. The family sets who can spend, where, and how much. An agent can restock diapers or open a tab at the usual restaurant. A short loan covers a thin week, and a small reserve covers that loan if it is not repaid. Every payment, rejection, and name is on Ethereum Sepolia and can be checked.
+Open Tab is a Sepolia demo for migrant families. CasaOlarte has one agent, Lucho. He talks with the family in Spanish or English, compares prices, and pays only where the contract allows. A short tab covers a thin week, and a reserve covers that tab if it is not repaid. Payments and rejections are transactions on Ethereum Sepolia.
 
 This is a testnet prototype. It is not a loan offer and not an insurance policy.
 
 ## The product
 
-Ze's household has three agents:
+Lucho is a real model, not a script. The chat calls the Vercel AI Gateway. His tools read the v3 contracts and, when the family asks him to spend, he signs a Sepolia transaction.
 
-- **Billy** coordinates. He can pay La Cocina and the diaper shop.
-- **The diaper agent** can only restock diapers, and only at the diaper shop.
-- **The dinner agent** can only open a tab at La Cocina.
+- **CasaOlarte** is the household: `casaolarte.opentab.eth`.
+- **Lucho** is the only agent: `lucho.casaolarte.opentab.eth`.
+- **La Cocina** (`lacocina.opentab.eth`) and the **diaper shop** (`diapershop.opentab.eth`) are the shops.
+- The **unknown shop** is not on the list. If Lucho tries to pay it, Checkout reverts, and the chat shows that transaction.
 
-The household wallet is a Bloxchain BasicAccount. Billy signs. A broadcaster pays the gas. The agents do not hold ETH.
+He confirms a purchase above the review threshold before sending it. He does not say a payment happened unless the receipt succeeded.
 
-Try it on a phone, in this order:
+Try it on a phone:
 
-1. Home. One sentence, then the four stops.
-2. Household. `ze.opentab.eth`, the three agents, their names and limits, spend, loans, the reserve, and the allowed and rejected payments.
-3. Billy. Compare diaper prices, then open the real $0.50 transaction. Then the blocked attempt, where the diaper agent tries to pay La Cocina.
-4. A shop. One tap reads `lacocina.opentab.eth` and its payment preference from ENS.
-5. Insurance. The reserve, the premium rate, and loan 2, which defaulted and was covered.
+1. Home. One sentence, then CasaOlarte, Lucho, a shop, and the reserve.
+2. Household. The name, Lucho's limits once he is registered, the balance, and any open tab.
+3. Lucho. Ask what is left, ask him to restock diapers, or ask him to pay the unknown shop and read the rejection.
+4. A shop. One tap reads the ENS payment preference.
+5. The reserve. Premiums collected and what has been paid out.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-  phone[Phone] --> billy[Billy]
-  billy --> diaper[Diaper agent]
-  billy --> dinner[Dinner agent]
-  diaper --> account[Bloxchain BasicAccount]
-  dinner --> account
-  account --> checkout[OpenTabCheckout]
+  phone[Phone] --> lucho[Lucho]
+  lucho --> gateway[Vercel AI Gateway]
+  gateway --> tools[On-chain tools]
+  tools --> checkout[OpenTabCheckout]
   checkout --> policy[OpenTabPolicy]
   checkout --> credit[OpenTabCredit]
   credit --> insurance[OpenTabInsurance]
   checkout --> shop[Merchant in USDC]
-  ens[ENS names] --> phone
-  ens --> checkout
+  ens[ENS names] --> tools
 ```
 
-Policy stores the household and each agent's budget, merchant list, category, and credit cap. Checkout enforces that before it moves USDC. Credit draws a short loan and collects the premium. Insurance holds the reserve and pays the pool back on a default. The deployer still administers the reserve. Credit can only request a payout.
+Policy stores the household and Lucho's budget, merchant list, and credit cap. Checkout enforces that before it moves USDC. Credit draws a short loan and collects the premium. Insurance holds the reserve. The deployer still administers the reserve. Credit can only request a payout.
 
 ## How the prizes are used
 
-**ENS.** The app does not pin merchant or agent payout addresses. It resolves `ze.opentab.eth`, `billy.ze.opentab.eth`, `diapers.ze.opentab.eth`, `dinner.ze.opentab.eth`, `lacocina.opentab.eth`, and `diapershop.opentab.eth` on Sepolia. Agent names carry an ENSIP-26 `agent-context` record: owner, household, purpose, limits, and Checkout. Shops carry an ENSIP-31 `payment-preference` record: Circle USDC on Sepolia, encoded as ERC-7930. The parent `opentab.eth` has no records. The subnames do.
+**ENS.** The app resolves `casaolarte.opentab.eth`, `lucho.casaolarte.opentab.eth`, `lacocina.opentab.eth`, and `diapershop.opentab.eth`. It does not pin those payout addresses. Lucho's name is meant to carry an ENSIP-26 `agent-context` record, and the shops carry an ENSIP-31 `payment-preference` for Circle USDC on Sepolia. The parent `opentab.eth` has no records.
 
-**Bloxchain.** The household account only runs calls that were registered and whitelisted. The demo has both outcomes on that account. The diaper restock completed. The diaper agent paying La Cocina was rejected inside the account: the outer transaction succeeded, and the inner call failed with "Merchant not allowed for agent".
+**Bloxchain.** The earlier household wallet is a BasicAccount. Allowed and rejected executions from that account are in the historical section of [DEPLOYMENTS.md](./DEPLOYMENTS.md). Lucho's chat uses Checkout directly: a payment that breaks policy is still broadcast, and the revert reason comes back with the transaction link.
 
-**Insurance.** A 0.50% premium is collected when a loan opens. Loan 1 was repaid. Loan 2 was marked defaulted after its 60-second term, and the reserve paid 1 USDC back into the credit pool.
-
-The transaction and name links for each of those are in [DEPLOYMENTS.md](./DEPLOYMENTS.md), under Prize evidence.
+**Insurance.** Opening a tab draws a loan and pays a premium into the reserve. The reserve page reads that reserve live.
 
 ## Live links
 
 | What | Where |
 |------|--------|
-| Household | [ze.opentab.eth](https://sepolia.app.ens.domains/ze.opentab.eth) |
-| Billy | [billy.ze.opentab.eth](https://sepolia.app.ens.domains/billy.ze.opentab.eth) |
-| Diaper agent | [diapers.ze.opentab.eth](https://sepolia.app.ens.domains/diapers.ze.opentab.eth) |
-| Dinner agent | [dinner.ze.opentab.eth](https://sepolia.app.ens.domains/dinner.ze.opentab.eth) |
+| Household | [casaolarte.opentab.eth](https://sepolia.app.ens.domains/casaolarte.opentab.eth) |
+| Lucho | [lucho.casaolarte.opentab.eth](https://sepolia.app.ens.domains/lucho.casaolarte.opentab.eth) |
 | La Cocina | [lacocina.opentab.eth](https://sepolia.app.ens.domains/lacocina.opentab.eth) |
 | Diaper shop | [diapershop.opentab.eth](https://sepolia.app.ens.domains/diapershop.opentab.eth) |
-| Allowed payment | [diaper restock](https://sepolia.etherscan.io/tx/0xcc294134c6a34650ca5d841ade1788964698fa99f95478ea74e53474c154b0cc) |
-| Rejected payment | [La Cocina blocked](https://sepolia.etherscan.io/tx/0x156d5b6c4317e37c340873607decd966950f4deedbebac17c6d474bfc2425984) |
-| Default covered | [insurance payout](https://sepolia.etherscan.io/tx/0xf891369fdb43f7734eb438f5858faf6815b33670e9bb0aede52656b6be76ad13) |
-| BasicAccount | [0x99454470…](https://sepolia.etherscan.io/address/0x99454470b56B3d17eC5386cd0eD71822e516C584) |
 | Checkout | [0xe795aF34…](https://sepolia.etherscan.io/address/0xe795aF34FFD60190Fa3920f7ec37B3FB2Fc27a89) |
 
-## Run it
+Lucho's wallet is `0xe2e75fF834e4a93A50452e4fa6531fe050aB73Eb`. `casaolarte.opentab.eth` resolves to the household BasicAccount. The earlier Ze household stays in [DEPLOYMENTS.md](./DEPLOYMENTS.md).
 
-The app only reads Sepolia. It needs no private key and no API key.
+## Run it
 
 ```bash
 cd app
@@ -80,7 +70,11 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The defaults in `app/lib/config.ts` are the v3 contracts. `app/.env.example` lists the same addresses if you want them in the environment. A public Sepolia RPC is the fallback.
+Open http://localhost:3000. Contract addresses and ENS names default from `app/lib/config.ts`.
+
+The chat route needs a model. On Vercel, the deployment's OIDC token authenticates the AI Gateway, so no model key goes in the code. Locally, set `AI_GATEWAY_API_KEY` or pull a token with `vercel env pull`. The default model is `nvidia/nemotron-3.5-lightning-free`, which the Gateway free tier can call and which supports tools. `xai/grok-4-fast` is not on the live catalog. `spacexai/grok-4.20-non-reasoning` is, and it needs AI Gateway credit. Set `AI_GATEWAY_MODEL` to use it.
+
+Payments also need `LUCHO_PRIVATE_KEY` on the server. Leave it unset and Lucho can still read and compare prices. He will say that no transaction was sent.
 
 Contracts, from `contracts/`:
 
@@ -89,15 +83,17 @@ forge install
 forge test
 ```
 
-Deployment commands for a later run are in [RUNBOOK.md](./RUNBOOK.md). v3 is already on Sepolia. Do not redeploy it for the demo.
-
 ### Vercel
 
-Deploy the `app` directory as a Next.js project. Set the Vercel root directory to `app`. Leave every environment variable empty. The client bundle has public contract addresses and a public RPC, and no secret. `npm run build` is the production build. This repo does not deploy itself.
+Deploy the `app` directory as a Next.js project. Set the root directory to `app`. The chat route is a server route, not a static export. `npm run build` is the production build.
+
+`LUCHO_PRIVATE_KEY` is set on the Vercel project for production and preview. It is a test Sepolia key. Do not commit it. The default `NEXT_PUBLIC_LUCHO_ADDRESS` is `0xe2e75fF834e4a93A50452e4fa6531fe050aB73Eb`. Do not set an OpenAI or Anthropic key. Optional: `AI_GATEWAY_MODEL`, `MAX_PAYMENT_USDC` (default 5), `NEXT_PUBLIC_SEPOLIA_RPC_URL`.
+
+The route allows 8 messages from one IP in 10 minutes. One payment cannot exceed the cap. A payment inside the cap that the contract rejects is still sent, and the chat shows the transaction.
 
 ## AI usage
 
-Coding assistants wrote most of the contracts, the app, and these docs. Daniel Olarte (Ze) directed the product, holds the keys, and ran the deployment from his own machine. The tool log is [AI_USAGE.md](./AI_USAGE.md).
+Coding assistants wrote most of the contracts, the app, and these docs. Daniel Olarte (Ze) directed the product, holds the keys, and runs anything that spends. The tool log is [AI_USAGE.md](./AI_USAGE.md).
 
 ## What was hard
 

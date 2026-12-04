@@ -88,6 +88,13 @@ export const policyAbi = [
   },
   {
     inputs: [],
+    name: 'getAllowedMerchants',
+    outputs: [{ name: '', type: 'address[]' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [],
     name: 'getPolicyState',
     outputs: [
       { name: '_monthlyCap', type: 'uint256' },

@@ -2,10 +2,10 @@ import Link from 'next/link'
 import { config } from '@/lib/config'
 
 const steps = [
-  { href: '/family', label: 'The household', note: 'Billy, diapers, and dinner' },
-  { href: '/family/chat', label: 'Talk to Billy', note: 'A restock and a blocked payment' },
+  { href: '/family', label: 'CasaOlarte', note: 'The household and Lucho' },
+  { href: '/family/chat', label: 'Talk to Lucho', note: 'He can check, buy, or get refused' },
   { href: '/merchant', label: 'A shop', note: 'Name and how it gets paid' },
-  { href: '/family/insurance', label: 'The insurance', note: 'Reserve, premium, a default' },
+  { href: '/family/insurance', label: 'The reserve', note: 'Premiums and what has been paid out' },
 ]
 
 export default function Home() {
@@ -18,8 +18,7 @@ export default function Home() {
             A household agent that buys what a family needs, on rules they set, paid in USDC.
           </h1>
           <p className="text-sm text-gray-600 mt-3">
-            For migrant families who need a tab at the shop and a receipt they can check.
-            This demo is the Ze household on Ethereum Sepolia.
+            CasaOlarte has one agent, Lucho. He speaks with the family and spends only where the chain allows.
           </p>
         </div>
 
@@ -40,7 +39,6 @@ export default function Home() {
           <a className="text-indigo-700" href={`https://sepolia.app.ens.domains/${config.ens.household}`}>
             {config.ens.household}
           </a>
-          {' · '}Sepolia testnet · not a real loan or insurance policy
         </p>
       </div>
     </div>

@@ -134,6 +134,33 @@
 
 The deployer stayed the insurance admin. Credit is only the payout caller. Ownership of Insurance was not transferred.
 
+### Current demo
+
+The app shows one household and one agent.
+
+| Name | ENS |
+|------|-----|
+| CasaOlarte | `casaolarte.opentab.eth` |
+| Lucho | `lucho.casaolarte.opentab.eth` |
+
+Lucho is [0xe2e75fF834e4a93A50452e4fa6531fe050aB73Eb](https://sepolia.etherscan.io/address/0xe2e75fF834e4a93A50452e4fa6531fe050aB73Eb). `casaolarte.opentab.eth` resolves to the BasicAccount [0x99454470b56B3d17eC5386cd0eD71822e516C584](https://sepolia.etherscan.io/address/0x99454470b56B3d17eC5386cd0eD71822e516C584). `lucho.casaolarte.opentab.eth` resolves to Lucho. Both names carry an ENSIP-26 `agent-context` record. Shops stay `lacocina.opentab.eth` and `diapershop.opentab.eth`. The unlisted shop used so a payment can revert is `0x8B4951C71FbED7FA0d70A0e7fCbCCdC4B90195fd`.
+
+Lucho pays by calling Checkout `payAsAgent` from his own wallet. He pays the gas. Checkout pulls USDC from the BasicAccount, which approved Checkout for 4.5 USDC and Credit for 5 USDC. The BasicAccount agent role no longer includes `pay`.
+
+### Prize evidence
+
+**Policy.** Lucho was created in [0x3d2e2238b8f168d1a4508cd5488e75c29802977ac89418a67e77f46e8939ffaf](https://sepolia.etherscan.io/tx/0x3d2e2238b8f168d1a4508cd5488e75c29802977ac89418a67e77f46e8939ffaf). Budget $200, credit cap $40, merchants La Cocina and the diaper shop. The earlier agents were revoked: [Billy](https://sepolia.etherscan.io/tx/0x47e841f5433abac0884ab7532e2f5b1ac3a5c693ad2f1e7a4df8cac8e53fbd38), [diaper agent](https://sepolia.etherscan.io/tx/0x0277fe73cda5e190b898b0735304ec22e59636088640b5ec15f8b865a28515ee), [dinner agent](https://sepolia.etherscan.io/tx/0xada328d1d7b2d761e544b085d3ca06dccef2089b43a4e3a73303f531d9313edf).
+
+**Bloxchain.** The account role now holds Lucho and no longer has `pay`: [0x016de5131519fe1618712f74543aaa85172d140bea4c46fc94bcef5c0aea8f6b](https://sepolia.etherscan.io/tx/0x016de5131519fe1618712f74543aaa85172d140bea4c46fc94bcef5c0aea8f6b). The account approved Checkout in [0x6518df8d12e780d60b6f5b4fc742324d4d5b2b104a4ca0cf32218f7e06b1955b](https://sepolia.etherscan.io/tx/0x6518df8d12e780d60b6f5b4fc742324d4d5b2b104a4ca0cf32218f7e06b1955b) and Credit in [0x85ab798bb83ab8c31ad5582fa34b5f940355c5a5a14d022eab35e4f1183fbc54](https://sepolia.etherscan.io/tx/0x85ab798bb83ab8c31ad5582fa34b5f940355c5a5a14d022eab35e4f1183fbc54).
+
+**ENS.** [casaolarte.opentab.eth](https://sepolia.app.ens.domains/casaolarte.opentab.eth) and [lucho.casaolarte.opentab.eth](https://sepolia.app.ens.domains/lucho.casaolarte.opentab.eth). Register household [0xe2b88e22916f033f8eac5d0d28d21faf5623cd7a43b0baad1fa19f4acdd7aa45](https://sepolia.etherscan.io/tx/0xe2b88e22916f033f8eac5d0d28d21faf5623cd7a43b0baad1fa19f4acdd7aa45), publish [0xa77f1e0d7f9877030c0ba367770d33de61c6b9e7cd2d6dcead46cb0341a08d2c](https://sepolia.etherscan.io/tx/0xa77f1e0d7f9877030c0ba367770d33de61c6b9e7cd2d6dcead46cb0341a08d2c), subregistry [0x4df164c58371c271f4304c3965dd6063bbcb642e7a8f28a0994e34ba994a7c04](https://sepolia.etherscan.io/tx/0x4df164c58371c271f4304c3965dd6063bbcb642e7a8f28a0994e34ba994a7c04), point [0x30aab1baf3862a1c9740d779cc9bccd84decafde2fb228954fe9a8f4580c4f85](https://sepolia.etherscan.io/tx/0x30aab1baf3862a1c9740d779cc9bccd84decafde2fb228954fe9a8f4580c4f85), register Lucho [0xda8574075b7d4c634e551963a4f1726462703cb4c69bcee48ed34053ff03dc0d](https://sepolia.etherscan.io/tx/0xda8574075b7d4c634e551963a4f1726462703cb4c69bcee48ed34053ff03dc0d), publish Lucho [0x1170be5e70f4aafcbc81f9af1cb93305a7dd315c03b07be205722328e71fc87f](https://sepolia.etherscan.io/tx/0x1170be5e70f4aafcbc81f9af1cb93305a7dd315c03b07be205722328e71fc87f). The richer `agent-context` on both names is [0xcdfebe3d5f07b88d4fbfb082dd62c29aacafb6f5cd89542e7ed04bde4988e1bc](https://sepolia.etherscan.io/tx/0xcdfebe3d5f07b88d4fbfb082dd62c29aacafb6f5cd89542e7ed04bde4988e1bc). A first try with a 3M gas limit reverted: [0x9d61869d11975d93a792dec8a60ebf0891cd968be60e13c4d897eb6ca1b1f3c2](https://sepolia.etherscan.io/tx/0x9d61869d11975d93a792dec8a60ebf0891cd968be60e13c4d897eb6ca1b1f3c2).
+
+**Payments.** Allowed, Lucho-signed meta-transaction for $0.25 at the diaper shop: [0xffd9edd7f94f264addbf68a86b40f03ebb1401fefcdac38696aa4c960765b841](https://sepolia.etherscan.io/tx/0xffd9edd7f94f264addbf68a86b40f03ebb1401fefcdac38696aa4c960765b841). The same payment sent directly as `payAsAgent` from Lucho's wallet: [0x891ebd8d1545dfbe6267e4fe7deabe79d2aec948170e015ef87b8d3a018d208f](https://sepolia.etherscan.io/tx/0x891ebd8d1545dfbe6267e4fe7deabe79d2aec948170e015ef87b8d3a018d208f). Rejected unlisted shop through the account: [0xa1f3cdfb3025f3771039b7e7ae34e5e5a03501e5802ae2a96141d7717ec15c92](https://sepolia.etherscan.io/tx/0xa1f3cdfb3025f3771039b7e7ae34e5e5a03501e5802ae2a96141d7717ec15c92). The same rejection sent directly, reason "Merchant not allowed for agent": [0xe558c280f7d75f4a44b43b8d4aa98885b2a579049ea0d9c4f1574385960a4e79](https://sepolia.etherscan.io/tx/0xe558c280f7d75f4a44b43b8d4aa98885b2a579049ea0d9c4f1574385960a4e79).
+
+Funding: [0.01 ETH to Lucho](https://sepolia.etherscan.io/tx/0x85ff71b088d351f599d7f8bc8116a2b07bf4478b8e31e69d984db56942c98979), [0.4 USDC to Lucho](https://sepolia.etherscan.io/tx/0x60e440affac1a1f3fd3d10d0cbbef220adaad46fd0be8bd41355800950d3c7a7), [2.5 USDC to the BasicAccount](https://sepolia.etherscan.io/tx/0xd2df5f5004567727220885a623494026734a0d4c573334d405f025a17249337e), [0.005 ETH to the broadcaster](https://sepolia.etherscan.io/tx/0x9e473611864fca3fcd13beb867faa221a142f011e6f4ab2bbf9431e881ba8ad7).
+
+The contracts below are this same v3 deployment. Everything after the historical heading is the earlier Ze household.
+
 ### Contracts
 
 | Contract | Address | Deployment tx |
@@ -149,7 +176,7 @@ Wiring: [setCheckout on Policy](https://sepolia.etherscan.io/tx/0xac1a5537a96e25
 
 That deploy read the env var `HOUSEHOLD`. The script now reads `HOUSEHOLD_ACCOUNT` and falls back to `HOUSEHOLD`.
 
-### Agents
+### Historical agents (Ze household)
 
 | Agent | Address | Budget | Credit cap | Allowed | Create tx |
 |-------|---------|--------|------------|---------|-----------|
@@ -159,7 +186,7 @@ That deploy read the env var `HOUSEHOLD`. The script now reads `HOUSEHOLD_ACCOUN
 
 Merchants: La Cocina [0xE6d65EF97203d46d2ca95446344A036C7969AD31](https://sepolia.etherscan.io/address/0xE6d65EF97203d46d2ca95446344A036C7969AD31) (allow [0x5c68dfb862c791505cdbeee042c5c26f05959bd0390d21e87fbb7349dac8b5ce](https://sepolia.etherscan.io/tx/0x5c68dfb862c791505cdbeee042c5c26f05959bd0390d21e87fbb7349dac8b5ce), register [0x3e85ddcfb799ec2102bef87a8b87eb4764306528e555675432abddae2c223d79](https://sepolia.etherscan.io/tx/0x3e85ddcfb799ec2102bef87a8b87eb4764306528e555675432abddae2c223d79)). Diaper shop [0xbFcE497d5EA09639473c162315cec41Eae441b3D](https://sepolia.etherscan.io/address/0xbFcE497d5EA09639473c162315cec41Eae441b3D) (allow [0xe0d273852198969184ebef2517b472db6aecaade1cdac180976bfddbb1ea2c59](https://sepolia.etherscan.io/tx/0xe0d273852198969184ebef2517b472db6aecaade1cdac180976bfddbb1ea2c59), register [0x7868d3b95b26024f8088e2ffda0b186b92ef2107b34f41c3483e3f8a8cee09e7](https://sepolia.etherscan.io/tx/0x7868d3b95b26024f8088e2ffda0b186b92ef2107b34f41c3483e3f8a8cee09e7)).
 
-### ENS names
+### Historical ENS names
 
 Resolver: [0x6f8634802B6F84bb700e19F560E945F99607b00C](https://sepolia.etherscan.io/address/0x6f8634802B6F84bb700e19F560E945F99607b00C). Parent registration: [0x3a7b0717f850495b3130a937253aa5f3bdecf4c2bd4a29b78b8874653668f107](https://sepolia.etherscan.io/tx/0x3a7b0717f850495b3130a937253aa5f3bdecf4c2bd4a29b78b8874653668f107). `opentab.eth` has no text or address records. The subnames do.
 
@@ -174,7 +201,7 @@ Resolver: [0x6f8634802B6F84bb700e19F560E945F99607b00C](https://sepolia.etherscan
 
 Publish transactions: [ze](https://sepolia.etherscan.io/tx/0xe23ddd11af4859a31f673a23870d6ac164fead2360b79224dc53b4d9b999add2), [lacocina](https://sepolia.etherscan.io/tx/0xba6139e93372e1f4a8a183d75a0ef1beb2a152a0d03fe654c9576e278c4a2fb1), [diapershop](https://sepolia.etherscan.io/tx/0xaacd6d7f04db1982902df041bca92c7aad912854e54c10ca20bc7bbd6c3faf9b). Payment-preference bytes: `0x0001000003aa36a7141c7d4b196cb0c7b01d743fbc6116a902379c7238`.
 
-### Demo transactions
+### Historical demo transactions
 
 | What happened | Transaction | Result |
 |---------------|-------------|--------|
@@ -189,7 +216,7 @@ Publish transactions: [ze](https://sepolia.etherscan.io/tx/0xe23ddd11af4859a31f6
 
 End state of that run: credit pool 12 USDC, insurance reserve 2.01 USDC, BasicAccount 0.105 USDC.
 
-### Prize evidence
+### Historical prize evidence
 
 **ENS, live resolution.** The app resolves these names through viem. None of the merchant or agent payout addresses are pinned in the UI.
 

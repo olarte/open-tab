@@ -10,7 +10,7 @@ import {OpenTabPolicy} from "../src/OpenTabPolicy.sol";
  *
  * Required: PRIVATE_KEY, POLICY_ADDRESS, HOUSEHOLD_ACCOUNT, HOUSEHOLD_OWNER
  * Optional agent addresses (skipped when unset):
- *   BILLY_ADDRESS, DIAPER_AGENT_ADDRESS, DINNER_AGENT_ADDRESS
+ *   LUCHO_ADDRESS, BILLY_ADDRESS, DIAPER_AGENT_ADDRESS, DINNER_AGENT_ADDRESS
  *   MERCHANT_LACOCINA_ADDRESS, MERCHANT_DIAPERS_ADDRESS
  *
  *   forge script script/ConfigureAgents.s.sol:ConfigureAgents \
@@ -37,6 +37,7 @@ contract ConfigureAgents is Script {
         both[1] = diaperShop;
         bytes32[] memory noCategory = new bytes32[](0);
 
+        _create(policy, household, "LUCHO_ADDRESS", "Lucho", "Household agent for CasaOlarte", 200_000000, 40_000000, _present(both), noCategory);
         _create(policy, household, "BILLY_ADDRESS", "Billy", "Coordinate the household", 200_000000, 40_000000, _present(both), noCategory);
 
         address[] memory diaperMerchants = new address[](1);

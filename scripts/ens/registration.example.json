@@ -3,35 +3,18 @@
   "durationSeconds": 31536000,
   "households": [
     {
-      "label": "ze",
+      "label": "casaolarte",
       "accountEnv": "HOUSEHOLD_ACCOUNT",
       "ownerEnv": "HOUSEHOLD_OWNER",
       "coordinator": {
-        "label": "billy",
-        "name": "Billy",
-        "purpose": "Household coordinator. Plans restocks and restaurant tabs within the family rules.",
-        "addressEnv": "BILLY_ADDRESS",
+        "label": "lucho",
+        "name": "Lucho",
+        "purpose": "Household agent for CasaOlarte. Buys from allowed shops within the family rules.",
+        "addressEnv": "LUCHO_ADDRESS",
         "monthlyBudget": "200000000",
         "creditCap": "40000000"
       },
-      "agents": [
-        {
-          "label": "diapers",
-          "name": "Diaper Agent",
-          "purpose": "Restock diapers from allowed shops when stock is low.",
-          "addressEnv": "DIAPER_AGENT_ADDRESS",
-          "monthlyBudget": "40000000",
-          "creditCap": "20000000"
-        },
-        {
-          "label": "dinner",
-          "name": "Dinner Agent",
-          "purpose": "Open the usual tab at allowed restaurants.",
-          "addressEnv": "DINNER_AGENT_ADDRESS",
-          "monthlyBudget": "60000000",
-          "creditCap": "40000000"
-        }
-      ]
+      "agents": []
     }
   ],
   "merchants": [
