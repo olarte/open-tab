@@ -271,7 +271,7 @@ contract OpenTabCheckout is Ownable {
                 "Only family or authorized agent"
             );
         }
-        paymentId = _collect(family, merchant, amount, orderId, useCredit);
+        paymentId = _collect(family, merchant, amount, orderId, useCredit, actingAgent);
         if (actingAgent != address(0)) {
             policy.recordAgentSpend(actingAgent, amount);
         }
@@ -299,7 +299,7 @@ contract OpenTabCheckout is Ownable {
             "Not authorized for agent"
         );
         _enforceAgent(agent, family, merchant, amount, category, useCredit);
-        paymentId = _collect(family, merchant, amount, orderId, useCredit);
+        paymentId = _collect(family, merchant, amount, orderId, useCredit, agent);
         policy.recordAgentSpend(agent, amount);
     }
 
@@ -320,7 +320,8 @@ contract OpenTabCheckout is Ownable {
         address merchant,
         uint256 amount,
         bytes32 orderId,
-        bool useCredit
+        bool useCredit,
+        address agent
     ) internal returns (uint256 paymentId) {
         require(merchants[merchant].registered, "Merchant not registered");
         
@@ -340,7 +341,14 @@ contract OpenTabCheckout is Ownable {
         if (useCredit) {
             // Draw from credit pool (amount only - fees taken from that)
             require(address(credit) != address(0), "Credit not configured");
-            loanId = credit.draw(family, amount, "Purchase");
+            if (agent != address(0) && address(credit.agentCover()) != address(0)) {
+                loanId = credit.drawForAgent(family, agent, amount, "Purchase");
+                if (credit.agentCover().isReporter(address(this))) {
+                    credit.agentCover().reportPayment(agent, amount);
+                }
+            } else {
+                loanId = credit.draw(family, amount, "Purchase");
+            }
             
             // Credit contract sends USDC to this contract
         } else {
