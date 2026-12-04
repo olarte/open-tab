@@ -411,6 +411,8 @@ async function sendContract(params: {
 async function ensureAllowance(owner: Address, spender: Address, amount: bigint): Promise<string | null> {
   const account = luchoAccount()
   if (!account || 'mismatch' in account) return null
+  // The household BasicAccount already approved Checkout and Credit.
+  // Lucho does not approve for it, and he does not send a meta-transaction.
   if (owner.toLowerCase() !== account.address.toLowerCase()) return null
   const current = await publicClient.readContract({
     address: config.tokens.circleUsdc,
@@ -511,6 +513,8 @@ async function pay(input: {
     }
 
     const orderId = keccak256(toBytes(`casaolarte-${Date.now()}-${Math.random()}`))
+    // Direct payAsAgent from Lucho. He pays gas. Checkout pulls USDC from the household.
+    // Do not call Checkout.pay: the BasicAccount agent role no longer has that function.
     const sent = await sendContract({
       address: config.contracts.checkout,
       abi: checkoutWriteAbi,
@@ -521,7 +525,7 @@ async function pay(input: {
     if (sent.confirmed) {
       const how = input.useCredit ? 'on a tab' : 'from the household balance'
       return {
-        summary: `Confirmed. Paid ${formatUsdc(amount)} to ${payee.label} ${how}.`,
+        summary: `Confirmed. Lucho sent payAsAgent for ${formatUsdc(amount)} to ${payee.label} ${how}. USDC came from the household account. Lucho paid the gas.`,
         confirmed: true,
         etherscan: link,
         approvals,
