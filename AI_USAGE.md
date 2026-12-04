@@ -12,6 +12,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Thu Dec 3, 2026 - v3 contract fixes, per-agent policies, ENS scripts, and the agent UI |
 | Grok 4.7 (Cursor Cloud Agent) | Thu Dec 3, 2026 - v3 deployment record, demo screens, README, and sponsor notes |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Lucho as a real Gateway agent with on-chain tools. Default model is the free Gateway model nvidia/nemotron-3.5-lightning-free |
+| Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - AgentCover peer pool, Credit wiring, tests, deploy script, and the insurance page card |
 
 ## Files with substantial AI-written code
 
@@ -53,6 +54,13 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | app/lib/lucho/agent.ts | ToolLoopAgent, system prompt, and tool definitions | Pending Ze review |
 | app/app/api/chat/route.ts | Chat route, per-IP limit, Gateway streaming | Pending Ze review |
 | app/app/family/chat/page.tsx | Lucho chat UI, including rejected transactions | Pending Ze review |
+| contracts/src/AgentCover.sol | Peer pool, funding score, premium tiers, collateral-then-pool default | Pending Ze review |
+| contracts/src/IAgentCover.sol | Quote, cover, release, and default interface used by Credit | Pending Ze review |
+| contracts/src/OpenTabCredit.sol | Optional drawForAgent path. Legacy draw stays when AgentCover is unset | Pending Ze review |
+| contracts/src/OpenTabCheckout.sol | An agent payment uses drawForAgent and reports the payment | Pending Ze review |
+| contracts/test/AgentCover.t.sol | Scoring, shares, cover, default, access control, and the Credit path | Pending Ze review |
+| contracts/script/DeployAgentCover.s.sol | Fresh stack plus AgentCover. Reads PRIVATE_KEY from the environment and does not broadcast by itself | Pending Ze review |
+| app/app/family/insurance/page.tsx | Agent pool card. Hidden behind a zero address until the script is broadcast | Pending Ze review |
 
 ## Prompts and specs in this repo
 

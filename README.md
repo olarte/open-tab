@@ -48,7 +48,7 @@ Policy stores the household and Lucho's budget, merchant list, and credit cap. C
 
 **Bloxchain.** The earlier household wallet is a BasicAccount. Allowed and rejected executions from that account are in the historical section of [DEPLOYMENTS.md](./DEPLOYMENTS.md). Lucho's chat uses Checkout directly: a payment that breaks policy is still broadcast, and the revert reason comes back with the transaction link.
 
-**Insurance.** Opening a tab draws a loan and pays a premium into the reserve. The reserve page reads that reserve live.
+**Insurance.** The live demo still draws into the simple reserve. The next contract is AgentCover, a peer pool. Anyone deposits USDC and receives shares. Lucho's premium depends on a public score: his payments, on-time loans, how fully the household tops up his wallet against the monthly budget, and collateral he posts. A score under 250 is uninsurable. On a default his collateral pays first and the pool covers the rest. The script is `contracts/script/DeployAgentCover.s.sol`. It has not been broadcast, so the insurance page still shows the reserve.
 
 ## Live links
 
