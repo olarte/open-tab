@@ -7,6 +7,7 @@ import { loadPurchases } from './history/read'
 import { extractNeedsFromChatter } from './listen'
 import { getMemoryStore, rememberNeed, summarizeFamily } from './memory/store'
 import { LUCHO_MODEL, luchoInstructions } from './persona'
+import { withModelRetry } from './retry'
 import { toolDomains } from './registry'
 import { buildTools, type ToolContext } from './tools'
 import type { LuchoTurn, RunLuchoInput } from './types'
@@ -66,24 +67,32 @@ export async function runLucho(input: RunLuchoInput): Promise<LuchoTurn> {
     sender,
   })
   const tools = buildTools(ctx)
-  const agent = new ToolLoopAgent({
-    id: 'lucho',
-    model: LUCHO_MODEL,
-    instructions,
-    tools,
-    stopWhen: isStepCount(mode === 'listen' ? 4 : 8),
-    ...(mode === 'listen'
-      ? { activeTools: [...toolDomains.memory] as (keyof typeof tools)[] }
-      : {}),
-  })
   const history = (input.history ?? []).slice(-12).filter((turn) => turn.text.trim())
+  const messages = [
+    ...history.map((turn) => ({ role: turn.role, content: turn.text })),
+    { role: 'user' as const, content: text },
+  ]
   try {
-    const result = await agent.generate({
-      messages: [
-        ...history.map((turn) => ({ role: turn.role, content: turn.text })),
-        { role: 'user' as const, content: text },
-      ],
-      abortSignal: input.abortSignal,
+    const result = await withModelRetry({
+      model: LUCHO_MODEL,
+      fallback: process.env.AI_GATEWAY_FALLBACK_MODEL,
+      shouldRetry: () => !ctx.traces.some((row) => row.confirmed || row.etherscan),
+      run: (model) => {
+        const agent = new ToolLoopAgent({
+          id: 'lucho',
+          model,
+          instructions,
+          tools,
+          stopWhen: isStepCount(mode === 'listen' ? 4 : 8),
+          ...(mode === 'listen'
+            ? { activeTools: [...toolDomains.memory] as (keyof typeof tools)[] }
+            : {}),
+        })
+        return agent.generate({
+          messages,
+          abortSignal: input.abortSignal,
+        })
+      },
     })
     const replyText = result.text?.trim()
       || ctx.traces.map((row) => row.summary).filter(Boolean).join('\n')
