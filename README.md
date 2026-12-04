@@ -90,7 +90,7 @@ cp .env.example .env
 npm start
 ```
 
-Then on the phone: WhatsApp > Linked devices > Link a device, and scan the QR in the terminal. The session is stored in `bridge/whatsapp/auth/`, which is gitignored. The exact steps are in the bridge README.
+Then on the phone: WhatsApp > Linked devices > Link a device, and scan the QR in the terminal. The same code is written to `qr.png`. `npm run list-groups` prints each group's subject and id and does not forward messages. The session is stored in `bridge/whatsapp/auth/`, which is gitignored. The exact steps are in the bridge README.
 
 ## How the prizes are used
 

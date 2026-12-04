@@ -6,6 +6,7 @@ import pino from 'pino'
 
 const require = createRequire(import.meta.url)
 const qrcode = require('qrcode-terminal')
+const QRCode = require('qrcode')
 const here = path.dirname(fileURLToPath(import.meta.url))
 
 function loadEnv() {
@@ -31,17 +32,15 @@ const secret = process.env.BRIDGE_SHARED_SECRET
 const apiUrl = (process.env.OPEN_TAB_API_URL || 'http://127.0.0.1:3000').replace(/\/$/, '')
 const groupJid = process.env.WHATSAPP_FAMILY_GROUP_JID?.trim()
 const groupName = process.env.WHATSAPP_FAMILY_GROUP_NAME?.trim()
+const listGroups = process.argv.includes('--list-groups')
+const discover = listGroups || (!groupJid && !groupName)
 const allowlist = (process.env.WHATSAPP_DM_ALLOWLIST || '')
   .split(',')
   .map((item) => item.replace(/\D/g, ''))
   .filter((item) => item.length >= 8)
 
-if (!secret) {
+if (!discover && !secret) {
   console.error('Set BRIDGE_SHARED_SECRET in bridge/whatsapp/.env. It must match the Next server.')
-  process.exit(1)
-}
-if (!groupJid && !groupName) {
-  console.error('Set WHATSAPP_FAMILY_GROUP_JID or WHATSAPP_FAMILY_GROUP_NAME.')
   process.exit(1)
 }
 
@@ -78,6 +77,16 @@ function remember(jid, role, text) {
   history.set(jid, rows.slice(-12))
 }
 
+async function printGroups(sock) {
+  const groups = await sock.groupFetchAllParticipating()
+  const rows = Object.values(groups).sort((a, b) => String(a.subject).localeCompare(String(b.subject)))
+  if (rows.length === 0) {
+    console.log('This account is in no groups.')
+    return
+  }
+  for (const group of rows) console.log(`${group.subject}\t${group.id}`)
+}
+
 async function forward(payload) {
   const response = await fetch(`${apiUrl}/api/agent/whatsapp`, {
     method: 'POST',
@@ -112,8 +121,21 @@ async function start() {
     if (update.qr) {
       console.log('Scan this QR from WhatsApp > Linked devices')
       qrcode.generate(update.qr, { small: true })
+      const pngPath = process.env.QR_PNG_PATH || 'qr.png'
+      try {
+        await QRCode.toFile(pngPath, update.qr)
+        console.log(`QR image written to ${pngPath}`)
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : 'Could not write the QR image')
+      }
     }
     if (update.connection === 'open') {
+      if (discover) {
+        await printGroups(sock)
+        if (listGroups) process.exit(0)
+        console.log('Not forwarding. Set WHATSAPP_FAMILY_GROUP_JID or WHATSAPP_FAMILY_GROUP_NAME.')
+        return
+      }
       if (!activeGroup && groupName) {
         const groups = await sock.groupFetchAllParticipating()
         const match = Object.values(groups).find((group) => group.subject === groupName)
@@ -144,7 +166,7 @@ async function start() {
   })
 
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
-    if (type !== 'notify' || !activeGroup) return
+    if (discover || type !== 'notify' || !activeGroup) return
     for (const message of messages) {
       if (message.key.fromMe) continue
       const jid = message.key.remoteJid || ''

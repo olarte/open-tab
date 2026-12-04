@@ -18,8 +18,9 @@ cp .env.example .env
 
 - `BRIDGE_SHARED_SECRET` — the same string as the app
 - `OPEN_TAB_API_URL` — default `http://127.0.0.1:3000`
-- `WHATSAPP_FAMILY_GROUP_JID` or `WHATSAPP_FAMILY_GROUP_NAME` — the family group
+- `WHATSAPP_FAMILY_GROUP_JID` or `WHATSAPP_FAMILY_GROUP_NAME` — the family group. Leave both empty to print every group and not forward anything.
 - `WHATSAPP_DM_ALLOWLIST` — optional comma-separated phone numbers that may message Lucho directly
+- `QR_PNG_PATH` — optional. Defaults to `qr.png` in the current directory. Do not commit that file.
 
 4. Start it:
 
@@ -27,7 +28,15 @@ cp .env.example .env
 npm start
 ```
 
-5. On the phone: WhatsApp > Linked devices > Link a device. Scan the QR printed in this terminal.
+5. On the phone: WhatsApp > Linked devices > Link a device. Scan the QR printed in this terminal. The same code is written to `qr.png` (or `QR_PNG_PATH`).
+
+To list groups after the phone is linked, without forwarding messages:
+
+```bash
+npm run list-groups
+```
+
+Each line is the group subject and its id. Copy the family group's id into `WHATSAPP_FAMILY_GROUP_JID`, then start the bridge again. `npm start` with neither a JID nor a name does the same listing and stays up without forwarding.
 
 The bridge forwards messages from that group, and from allowlisted direct chats, to `POST /api/agent/whatsapp`. Lucho writes down needs and stays quiet in the group. He replies only when the message says "Lucho", or when the message is a direct chat from an allowlisted number. Payments use the same cap as the web chat.
 

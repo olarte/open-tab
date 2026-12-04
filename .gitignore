@@ -26,6 +26,7 @@ app/data/rate-limit.json
 bridge/whatsapp/auth/
 bridge/whatsapp/node_modules/
 bridge/whatsapp/.env
+bridge/whatsapp/qr.png
 
 # System
 .DS_Store
