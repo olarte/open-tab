@@ -16,6 +16,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Lucho harness, family memory, purchase history, budgeting and round-up tools, the savings page, and the WhatsApp bridge |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Round-up vault, TESTNET MOCK stocks, Uniswap pool script, and the portfolio ABI module |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - AgentCover AUM score from wallets, vault savings, and a capped Uniswap TWAP |
+| Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Wire Lucho to payAsAgentWithItem, RoundUpVault, AgentCover scoreBreakdown, and the daily DCA cron |
 
 ## Files with substantial AI-written code
 
@@ -72,6 +73,10 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | app/app/family/savings/page.tsx | Round-up and portfolio. Empty until NEXT_PUBLIC_ROUNDUP_VAULT_ADDRESS is set | Pending Ze review |
 | app/test/** | Memory store, tool input validation, purchase-log shapes, and WhatsApp auth | Pending Ze review |
 | bridge/whatsapp/** | Baileys linked-device bridge. QR in the terminal, session folder gitignored | Pending Ze review |
+| app/lib/agent/categories.ts | Payment categories as bytes32 words for payAsAgentWithItem | Pending Ze review |
+| app/lib/agent/keeper.ts | Keeper signer for RoundUpVault.dca. Does not log the key | Pending Ze review |
+| app/lib/agent/score.ts | AgentCover score arithmetic used when scoreBreakdown is missing | Pending Ze review |
+| app/app/api/cron/dca/route.ts | Daily DCA for CasaOlarte, gated by CRON_SECRET | Pending Ze review |
 | contracts/src/MockTokenizedStock.sol | TESTNET MOCK ERC20. Supply minted to the deployer | Pending Ze review |
 | contracts/src/RoundUpVault.sol | Round-up accounting, portfolio weights, QuoterV2 slippage guard, SwapRouter02 DCA | Pending Ze review |
 | contracts/src/OpenTabCheckout.sol | Agent payments can round up. Payment log gains an indexed category and a description | Pending Ze review |

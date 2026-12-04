@@ -71,7 +71,11 @@ Purchase history reads Checkout `PaymentProcessed` logs. The current event has n
 
 Family notes (needs, facts, a savings goal, a portfolio preference) go to Upstash Redis when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set, or the same pair under the Vercel KV names `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Otherwise they sit in `app/data/family-memory.json`, and in process memory if that file cannot be written. On Vercel the file does not last, so set Redis if the notes should survive a restart.
 
-The round-up vault is a separate contract. Nothing in this branch deploys it. `get_portfolio`, `propose_portfolio`, `set_portfolio`, `roundup_status`, and `run_dca` call `NEXT_PUBLIC_ROUNDUP_VAULT_ADDRESS` when it is set and otherwise say the vault is not deployed yet. `/family/savings` reads the same address and stays empty until then. Token symbols map through `NEXT_PUBLIC_STOCK_TOKENS` (`mVOO:0x…,mAAPL:0x…`) once the mock stocks exist. A hypothetical mix is `propose_portfolio`: conservative, balanced, or growth, in `mJNJ`, `mVOO`, `mAAPL`, and `mMSFT`.
+Payments go through `payAsAgentWithItem` with a category word (`diapers`, `groceries`, `utilities`, `school`, `health`, or `other`) and a short item description. Purchase history reads that `PaymentProcessed` log. Older logs, which have no category, still fall back to the shop catalog.
+
+The round-up vault is `RoundUpVault`. `roundup_status` and `get_portfolio` read `savedChange`, `totalDca`, `portfolioOf`, and `holdingsOf` when `NEXT_PUBLIC_ROUNDUP_VAULT_ADDRESS` is set, and otherwise say the vault is not deployed yet. `/family/savings` reads the same views. `set_portfolio` only saves a proposal: `setPortfolio` is the household owner's call. `run_dca` calls `dca` with `ROUNDUP_KEEPER_PRIVATE_KEY`, which is keeper-only and is never logged. A daily Vercel cron hits `GET /api/cron/dca` with `CRON_SECRET` at 15:00 UTC. Token symbols map through `NEXT_PUBLIC_STOCK_TOKENS` (`oAAPL:0x…,oNVDA:0x…,oTSLA:0x…,oSPY:0x…`). A hypothetical mix is `propose_portfolio`: conservative, balanced, or growth, in those four TESTNET MOCK stocks.
+
+`get_insurance_quote` calls `AgentCover.quote`. `get_risk_score` calls `scoreBreakdown` and `aumOf`, and falls back to the public counters when those views are missing. The insurance page shows that breakdown and the pool when `NEXT_PUBLIC_AGENT_COVER_ADDRESS` is set. `open_tab` still pays through Checkout. When Credit's `agentCover` pointer is set, Checkout calls `drawForAgent`.
 
 ### WhatsApp
 
@@ -135,7 +139,7 @@ Deploy the `app` directory as a Next.js project. Set the root directory to `app`
 
 `LUCHO_PRIVATE_KEY` is set on the Vercel project for production and preview. It is a test Sepolia key. Do not commit it. The default `NEXT_PUBLIC_LUCHO_ADDRESS` is `0xe2e75fF834e4a93A50452e4fa6531fe050aB73Eb`. Do not set an OpenAI or Anthropic key. Optional: `AI_GATEWAY_MODEL`, `MAX_PAYMENT_USDC` (default 5), `NEXT_PUBLIC_SEPOLIA_RPC_URL`.
 
-Memory: `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Optional `FAMILY_MEMORY_PATH`. Round-up: `NEXT_PUBLIC_ROUNDUP_VAULT_ADDRESS` and `NEXT_PUBLIC_STOCK_TOKENS`. WhatsApp: `BRIDGE_SHARED_SECRET` on the app, and the bridge variables in [bridge/whatsapp/.env.example](./bridge/whatsapp/.env.example).
+Memory: `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Optional `FAMILY_MEMORY_PATH`. Round-up: `NEXT_PUBLIC_ROUNDUP_VAULT_ADDRESS`, `NEXT_PUBLIC_STOCK_TOKENS` (`oAAPL:0x…,oNVDA:0x…,oTSLA:0x…,oSPY:0x…`), and `ROUNDUP_KEEPER_PRIVATE_KEY` for `dca`. The daily cron needs `CRON_SECRET`. Insurance score: `NEXT_PUBLIC_AGENT_COVER_ADDRESS`. WhatsApp: `BRIDGE_SHARED_SECRET` on the app, and the bridge variables in [bridge/whatsapp/.env.example](./bridge/whatsapp/.env.example).
 
 `npm test` in `app/` checks the memory store, tool inputs, and the WhatsApp route's shared secret.
 
