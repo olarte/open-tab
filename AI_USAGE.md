@@ -19,6 +19,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Wire Lucho to payAsAgentWithItem, RoundUpVault, AgentCover scoreBreakdown, and the daily DCA cron |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Small catalog items, the live payment-cap banner, AgentCover copy, purchase dates, Blob-backed memory and rate limit, and one busy-model retry |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Checkout payment logs from the v4 deploy block, tool deadlines so chat does not 504, and hiding the legacy reserve when AgentCover is set |
+| Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - WhatsApp bridge QR PNG, group listing without forwarding, and the AgentCover insurance sentence |
 
 ## Files with substantial AI-written code
 
@@ -74,7 +75,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | app/app/api/agent/whatsapp/route.ts | Shared-secret entry for the bridge. Listen mode unless the message names Lucho or is an allowlisted DM | Pending Ze review |
 | app/app/family/savings/page.tsx | Round-up and portfolio. Empty until NEXT_PUBLIC_ROUNDUP_VAULT_ADDRESS is set | Pending Ze review |
 | app/test/** | Memory store, tool input validation, purchase-log shapes, and WhatsApp auth | Pending Ze review |
-| bridge/whatsapp/** | Baileys linked-device bridge. QR in the terminal, session folder gitignored | Pending Ze review |
+| bridge/whatsapp/** | Baileys linked-device bridge. QR in the terminal and in qr.png. `npm run list-groups` prints group ids and does not forward | Pending Ze review |
 | app/lib/agent/categories.ts | Payment categories as bytes32 words for payAsAgentWithItem | Pending Ze review |
 | app/lib/agent/keeper.ts | Keeper signer for RoundUpVault.dca. Does not log the key | Pending Ze review |
 | app/lib/agent/score.ts | AgentCover score arithmetic used when scoreBreakdown is missing | Pending Ze review |
