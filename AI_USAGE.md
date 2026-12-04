@@ -13,6 +13,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Thu Dec 3, 2026 - v3 deployment record, demo screens, README, and sponsor notes |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Lucho as a real Gateway agent with on-chain tools. Default model is the free Gateway model nvidia/nemotron-3.5-lightning-free |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - AgentCover peer pool, Credit wiring, tests, deploy script, and the insurance page card |
+| Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Round-up vault, TESTNET MOCK stocks, Uniswap pool script, and the portfolio ABI module |
 
 ## Files with substantial AI-written code
 
@@ -61,6 +62,13 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | contracts/test/AgentCover.t.sol | Scoring, shares, cover, default, access control, and the Credit path | Pending Ze review |
 | contracts/script/DeployAgentCover.s.sol | Fresh stack plus AgentCover. Reads PRIVATE_KEY from the environment and does not broadcast by itself | Pending Ze review |
 | app/app/family/insurance/page.tsx | Agent pool card. Hidden behind a zero address until the script is broadcast | Pending Ze review |
+| contracts/src/MockTokenizedStock.sol | TESTNET MOCK ERC20. Supply minted to the deployer | Pending Ze review |
+| contracts/src/RoundUpVault.sol | Round-up accounting, portfolio weights, QuoterV2 slippage guard, SwapRouter02 DCA | Pending Ze review |
+| contracts/src/OpenTabCheckout.sol | Agent payments can round up. Payment log gains an indexed category and a description | Pending Ze review |
+| contracts/test/RoundUp.t.sol | Vault, checkout, and a skippable Sepolia Uniswap fork test | Pending Ze review |
+| contracts/script/DeployAgentCover.s.sol | Also deploys RoundUpVault and the four mock stocks | Pending Ze review |
+| contracts/script/DeployStockPools.s.sol | Creates the four USDC pools and adds about 6 USDC of liquidity | Pending Ze review |
+| app/lib/portfolio.ts | ABIs for the vault, the mock stock, and payAsAgentWithItem | Pending Ze review |
 
 ## Prompts and specs in this repo
 
