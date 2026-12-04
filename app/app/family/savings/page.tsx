@@ -4,14 +4,14 @@ import Link from 'next/link'
 import { useEnsAddress, useReadContract } from 'wagmi'
 import { sepolia } from 'viem/chains'
 import { config, formatUsdc } from '@/lib/config'
-import { parseStockTokens, roundupAbi, roundupVaultAddress, VAULT_NOT_DEPLOYED } from '@/lib/agent/vault-abi'
+import { parseStockTokens, roundupVaultAddress, VAULT_NOT_DEPLOYED } from '@/lib/agent/vault-abi'
+import { roundUpVaultAbi } from '@/lib/portfolio'
 
-function units(amount: bigint): string {
-  const negative = amount < 0n
-  const value = negative ? -amount : amount
-  const whole = value / 1_000000n
-  const frac = (value % 1_000000n).toString().padStart(6, '0').slice(0, 4)
-  return `${negative ? '-' : ''}${whole.toString()}.${frac}`
+function tokenAmount(amount: bigint): string {
+  const scale = 10n ** 18n
+  const whole = amount / scale
+  const frac = (amount % scale).toString().padStart(18, '0').slice(0, 4)
+  return `${whole.toString()}.${frac}`
 }
 
 export default function SavingsPage() {
@@ -22,18 +22,34 @@ export default function SavingsPage() {
   })
   const household = resolved ?? (!resolving ? config.bloxchain.basicAccount : undefined)
   const enabled = Boolean(vault && household)
-  const status = useReadContract({
+  const saved = useReadContract({
     address: vault ?? undefined,
-    abi: roundupAbi,
-    functionName: 'householdStatus',
+    abi: roundUpVaultAbi,
+    functionName: 'savedChange',
+    args: household ? [household] : undefined,
+    chainId: sepolia.id,
+    query: { enabled },
+  })
+  const swapped = useReadContract({
+    address: vault ?? undefined,
+    abi: roundUpVaultAbi,
+    functionName: 'totalDca',
     args: household ? [household] : undefined,
     chainId: sepolia.id,
     query: { enabled },
   })
   const portfolio = useReadContract({
     address: vault ?? undefined,
-    abi: roundupAbi,
+    abi: roundUpVaultAbi,
     functionName: 'portfolioOf',
+    args: household ? [household] : undefined,
+    chainId: sepolia.id,
+    query: { enabled },
+  })
+  const holdings = useReadContract({
+    address: vault ?? undefined,
+    abi: roundUpVaultAbi,
+    functionName: 'holdingsOf',
     args: household ? [household] : undefined,
     chainId: sepolia.id,
     query: { enabled },
@@ -57,18 +73,17 @@ export default function SavingsPage() {
             <p className="text-sm text-gray-700">
               {VAULT_NOT_DEPLOYED} Set NEXT_PUBLIC_ROUNDUP_VAULT_ADDRESS after the contract is on Sepolia. Until then this page stays empty.
             </p>
-          ) : status.isLoading ? (
+          ) : saved.isLoading ? (
             <p className="text-sm text-gray-500">Reading the vault…</p>
-          ) : status.isError || !status.data ? (
+          ) : saved.isError || saved.data === undefined ? (
             <p className="text-sm text-gray-700">
-              The vault address is set, but householdStatus is not available yet.
+              The vault address is set, but savedChange is not available yet.
             </p>
           ) : (
             <>
-              <p className="text-3xl font-bold text-gray-900">{formatUsdc(status.data[0])}</p>
-              <p className="text-sm text-gray-700">Pending {formatUsdc(status.data[1])}</p>
+              <p className="text-3xl font-bold text-gray-900">{formatUsdc(saved.data)}</p>
               <p className="text-sm text-gray-700">
-                Last DCA {status.data[2] > 0n ? new Date(Number(status.data[2]) * 1000).toLocaleString() : 'never'}
+                Swapped into the basket {swapped.data !== undefined ? formatUsdc(swapped.data) : 'reading…'}
               </p>
             </>
           )}
@@ -88,12 +103,13 @@ export default function SavingsPage() {
             <ul className="space-y-2">
               {portfolio.data[0].map((token, index) => {
                 const symbol = directory.find((item) => item.address.toLowerCase() === token.toLowerCase())?.symbol
-                const weight = portfolio.data[1][index] ?? 0n
-                const balance = portfolio.data[2][index] ?? 0n
+                const weight = portfolio.data[1][index] ?? 0
+                const heldIndex = holdings.data?.[0].findIndex((item) => item.toLowerCase() === token.toLowerCase()) ?? -1
+                const balance = heldIndex >= 0 ? holdings.data?.[1][heldIndex] ?? 0n : 0n
                 return (
                   <li key={token} className="text-sm text-gray-900">
                     <span className="font-medium">{symbol ?? `${token.slice(0, 6)}…${token.slice(-4)}`}</span>
-                    {' '}{Number(weight) / 100}% · {units(balance)} units
+                    {' '}{Number(weight) / 100}% · {tokenAmount(balance)} tokens
                   </li>
                 )
               })}

@@ -31,7 +31,7 @@ export const config = {
       '0x0000000000000000000000000000000000000000') as `0x${string}`,
   },
 
-  // "mVOO:0xabc,mAAPL:0xdef" once the mock tokenized stocks exist.
+  // "oAAPL:0x…,oNVDA:0x…,oTSLA:0x…,oSPY:0x…" once the TESTNET MOCK stocks are deployed.
   stockTokens: process.env.NEXT_PUBLIC_STOCK_TOKENS || '',
   
   // Tokens

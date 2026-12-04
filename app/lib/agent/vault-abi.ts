@@ -3,61 +3,13 @@ import { config } from '@/lib/config'
 import type { RiskLevel } from './types'
 
 /**
- * Expected RoundUpVault surface. The contract is not in this branch.
- * Calls are skipped until NEXT_PUBLIC_ROUNDUP_VAULT_ADDRESS is set.
+ * Helpers for the TESTNET MOCK stocks. Chain calls use roundUpVaultAbi in portfolio.ts.
+ * setPortfolio is the household owner's transaction. Lucho only saves a proposal.
+ * dca is keeper-only and uses ROUNDUP_KEEPER_PRIVATE_KEY.
  *
- * householdStatus(address) -> (uint256 roundupSaved, uint256 pending, uint256 lastDcaAt)
- * portfolioOf(address) -> (address[] tokens, uint256[] weightsBps, uint256[] balances)
- * setPortfolio(address household, address[] tokens, uint256[] weightsBps)
- * runDca(address household)
- *
- * Balances are 6-decimal token units, the same scale as USDC.
- * Symbols map through NEXT_PUBLIC_STOCK_TOKENS=mVOO:0xabc,mAAPL:0xdef.
+ * NEXT_PUBLIC_STOCK_TOKENS=oAAPL:0x…,oNVDA:0x…,oTSLA:0x…,oSPY:0x…
  */
 export const VAULT_NOT_DEPLOYED = 'Round-up vault is not deployed yet.'
-
-export const roundupAbi = [
-  {
-    type: 'function',
-    name: 'householdStatus',
-    stateMutability: 'view',
-    inputs: [{ name: 'household', type: 'address' }],
-    outputs: [
-      { name: 'roundupSaved', type: 'uint256' },
-      { name: 'pending', type: 'uint256' },
-      { name: 'lastDcaAt', type: 'uint256' },
-    ],
-  },
-  {
-    type: 'function',
-    name: 'portfolioOf',
-    stateMutability: 'view',
-    inputs: [{ name: 'household', type: 'address' }],
-    outputs: [
-      { name: 'tokens', type: 'address[]' },
-      { name: 'weightsBps', type: 'uint256[]' },
-      { name: 'balances', type: 'uint256[]' },
-    ],
-  },
-  {
-    type: 'function',
-    name: 'setPortfolio',
-    stateMutability: 'nonpayable',
-    inputs: [
-      { name: 'household', type: 'address' },
-      { name: 'tokens', type: 'address[]' },
-      { name: 'weightsBps', type: 'uint256[]' },
-    ],
-    outputs: [],
-  },
-  {
-    type: 'function',
-    name: 'runDca',
-    stateMutability: 'nonpayable',
-    inputs: [{ name: 'household', type: 'address' }],
-    outputs: [],
-  },
-] as const
 
 export function roundupVaultAddress(): Address | null {
   const raw = config.contracts.roundupVault
@@ -82,22 +34,22 @@ export type AllocationRow = { symbol: string; name: string; weightBps: number }
 
 const MODEL: Record<RiskLevel, AllocationRow[]> = {
   conservative: [
-    { symbol: 'mJNJ', name: 'Tokenized Johnson & Johnson', weightBps: 4000 },
-    { symbol: 'mVOO', name: 'Tokenized broad US index', weightBps: 4000 },
-    { symbol: 'mAAPL', name: 'Tokenized Apple', weightBps: 1000 },
-    { symbol: 'mMSFT', name: 'Tokenized Microsoft', weightBps: 1000 },
+    { symbol: 'oSPY', name: 'TESTNET MOCK S&P 500', weightBps: 5000 },
+    { symbol: 'oAAPL', name: 'TESTNET MOCK Apple', weightBps: 2500 },
+    { symbol: 'oNVDA', name: 'TESTNET MOCK Nvidia', weightBps: 1500 },
+    { symbol: 'oTSLA', name: 'TESTNET MOCK Tesla', weightBps: 1000 },
   ],
   balanced: [
-    { symbol: 'mVOO', name: 'Tokenized broad US index', weightBps: 4000 },
-    { symbol: 'mJNJ', name: 'Tokenized Johnson & Johnson', weightBps: 2000 },
-    { symbol: 'mAAPL', name: 'Tokenized Apple', weightBps: 2000 },
-    { symbol: 'mMSFT', name: 'Tokenized Microsoft', weightBps: 2000 },
+    { symbol: 'oSPY', name: 'TESTNET MOCK S&P 500', weightBps: 4000 },
+    { symbol: 'oAAPL', name: 'TESTNET MOCK Apple', weightBps: 2500 },
+    { symbol: 'oNVDA', name: 'TESTNET MOCK Nvidia', weightBps: 2000 },
+    { symbol: 'oTSLA', name: 'TESTNET MOCK Tesla', weightBps: 1500 },
   ],
   growth: [
-    { symbol: 'mAAPL', name: 'Tokenized Apple', weightBps: 3000 },
-    { symbol: 'mMSFT', name: 'Tokenized Microsoft', weightBps: 3000 },
-    { symbol: 'mVOO', name: 'Tokenized broad US index', weightBps: 2000 },
-    { symbol: 'mJNJ', name: 'Tokenized Johnson & Johnson', weightBps: 2000 },
+    { symbol: 'oNVDA', name: 'TESTNET MOCK Nvidia', weightBps: 3500 },
+    { symbol: 'oTSLA', name: 'TESTNET MOCK Tesla', weightBps: 3000 },
+    { symbol: 'oAAPL', name: 'TESTNET MOCK Apple', weightBps: 2000 },
+    { symbol: 'oSPY', name: 'TESTNET MOCK S&P 500', weightBps: 1500 },
   ],
 }
 
