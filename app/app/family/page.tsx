@@ -6,7 +6,7 @@ import { sepolia } from 'viem/chains'
 import { zeroAddress } from 'viem'
 import { config, explorerUrl, formatUsdc } from '@/lib/config'
 import { contracts } from '@/lib/contracts'
-import { useActiveLoan, useInsuranceReserve, usePoolBalance, useUsdcBalance } from '@/lib/hooks'
+import { useActiveLoan, useAgentPool, useInsuranceReserve, usePoolBalance, useUsdcBalance } from '@/lib/hooks'
 
 function short(address: string) {
   return `${address.slice(0, 6)}…${address.slice(-4)}`
@@ -36,6 +36,8 @@ export default function HouseholdPage() {
   const { data: balance } = useUsdcBalance(household ?? undefined)
   const { data: pool } = usePoolBalance()
   const { data: reserve } = useInsuranceReserve()
+  const agentCoverSet = config.contracts.agentCover !== zeroAddress
+  const { data: agentPool } = useAgentPool()
   const { data: loan } = useActiveLoan(household ?? undefined)
   const active = loan && loan[1].id !== 0n ? loan[1] : null
 
@@ -93,14 +95,18 @@ export default function HouseholdPage() {
         <div className="bg-white rounded-lg shadow p-4 space-y-2">
           <h2 className="text-sm font-semibold text-gray-700">Credit and cover</h2>
           <p className="text-sm text-gray-900">Pool {pool !== undefined ? formatUsdc(pool) : 'reading…'}</p>
-          <p className="text-sm text-gray-900">Reserve {reserve ? formatUsdc(reserve[0]) : 'reading…'}</p>
+          {agentCoverSet ? (
+            <p className="text-sm text-gray-900">AgentCover pool {agentPool ? formatUsdc(agentPool[0]) : 'reading…'}</p>
+          ) : (
+            <p className="text-sm text-gray-900">Reserve {reserve ? formatUsdc(reserve[0]) : 'reading…'}</p>
+          )}
           <p className="text-sm text-gray-900">
             {active
               ? `Open tab ${formatUsdc(active.principal)}, premium ${formatUsdc(active.insurancePremium)}`
               : 'No open tab'}
           </p>
           <Link href="/family/insurance" className="block text-sm text-indigo-700 pt-1">
-            Open the reserve
+            {agentCoverSet ? 'Open cover' : 'Open the reserve'}
           </Link>
           <Link href="/family/savings" className="block text-sm text-indigo-700">
             Savings and round-up

@@ -29,9 +29,11 @@ export default function InsurancePage() {
       <div className="max-w-md mx-auto px-4 py-6 space-y-4">
         <div className="bg-white rounded-lg shadow p-4">
           <p className="text-xs font-semibold text-indigo-700">Insurance</p>
-          <h1 className="text-2xl font-bold text-gray-900">The reserve covers a missed payment</h1>
+          <h1 className="text-2xl font-bold text-gray-900">{poolDeployed ? 'AgentCover covers an agent tab' : 'The reserve covers a missed payment'}</h1>
           <p className="text-sm text-gray-600 mt-2">
-            A household tab still pays a small premium into the reserve. An agent tab will pay a score-based premium into the peer pool once AgentCover is deployed.
+            {poolDeployed
+              ? 'An agent tab pays a score-based premium into the AgentCover pool. A household tab without an agent still pays a small premium into the reserve.'
+              : 'A household tab still pays a small premium into the reserve. An agent tab will pay a score-based premium into the peer pool once AgentCover is deployed.'}
           </p>
         </div>
 
