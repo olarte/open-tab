@@ -12,6 +12,9 @@ function publicError(error: unknown): string {
   if (message.includes('Free tier') || message.includes('Gateway Credit')) {
     return 'This model needs AI Gateway credit. The free default is nvidia/nemotron-3.5-lightning-free.'
   }
+  if (message.includes('Rate limit') || message.includes('rate limit')) {
+    return 'The model is busy. Wait a minute and try again.'
+  }
   return 'Lucho could not answer just now. Try again.'
 }
 

@@ -7,6 +7,7 @@ import {
   type Hex,
   createPublicClient,
   createWalletClient,
+  encodeFunctionData,
   http,
   keccak256,
   toBytes,
@@ -392,11 +393,16 @@ async function sendContract(params: {
     predicted = revertReason(error)
   }
   try {
-    const hash = await wallet.writeContract({
-      address: params.address,
-      abi: params.abi,
-      functionName: params.functionName,
-      args: params.args as never,
+    // An explicit gas limit skips estimation, so a call the node would reject
+    // still gets mined and the chat can show the reverted transaction.
+    const hash = await wallet.sendTransaction({
+      to: params.address,
+      data: encodeFunctionData({
+        abi: params.abi,
+        functionName: params.functionName,
+        args: params.args as never,
+      }),
+      gas: 2_000_000n,
     })
     const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 45_000 })
     if (receipt.status === 'reverted') {
