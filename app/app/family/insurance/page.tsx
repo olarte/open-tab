@@ -37,7 +37,7 @@ export default function InsurancePage() {
           </p>
         </div>
 
-        <div className="bg-white rounded-lg shadow p-4 space-y-2">
+        {!poolDeployed && <div className="bg-white rounded-lg shadow p-4 space-y-2">
           <h2 className="text-sm font-semibold text-gray-700">Live reserve</h2>
           {isLoading || !reserve ? (
             <p className="text-sm text-gray-500">Reading the reserve…</p>
@@ -57,7 +57,7 @@ export default function InsurancePage() {
               ? `CasaOlarte has an open tab of ${formatUsdc(active.principal)} with premium ${formatUsdc(active.insurancePremium)}.`
               : 'CasaOlarte has no open tab.'}
           </p>
-        </div>
+        </div>}
 
         <div className="bg-white rounded-lg shadow p-4 space-y-2">
           <h2 className="text-sm font-semibold text-gray-700">Agent pool</h2>
