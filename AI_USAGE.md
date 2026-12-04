@@ -13,6 +13,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Thu Dec 3, 2026 - v3 deployment record, demo screens, README, and sponsor notes |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Lucho as a real Gateway agent with on-chain tools. Default model is the free Gateway model nvidia/nemotron-3.5-lightning-free |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - AgentCover peer pool, Credit wiring, tests, deploy script, and the insurance page card |
+| Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Lucho harness, family memory, purchase history, budgeting and round-up tools, the savings page, and the WhatsApp bridge |
 
 ## Files with substantial AI-written code
 
@@ -61,6 +62,14 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | contracts/test/AgentCover.t.sol | Scoring, shares, cover, default, access control, and the Credit path | Pending Ze review |
 | contracts/script/DeployAgentCover.s.sol | Fresh stack plus AgentCover. Reads PRIVATE_KEY from the environment and does not broadcast by itself | Pending Ze review |
 | app/app/family/insurance/page.tsx | Agent pool card. Hidden behind a zero address until the script is broadcast | Pending Ze review |
+| app/lib/agent/** | Harness, persona, tool registry, guardrails, memory store, purchase-log decoder, budget math, and the round-up client | Pending Ze review |
+| app/lib/lucho/agent.ts | Re-exports runLucho. The old single-file agent moved into the harness | Pending Ze review |
+| app/app/api/chat/route.ts | Web chat now calls runLucho and returns the reply plus tool cards | Pending Ze review |
+| app/app/family/chat/page.tsx | Same chat screen, posting the thread to that route | Pending Ze review |
+| app/app/api/agent/whatsapp/route.ts | Shared-secret entry for the bridge. Listen mode unless the message names Lucho or is an allowlisted DM | Pending Ze review |
+| app/app/family/savings/page.tsx | Round-up and portfolio. Empty until NEXT_PUBLIC_ROUNDUP_VAULT_ADDRESS is set | Pending Ze review |
+| app/test/** | Memory store, tool input validation, purchase-log shapes, and WhatsApp auth | Pending Ze review |
+| bridge/whatsapp/** | Baileys linked-device bridge. QR in the terminal, session folder gitignored | Pending Ze review |
 
 ## Prompts and specs in this repo
 

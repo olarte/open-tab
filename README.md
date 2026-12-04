@@ -27,20 +27,66 @@ Try it on a phone:
 
 ## Architecture
 
+Lucho is one harness, `app/lib/agent`. The web chat and WhatsApp both call `runLucho({ channel, householdId, sender, text, history })`. The harness builds the persona, injects a short family-context snapshot, and hands the model a tool registry. Guardrails sit in front of the tools: a public payment cap, and no spending from overheard group chat. Merchant allowlists stay on the contracts. A payment the chain will reject is still sent, so the family can see the transaction.
+
 ```mermaid
 flowchart TD
-  phone[Phone] --> lucho[Lucho]
-  lucho --> gateway[Vercel AI Gateway]
-  gateway --> tools[On-chain tools]
-  tools --> checkout[OpenTabCheckout]
-  checkout --> policy[OpenTabPolicy]
-  checkout --> credit[OpenTabCredit]
-  credit --> insurance[OpenTabInsurance]
-  checkout --> shop[Merchant in USDC]
-  ens[ENS names] --> tools
+  web[Web chat]
+  group[WhatsApp family group]
+  bridge[bridge/whatsapp Baileys]
+  chatRoute["POST /api/chat"]
+  waRoute["POST /api/agent/whatsapp"]
+  run[runLucho]
+  gateway[Vercel AI Gateway]
+  tools[Tool registry]
+  guard[Guardrails]
+  memory[(Memory: Upstash or a local file)]
+  chain[Sepolia via viem]
+  vault[RoundUpVault when its address is set]
+
+  web --> chatRoute --> run
+  group --> bridge --> waRoute --> run
+  run --> gateway
+  run --> guard --> tools
+  tools --> memory
+  tools --> chain
+  tools --> vault
 ```
 
+Tools are grouped by domain:
+
+| Domain | Tools |
+| --- | --- |
+| Spending | `get_household_status`, `search_products`, `pay_merchant` |
+| Credit | `open_tab`, `repay_tab` |
+| Insurance | `insurance_status` |
+| Memory | `remember_need`, `list_needs`, `resolve_need`, `remember_fact`, `recall` |
+| History | `get_purchase_history`, `last_purchase` |
+| Budget | `spending_summary`, `budget_advice`, `set_savings_goal`, `savings_status` |
+| Savings and portfolio | `get_portfolio`, `propose_portfolio`, `set_portfolio`, `roundup_status`, `run_dca` |
+
 Policy stores the household and Lucho's budget, merchant list, and credit cap. Checkout enforces that before it moves USDC. Credit draws a short loan and collects the premium. Insurance holds the reserve. The deployer still administers the reserve. Credit can only request a payout.
+
+Purchase history reads Checkout `PaymentProcessed` logs. The current event has no category. A later event may add a category and an item. Until then Lucho maps the merchant through the product catalog. Diapers are treated as due about every 14 days, groceries every 7, dinner every 3.
+
+Family notes (needs, facts, a savings goal, a portfolio preference) go to Upstash Redis when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set, or the same pair under the Vercel KV names `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Otherwise they sit in `app/data/family-memory.json`, and in process memory if that file cannot be written. On Vercel the file does not last, so set Redis if the notes should survive a restart.
+
+The round-up vault is a separate contract. Nothing in this branch deploys it. `get_portfolio`, `propose_portfolio`, `set_portfolio`, `roundup_status`, and `run_dca` call `NEXT_PUBLIC_ROUNDUP_VAULT_ADDRESS` when it is set and otherwise say the vault is not deployed yet. `/family/savings` reads the same address and stays empty until then. Token symbols map through `NEXT_PUBLIC_STOCK_TOKENS` (`mVOO:0x…,mAAPL:0x…`) once the mock stocks exist. A hypothetical mix is `propose_portfolio`: conservative, balanced, or growth, in `mJNJ`, `mVOO`, `mAAPL`, and `mMSFT`.
+
+### WhatsApp
+
+The bridge in [bridge/whatsapp](./bridge/whatsapp/README.md) is a long-running Node process using Baileys (linked device). It is not a Vercel function. It has to run on a machine that stays on.
+
+It listens only to `WHATSAPP_FAMILY_GROUP_JID` (or a group name in `WHATSAPP_FAMILY_GROUP_NAME`), plus direct messages from `WHATSAPP_DM_ALLOWLIST`. Every message is posted to `POST /api/agent/whatsapp` with `BRIDGE_SHARED_SECRET`. In the group, Lucho records needs and does not reply unless the message says "Lucho". A direct message gets a reply only from an allowlisted number. Payments use the same cap as the web chat.
+
+```bash
+cd bridge/whatsapp
+npm install
+cp .env.example .env
+npm start
+```
+
+Then on the phone: WhatsApp > Linked devices > Link a device, and scan the QR in the terminal. The session is stored in `bridge/whatsapp/auth/`, which is gitignored. The exact steps are in the bridge README.
 
 ## How the prizes are used
 
@@ -88,6 +134,10 @@ forge test
 Deploy the `app` directory as a Next.js project. Set the root directory to `app`. The chat route is a server route, not a static export. `npm run build` is the production build.
 
 `LUCHO_PRIVATE_KEY` is set on the Vercel project for production and preview. It is a test Sepolia key. Do not commit it. The default `NEXT_PUBLIC_LUCHO_ADDRESS` is `0xe2e75fF834e4a93A50452e4fa6531fe050aB73Eb`. Do not set an OpenAI or Anthropic key. Optional: `AI_GATEWAY_MODEL`, `MAX_PAYMENT_USDC` (default 5), `NEXT_PUBLIC_SEPOLIA_RPC_URL`.
+
+Memory: `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Optional `FAMILY_MEMORY_PATH`. Round-up: `NEXT_PUBLIC_ROUNDUP_VAULT_ADDRESS` and `NEXT_PUBLIC_STOCK_TOKENS`. WhatsApp: `BRIDGE_SHARED_SECRET` on the app, and the bridge variables in [bridge/whatsapp/.env.example](./bridge/whatsapp/.env.example).
+
+`npm test` in `app/` checks the memory store, tool inputs, and the WhatsApp route's shared secret.
 
 The route allows 8 messages from one IP in 10 minutes. One payment cannot exceed the cap. A payment inside the cap that the contract rejects is still sent, and the chat shows the transaction.
 
