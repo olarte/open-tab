@@ -3,6 +3,10 @@ pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
 import {AgentCover} from "../src/AgentCover.sol";
+import {OpenTabPolicy} from "../src/OpenTabPolicy.sol";
+import {OpenTabInsurance} from "../src/OpenTabInsurance.sol";
+import {OpenTabCredit} from "../src/OpenTabCredit.sol";
+import {OpenTabCheckout} from "../src/OpenTabCheckout.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 contract CoverUsdc is IERC20 {
@@ -291,5 +295,116 @@ contract AgentCoverTest is Test {
         usdc.approve(address(cover), premium);
         cover.cover(loanId, agent, amount);
         vm.stopPrank();
+    }
+}
+
+contract AgentCoverCreditTest is Test {
+    CoverUsdc internal usdc;
+    OpenTabPolicy internal policy;
+    OpenTabInsurance internal insurance;
+    OpenTabCredit internal credit;
+    OpenTabCheckout internal checkout;
+    AgentCover internal cover;
+
+    address internal owner = address(0xA11);
+    address internal family = address(0xB22);
+    address internal agent = address(0xD44);
+    address internal merchant = address(0xE55);
+    address internal funder = address(0xF66);
+
+    function setUp() public {
+        vm.startPrank(owner);
+        usdc = new CoverUsdc();
+        policy = new OpenTabPolicy();
+        insurance = new OpenTabInsurance(address(usdc));
+        credit = new OpenTabCredit(address(usdc), address(insurance), address(policy));
+        checkout = new OpenTabCheckout(address(usdc), address(policy), owner, owner);
+        cover = new AgentCover(address(usdc), owner);
+
+        policy.setCheckout(address(checkout));
+        policy.setMerchantAllowed(merchant, true);
+        policy.registerHousehold(family, owner);
+        address[] memory shops = new address[](1);
+        shops[0] = merchant;
+        bytes32[] memory categories = new bytes32[](0);
+        policy.createAgent(family, agent, "Lucho", "Household agent", 100_000000, 40_000000, shops, categories);
+
+        checkout.setCredit(address(credit));
+        checkout.registerMerchant("diapershop.opentab.eth", merchant);
+        credit.setCheckout(address(checkout));
+        credit.setAgentCover(address(cover));
+        insurance.setPayoutCaller(address(credit));
+        cover.setLender(address(credit));
+        cover.setReporter(address(checkout), true);
+        cover.setUnderwriting(agent, 500, 40_000000, 20_000000);
+        vm.stopPrank();
+
+        usdc.mint(funder, 500_000000);
+        usdc.mint(family, 50_000000);
+
+        vm.startPrank(funder);
+        usdc.approve(address(credit), 100_000000);
+        credit.fundPool(100_000000);
+        usdc.approve(address(cover), 50_000000);
+        cover.deposit(50_000000);
+        usdc.approve(address(insurance), 20_000000);
+        insurance.fundReserve(20_000000);
+        vm.stopPrank();
+
+        vm.prank(family);
+        usdc.approve(address(credit), type(uint256).max);
+    }
+
+    function test_AgentTabUsesThePoolAndLegacyDrawDoesNot() public {
+        (uint256 premiumsBefore,,,) = insurance.getReserveStatus();
+
+        vm.prank(agent);
+        checkout.payAsAgent(family, agent, merchant, 10_000000, keccak256("tab"), true, bytes32(0));
+
+        (uint256 loanId, OpenTabCredit.Loan memory loan) = credit.getActiveLoan(family);
+        assertEq(loan.coveredAgent, agent);
+        assertEq(loan.insurancePremium, 100000);
+        (,,, bool open) = cover.covers(loanId);
+        assertTrue(open);
+        assertEq(cover.paymentCount(agent), 1);
+        assertEq(cover.totalPremiums(), 100000);
+
+        (uint256 premiumsAfter,,,) = insurance.getReserveStatus();
+        assertEq(premiumsAfter, premiumsBefore);
+
+        vm.prank(family);
+        credit.repay(loanId, 10_000000);
+        (,,, bool stillOpen) = cover.covers(loanId);
+        assertFalse(stillOpen);
+        assertEq(cover.repaidOnTime(agent), 1);
+        assertEq(cover.activeCoverage(), 0);
+
+        vm.prank(owner);
+        credit.setCheckout(address(this));
+        uint256 legacyId = credit.draw(family, 5_000000, "legacy");
+        assertEq(credit.getLoan(legacyId).coveredAgent, address(0));
+        (uint256 premiumsLegacy,,,) = insurance.getReserveStatus();
+        assertGt(premiumsLegacy, premiumsBefore);
+    }
+
+    function test_AgentDefaultPaysCollateralThenThePool() public {
+        vm.startPrank(funder);
+        usdc.approve(address(cover), 4_000000);
+        cover.depositCollateral(agent, 4_000000);
+        vm.stopPrank();
+
+        vm.prank(agent);
+        checkout.payAsAgent(family, agent, merchant, 10_000000, keccak256("default-tab"), true, bytes32(0));
+        (uint256 loanId,) = credit.getActiveLoan(family);
+
+        uint256 poolBefore = credit.poolBalance();
+        vm.warp(block.timestamp + 8 days);
+        vm.prank(owner);
+        credit.markDefault(loanId);
+
+        assertTrue(credit.getLoan(loanId).defaulted);
+        assertEq(cover.collateralOf(agent), 0);
+        assertEq(cover.totalPayouts(), 6_000000);
+        assertEq(credit.poolBalance(), poolBefore + 10_000000);
     }
 }
