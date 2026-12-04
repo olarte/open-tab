@@ -115,6 +115,58 @@ export function useInsuranceReserve() {
   })
 }
 
+const agentCoverDeployed =
+  contracts.agentCover.address !== '0x0000000000000000000000000000000000000000'
+
+/**
+ * Peer pool totals. Skipped until NEXT_PUBLIC_AGENT_COVER_ADDRESS is set.
+ */
+export function useAgentPool() {
+  return useReadContract({
+    address: contracts.agentCover.address,
+    abi: contracts.agentCover.abi,
+    functionName: 'poolView',
+    chainId: config.chain.id,
+    query: { enabled: agentCoverDeployed },
+  })
+}
+
+/**
+ * Lucho's score and a $1 quote. Skipped until the pool address is set.
+ */
+export function useAgentScore(agent?: `0x${string}`) {
+  return useReadContract({
+    address: contracts.agentCover.address,
+    abi: contracts.agentCover.abi,
+    functionName: 'scoreOf',
+    args: agent ? [agent] : undefined,
+    chainId: config.chain.id,
+    query: { enabled: agentCoverDeployed && !!agent },
+  })
+}
+
+export function useAgentCoverQuote(agent?: `0x${string}`) {
+  return useReadContract({
+    address: contracts.agentCover.address,
+    abi: contracts.agentCover.abi,
+    functionName: 'quote',
+    args: agent ? [agent, 1_000000n] : undefined,
+    chainId: config.chain.id,
+    query: { enabled: agentCoverDeployed && !!agent },
+  })
+}
+
+export function useAgentProfile(agent?: `0x${string}`) {
+  return useReadContract({
+    address: contracts.agentCover.address,
+    abi: contracts.agentCover.abi,
+    functionName: 'profiles',
+    args: agent ? [agent] : undefined,
+    chainId: config.chain.id,
+    query: { enabled: agentCoverDeployed && !!agent },
+  })
+}
+
 /**
  * Read USDC balance for an address
  */

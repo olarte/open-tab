@@ -23,6 +23,9 @@ export const config = {
     credit: (process.env.NEXT_PUBLIC_CREDIT_ADDRESS || v3.credit) as `0x${string}`,
     insurance: (process.env.NEXT_PUBLIC_INSURANCE_ADDRESS || v3.insurance) as `0x${string}`,
     checkout: (process.env.NEXT_PUBLIC_CHECKOUT_ADDRESS || v3.checkout) as `0x${string}`,
+    // Zero until DeployAgentCover.s.sol is broadcast. The live v3 stack has no AgentCover.
+    agentCover: (process.env.NEXT_PUBLIC_AGENT_COVER_ADDRESS ||
+      '0x0000000000000000000000000000000000000000') as `0x${string}`,
   },
   
   // Tokens
