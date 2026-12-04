@@ -14,9 +14,8 @@ export function maxPaymentUnits(): bigint {
  * Sliding window per IP. Returns false when the caller should be refused.
  * The window is 10 minutes and the cap is 8 messages.
  */
-export function allowMessage(ip: string, now = Date.now()): boolean {
+export function allowMessage(ip: string, now = Date.now(), limit = 8): boolean {
   const windowMs = 10 * 60 * 1000
-  const limit = 8
   const recent = (buckets.get(ip) ?? []).filter((time) => now - time < windowMs)
   if (recent.length >= limit) {
     buckets.set(ip, recent)
