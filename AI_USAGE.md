@@ -18,6 +18,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - AgentCover AUM score from wallets, vault savings, and a capped Uniswap TWAP |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Wire Lucho to payAsAgentWithItem, RoundUpVault, AgentCover scoreBreakdown, and the daily DCA cron |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Small catalog items, the live payment-cap banner, AgentCover copy, purchase dates, Blob-backed memory and rate limit, and one busy-model retry |
+| Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Checkout payment logs from the v4 deploy block, tool deadlines so chat does not 504, and hiding the legacy reserve when AgentCover is set |
 
 ## Files with substantial AI-written code
 
@@ -93,6 +94,8 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | app/lib/persist.ts | JSON store: Upstash, then Vercel Blob, then a file. Blob retries one etag conflict | Pending Ze review |
 | app/lib/rate-limit.ts | Chat and WhatsApp sliding window on that store, with the in-memory window as a fallback | Pending Ze review |
 | app/lib/agent/retry.ts | One busy-model retry, then AI_GATEWAY_FALLBACK_MODEL. Skips the retry after a transaction was sent | Pending Ze review |
+| app/lib/agent/history/scan.ts | Newest-first Checkout log windows of at most 10,000 blocks, from the deploy block | Pending Ze review |
+| app/lib/agent/deadline.ts | 12 second tool deadline and a 36 second turn deadline so the chat route answers before 60 seconds | Pending Ze review |
 
 ## Prompts and specs in this repo
 
