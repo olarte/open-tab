@@ -11,6 +11,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Claude Sonnet 4.5 (Cursor Cloud Agent) | Thu Dec 3, 2026 5:12 PM - Repository setup, documentation structure, contract scaffolding |
 | Grok 4.7 (Cursor Cloud Agent) | Thu Dec 3, 2026 - v3 contract fixes, per-agent policies, ENS scripts, and the agent UI |
 | Grok 4.7 (Cursor Cloud Agent) | Thu Dec 3, 2026 - v3 deployment record, demo screens, README, and sponsor notes |
+| Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Lucho as a real Gateway agent with on-chain tools |
 
 ## Files with substantial AI-written code
 
@@ -48,6 +49,10 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | app/app/family/insurance/page.tsx | Reserve, premiums, and the covered default | Pending Ze review |
 | README.md | Judge-facing rewrite | Pending Ze review |
 | FEEDBACK.md | ENS and Bloxchain notes | Pending Ze review |
+| app/lib/lucho/chain.ts | Lucho's on-chain reads and Checkout payments | Pending Ze review |
+| app/lib/lucho/agent.ts | ToolLoopAgent, system prompt, and tool definitions | Pending Ze review |
+| app/app/api/chat/route.ts | Chat route, per-IP limit, Gateway streaming | Pending Ze review |
+| app/app/family/chat/page.tsx | Lucho chat UI, including rejected transactions | Pending Ze review |
 
 ## Prompts and specs in this repo
 

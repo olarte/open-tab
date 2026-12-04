@@ -498,7 +498,7 @@ async function main() {
     const owner = requireAddress(household.ownerEnv)
     const householdAccount = requireAddress(household.accountEnv)
     await ensureSubname(parentRegistry, household.label, owner, resolver, expiry)
-    // The household name resolves to the governed account. Its agent-context describes Billy.
+    // The household name resolves to the household account. Its agent-context describes the coordinator.
     await publishAgent(householdName, household.coordinator, owner, householdName, householdAccount, checkout)
     const childRegistry = await ensureRegistry(householdName, parentRegistry, labelId(household.label))
     for (const agent of [household.coordinator, ...household.agents]) {

@@ -1,4 +1,20 @@
-# Billy Agent Build Log
+# Agent build log
+
+## Lucho (current)
+
+The scripted buyer is gone. Lucho is a ToolLoopAgent on the Vercel AI Gateway (`spacexai/grok-4.20-non-reasoning` unless `AI_GATEWAY_MODEL` is set). The chat route is `app/app/api/chat/route.ts`. Tools live in `app/lib/lucho/chain.ts`.
+
+- `get_household_status` reads the household name, USDC balance, the shared policy, Lucho's agent record, the active loan, the allowlist, and the `agent-context` text record.
+- `search_products` compares the catalog and marks which shops are payable.
+- `pay_merchant` calls Checkout `payAsAgent` with Lucho's key. A revert still returns the transaction hash and the reason.
+- `open_tab` is the same call with credit, which draws the insured loan.
+- `repay_tab` calls Credit `repay`.
+
+The server refuses a payment above `MAX_PAYMENT_USDC` (default $5) and limits the route to 8 messages per IP per 10 minutes. Amounts above the on-chain review threshold wait for `confirmed: true`. The key is `LUCHO_PRIVATE_KEY` and is never written to the repo.
+
+The household ENS name is `casaolarte.opentab.eth`. Lucho's name is `lucho.casaolarte.opentab.eth`. His address in config is the zero address until it is published.
+
+## Historical: scripted Billy
 
 ## What Was Built (Post-Day 1 Session)
 
