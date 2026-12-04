@@ -31,55 +31,36 @@ export const config = {
     mockUsdc: '0x240b0316df57887dbbe58b586508b19e633a14aa' as `0x${string}`,
   },
   
-  // Bloxchain. The factory address is the official deployment.
+  // Bloxchain factory. The BasicAccount below is the earlier Ze household, kept for old receipts.
   bloxchain: {
     basicFactory: '0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8' as `0x${string}`,
     basicAccount: (process.env.NEXT_PUBLIC_BASIC_ACCOUNT_ADDRESS || v3.basicAccount) as `0x${string}`,
   },
 
+  // Placeholder until Ze publishes the wallet. The zero address means "not set".
+  lucho: (process.env.NEXT_PUBLIC_LUCHO_ADDRESS ||
+    '0x0000000000000000000000000000000000000000') as `0x${string}`,
+
   // ENS names are resolved through viem. Do not pin a resolver address here.
   ens: {
     parentName: 'opentab.eth',
-    household: 'ze.opentab.eth',
-    agents: {
-      billy: 'billy.ze.opentab.eth',
-      diapers: 'diapers.ze.opentab.eth',
-      dinner: 'dinner.ze.opentab.eth',
-    },
+    household: 'casaolarte.opentab.eth',
+    agent: 'lucho.casaolarte.opentab.eth',
     merchants: {
       laCocina: 'lacocina.opentab.eth',
       diaperShop: 'diapershop.opentab.eth',
+      unlisted: 'unknown.opentab.eth',
     },
   },
 
-  // Transactions from the Sepolia demo. The app reads each receipt live.
-  demo: {
-    diaperRestock: '0xcc294134c6a34650ca5d841ade1788964698fa99f95478ea74e53474c154b0cc' as `0x${string}`,
-    blocked: '0x156d5b6c4317e37c340873607decd966950f4deedbebac17c6d474bfc2425984' as `0x${string}`,
-    creditDraw: '0xdd9232dac60c475fef223ebc0e06b8f2a4fb86c0886d0145ffcbb06031202a6e' as `0x${string}`,
-    defaultCovered: '0xf891369fdb43f7734eb438f5858faf6815b33670e9bb0aede52656b6be76ad13' as `0x${string}`,
-    activity: [
-      {
-        hash: '0xcc294134c6a34650ca5d841ade1788964698fa99f95478ea74e53474c154b0cc' as `0x${string}`,
-        title: 'Diaper restock',
-        detail: 'Diaper agent paid the diaper shop $0.50',
-      },
-      {
-        hash: '0x156d5b6c4317e37c340873607decd966950f4deedbebac17c6d474bfc2425984' as `0x${string}`,
-        title: 'Blocked attempt',
-        detail: 'Diaper agent tried to pay La Cocina',
-      },
-      {
-        hash: '0xdd9232dac60c475fef223ebc0e06b8f2a4fb86c0886d0145ffcbb06031202a6e' as `0x${string}`,
-        title: 'Credit draw',
-        detail: '$1 loan, premium collected',
-      },
-      {
-        hash: '0xf891369fdb43f7734eb438f5858faf6815b33670e9bb0aede52656b6be76ad13' as `0x${string}`,
-        title: 'Default covered',
-        detail: 'Insurance paid 1 USDC back into the pool',
-      },
-    ],
+  // Shop that is not on the allowlist, so a payment reverts on chain.
+  guardrail: {
+    unlistedShop: '0x8B4951C71FbED7FA0d70A0e7fCbCCdC4B90195fd' as `0x${string}`,
+  },
+
+  // Public demo cap. The server enforces this. Override with MAX_PAYMENT_USDC.
+  limits: {
+    maxPaymentUsdc: 5,
   },
   
   // Policy defaults

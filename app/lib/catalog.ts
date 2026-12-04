@@ -61,7 +61,7 @@ export const mockMerchants: Merchant[] = [
     name: 'QuickMart Baby',
     ensName: 'quickmart.opentab.eth',
     address: '0x0000000000000000000000000000000000000003' as `0x${string}`, // Placeholder
-    allowed: true,
+    allowed: false,
     products: [
       {
         id: 'diapers-pampers',
@@ -78,7 +78,7 @@ export const mockMerchants: Merchant[] = [
     name: 'Value Baby Mart',
     ensName: 'valuebaby.opentab.eth',
     address: '0x0000000000000000000000000000000000000004' as `0x${string}`, // Placeholder
-    allowed: true,
+    allowed: false,
     products: [
       {
         id: 'diapers-parent',
@@ -94,8 +94,8 @@ export const mockMerchants: Merchant[] = [
     id: 'unknown-shop',
     name: 'Unknown Shop',
     ensName: 'unknown.opentab.eth',
-    address: '0x0000000000000000000000000000000000000005' as `0x${string}`, // Placeholder
-    allowed: false, // Not on allowlist - for demo rejection
+    address: '0x8B4951C71FbED7FA0d70A0e7fCbCCdC4B90195fd' as `0x${string}`,
+    allowed: false, // Not on the allowlist. A payment here reverts on chain.
     products: [
       {
         id: 'expensive-item',
@@ -186,4 +186,36 @@ export function getMerchantByAddress(address: string): Merchant | null {
 export function isMerchantAllowed(merchantId: string): boolean {
   const merchant = mockMerchants.find(m => m.id === merchantId)
   return merchant?.allowed ?? false
+}
+
+export interface CatalogHit {
+  merchant: string
+  ensName: string
+  allowed: boolean
+  product: string
+  category: string
+  price: number
+  description?: string
+}
+
+/** Price comparison across the catalog, cheapest first. Empty query returns everything. */
+export function searchCatalog(query: string): CatalogHit[] {
+  const q = query.trim().toLowerCase()
+  const hits: CatalogHit[] = []
+  for (const merchant of mockMerchants) {
+    for (const product of merchant.products) {
+      const hay = `${merchant.name} ${merchant.ensName} ${product.name} ${product.category}`.toLowerCase()
+      if (q && !hay.includes(q) && !q.includes(product.category)) continue
+      hits.push({
+        merchant: merchant.name,
+        ensName: merchant.ensName,
+        allowed: merchant.allowed,
+        product: product.name,
+        category: product.category,
+        price: product.price,
+        description: product.description,
+      })
+    }
+  }
+  return hits.sort((a, b) => a.price - b.price)
 }
