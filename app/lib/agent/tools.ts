@@ -35,6 +35,7 @@ import {
 import { toolSchemas } from './schemas'
 import type { ToolTrace } from './types'
 import { applyPortfolio, portfolioView, proposePortfolio, roundupStatus, runDca } from './vault'
+import { TOOL_DEADLINE_MS, withDeadline } from './deadline'
 import type { AgentMode } from './types'
 
 export type ToolContext = {
@@ -43,6 +44,8 @@ export type ToolContext = {
   sourceText: string
   recorded: string[]
   traces: ToolTrace[]
+  /** Set once a tool hits its deadline, so a late result cannot append another trace. */
+  ignoreTraces?: boolean
 }
 
 type ToolOutput = {
@@ -55,6 +58,7 @@ type ToolOutput = {
 }
 
 function trace<T extends ToolOutput>(ctx: ToolContext, name: string, output: T): T {
+  if (ctx.ignoreTraces) return output
   ctx.traces.push({
     name,
     summary: output.summary,
@@ -94,9 +98,28 @@ function present(purchase: Purchase) {
   }
 }
 
+const TOOL_TIMEOUT = 'That check timed out after 12 seconds. Nothing was confirmed. Do not repeat a payment until a status check shows whether it landed.'
+
+function withToolDeadline(ctx: ToolContext, name: string, work: () => Promise<unknown>): Promise<unknown> {
+  return withDeadline(
+    work,
+    TOOL_DEADLINE_MS,
+    () => {
+      ctx.ignoreTraces = true
+      const output = { summary: TOOL_TIMEOUT, confirmed: false }
+      ctx.traces.push({ name, summary: output.summary, confirmed: false })
+      return output
+    },
+    () => trace(ctx, name, {
+      summary: 'That check failed before it finished. Nothing was confirmed.',
+      confirmed: false,
+    }),
+  )
+}
+
 export function buildTools(ctx: ToolContext) {
   const store = getMemoryStore()
-  return {
+  const tools = {
     get_household_status: tool({
       description: 'Read CasaOlarte on Sepolia: USDC balance, Lucho spend versus budget, credit used versus limit, allowed merchants, and the ENS agent-context record.',
       inputSchema: toolSchemas.get_household_status,
@@ -325,4 +348,11 @@ export function buildTools(ctx: ToolContext) {
       },
     }),
   }
+  const record = tools as unknown as Record<string, { execute?: (...args: never[]) => Promise<unknown> }>
+  for (const name of Object.keys(record)) {
+    const execute = record[name].execute
+    if (!execute) continue
+    record[name].execute = ((...args: never[]) => withToolDeadline(ctx, name, () => execute(...args))) as typeof execute
+  }
+  return tools
 }

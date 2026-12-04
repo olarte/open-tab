@@ -214,6 +214,12 @@ export function defaultRateLimitPath(): string {
   return process.env.RATE_LIMIT_PATH || path.join(process.cwd(), 'data', 'rate-limit.json')
 }
 
+/** Upstash or Blob, when one of those is configured. File stays out of short-lived caches. */
+export function durableJsonStore(env: NodeJS.ProcessEnv = process.env): JsonStore | null {
+  if (!redisConfigFromEnv(env) && !env.BLOB_READ_WRITE_TOKEN) return null
+  return jsonStoreFromEnv(env)
+}
+
 /** Upstash, then Blob, then a local file. */
 export function jsonStoreFromEnv(env: NodeJS.ProcessEnv = process.env): JsonStore {
   const redis = redisConfigFromEnv(env)

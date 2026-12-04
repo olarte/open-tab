@@ -7,6 +7,7 @@ import { loadPurchases } from './history/read'
 import { extractNeedsFromChatter } from './listen'
 import { getMemoryStore, rememberNeed, summarizeFamily } from './memory/store'
 import { LUCHO_MODEL, luchoInstructions } from './persona'
+import { TURN_DEADLINE_MS } from './deadline'
 import { withModelRetry } from './retry'
 import { toolDomains } from './registry'
 import { buildTools, type ToolContext } from './tools'
@@ -54,9 +55,9 @@ export async function runLucho(input: RunLuchoInput): Promise<LuchoTurn> {
   }
 
   const memory = await store.load(householdId)
-  const historyLoad = await withTimeout(loadPurchases(), 8000, {
+  const historyLoad = await withTimeout(loadPurchases(), 12_000, {
     purchases: [],
-    error: 'timeout',
+    error: 'Reading Checkout payments timed out. Try again in a moment.',
   })
   const due = historyLoad.error ? [] : dueSummary(essentialsDue(historyLoad.purchases))
   const sender = [input.senderName, input.sender].filter(Boolean).join(' ').slice(0, 120) || 'family'
@@ -72,6 +73,14 @@ export async function runLucho(input: RunLuchoInput): Promise<LuchoTurn> {
     ...history.map((turn) => ({ role: turn.role, content: turn.text })),
     { role: 'user' as const, content: text },
   ]
+  let turnTimedOut = false
+  const turn = new AbortController()
+  const turnTimer = setTimeout(() => {
+    turnTimedOut = true
+    turn.abort()
+  }, TURN_DEADLINE_MS)
+  const onCallerAbort = () => turn.abort()
+  input.abortSignal?.addEventListener('abort', onCallerAbort)
   try {
     const result = await withModelRetry({
       model: LUCHO_MODEL,
@@ -90,7 +99,7 @@ export async function runLucho(input: RunLuchoInput): Promise<LuchoTurn> {
         })
         return agent.generate({
           messages,
-          abortSignal: input.abortSignal,
+          abortSignal: turn.signal,
         })
       },
     })
@@ -106,6 +115,26 @@ export async function runLucho(input: RunLuchoInput): Promise<LuchoTurn> {
     if (mode === 'listen') {
       return { reply: null, mode, recorded: ctx.recorded, tools: ctx.traces }
     }
+    if (turnTimedOut) {
+      return {
+        reply: 'That took too long, so I stopped. Ask again and I will try one check at a time.',
+        mode,
+        recorded: ctx.recorded,
+        tools: ctx.traces,
+      }
+    }
+    const aborted = input.abortSignal?.aborted || (error instanceof Error && error.name === 'AbortError')
+    if (aborted) {
+      return {
+        reply: 'The request was cancelled.',
+        mode,
+        recorded: ctx.recorded,
+        tools: ctx.traces,
+      }
+    }
     throw error
+  } finally {
+    clearTimeout(turnTimer)
+    input.abortSignal?.removeEventListener('abort', onCallerAbort)
   }
 }

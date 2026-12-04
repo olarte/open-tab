@@ -3,7 +3,8 @@ import { allowRequest } from '@/lib/rate-limit'
 import { readThread } from '@/lib/agent/messages'
 import { runLucho } from '@/lib/agent/run'
 
-export const maxDuration = 60
+// Stay under the platform's 60s cutoff. The agent stops itself at 36s.
+export const maxDuration = 45
 
 function publicError(error: unknown): string {
   const message = error instanceof Error ? error.message : ''

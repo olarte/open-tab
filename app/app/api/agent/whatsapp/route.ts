@@ -2,7 +2,8 @@ import { handleWhatsappRequest } from '@/lib/agent/whatsapp'
 import { runLucho } from '@/lib/agent/run'
 import { allowRequest } from '@/lib/rate-limit'
 
-export const maxDuration = 60
+// Stay under the platform's 60s cutoff. The agent stops itself at 36s.
+export const maxDuration = 45
 
 export function POST(request: Request) {
   return handleWhatsappRequest(request, {
