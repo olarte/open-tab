@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { encodeAbiParameters, encodeEventTopics, keccak256, toBytes, zeroHash, type Hex } from 'viem'
+import { encodeAbiParameters, encodeEventTopics, keccak256, pad, stringToHex, toBytes, zeroHash, type Hex } from 'viem'
+import { checkoutPortfolioAbi } from '../lib/portfolio'
+import { bytes32Text, categoryBytes32, paymentCategory } from '../lib/agent/categories'
 import {
   decodePurchaseLog,
   essentialsDue,
@@ -73,6 +75,37 @@ test('a future event can carry category and item as strings', () => {
   assert.equal(purchase.category, 'dinner')
   assert.equal(purchase.item, 'tacos')
   assert.equal(purchaseMatches(purchase, { item: 'tacos' }), true)
+})
+
+test('the live payment event carries an indexed category and a description', () => {
+  const category = pad(stringToHex('diapers'), { size: 32, dir: 'right' })
+  const topics = encodeEventTopics({
+    abi: checkoutPortfolioAbi,
+    eventName: 'PaymentProcessed',
+    args: { orderId: zeroHash, family, category },
+  } as never) as readonly (Hex | readonly Hex[] | null)[]
+  const purchase = decodePurchaseLog({
+    topics: topics.filter((topic): topic is Hex => typeof topic === 'string'),
+    data: encodeAbiParameters(
+      [
+        { type: 'uint256' },
+        { type: 'address' },
+        { type: 'uint256' },
+        { type: 'uint256' },
+        { type: 'uint256' },
+        { type: 'string' },
+      ],
+      [9n, diapers, 1_000000n, 0n, 0n, 'Huggies size 3'],
+    ),
+    blockNumber: 2n,
+    transactionHash: zeroHash,
+  })
+  assert.ok(purchase)
+  assert.equal(purchase.category, 'diapers')
+  assert.equal(purchase.item, 'Huggies size 3')
+  assert.equal(purchase.paymentId, '9')
+  assert.equal(paymentCategory('dinner'), 'other')
+  assert.equal(bytes32Text(categoryBytes32('groceries')), 'groceries')
 })
 
 test('essentials are due after their usual interval', () => {

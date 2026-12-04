@@ -1,4 +1,6 @@
 import { mockMerchants } from '../../catalog'
+import { checkoutPortfolioAbi } from '../../portfolio'
+import { bytes32Text } from '../categories'
 import {
   decodeEventLog,
   encodeEventTopics,
@@ -64,6 +66,8 @@ function eventTopic(abi: readonly unknown[]): Hex {
 const TOPIC_CURRENT = eventTopic([paymentProcessedEvent])
 const TOPIC_HASH = eventTopic([paymentWithHashCategoryEvent])
 const TOPIC_STRING = eventTopic([paymentWithStringCategoryEvent])
+/** Live Checkout event: indexed category word, plus a description. */
+const TOPIC_ITEM = eventTopic(checkoutPortfolioAbi)
 
 export const SHOPS = [
   {
@@ -185,6 +189,28 @@ function toPurchase(args: Record<string, unknown>, log: RawLog, category: string
   }
 }
 
+function looksLikeAddressTopic(topic: Hex | undefined): boolean {
+  return Boolean(topic && /^0x0{24}[0-9a-fA-F]{40}$/.test(topic) && !/^0x0{64}$/.test(topic))
+}
+
+function looksLikeSmallUint(topic: Hex | undefined): boolean {
+  if (!topic) return false
+  try {
+    return BigInt(topic) <= 1_000_000n
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The live event and the earlier hash-shaped guess share a topic0.
+ * Live logs index orderId, family, and the category word.
+ * The guess indexed paymentId, orderId, and family, so its last topic is an address.
+ */
+function isHashShapedGuess(log: RawLog): boolean {
+  return looksLikeAddressTopic(log.topics[3]) && looksLikeSmallUint(log.topics[1])
+}
+
 export function decodePurchaseLog(log: RawLog): Purchase | null {
   const topic = log.topics[0]
   if (!topic) return null
@@ -192,13 +218,21 @@ export function decodePurchaseLog(log: RawLog): Purchase | null {
     const args = decodeArgs([paymentProcessedEvent], log)
     return args ? toPurchase(args, log, null, null) : null
   }
-  if (topic === TOPIC_HASH) {
+  if (topic === TOPIC_HASH && isHashShapedGuess(log)) {
     const args = decodeArgs([paymentWithHashCategoryEvent], log)
     if (!args) return null
     const hash = asString(args.category) as Hex | null
     const category = hash ? categoryFromHash(hash) : null
     const item = asString(args.item)
     return toPurchase(args, log, category, item)
+  }
+  if (topic === TOPIC_ITEM) {
+    const args = decodeArgs(checkoutPortfolioAbi, log)
+    if (!args) return null
+    const raw = asString(args.category) as Hex | null
+    const text = raw ? bytes32Text(raw) : null
+    const category = text ? canonicalCategory(text) : raw ? categoryFromHash(raw) : null
+    return toPurchase(args, log, category, asString(args.description))
   }
   if (topic === TOPIC_STRING) {
     const args = decodeArgs([paymentWithStringCategoryEvent], log)
