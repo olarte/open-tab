@@ -17,6 +17,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Round-up vault, TESTNET MOCK stocks, Uniswap pool script, and the portfolio ABI module |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - AgentCover AUM score from wallets, vault savings, and a capped Uniswap TWAP |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Wire Lucho to payAsAgentWithItem, RoundUpVault, AgentCover scoreBreakdown, and the daily DCA cron |
+| Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Small catalog items, the live payment-cap banner, AgentCover copy, purchase dates, Blob-backed memory and rate limit, and one busy-model retry |
 
 ## Files with substantial AI-written code
 
@@ -87,6 +88,11 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | contracts/src/AumOracle.sol | 30-minute Uniswap TWAP, spot fallback, and a per-token USDC cap | Pending Ze review |
 | contracts/src/AgentCover.sol | AUM score component, aumOf, and scoreBreakdown. AUM is not slashable | Pending Ze review |
 | contracts/test/AgentCoverAum.t.sol | Cash sources, TWAP versus spot, cap, and score movement | Pending Ze review |
+| app/lib/catalog.ts | Added small demo items (meal, pantry staples, diaper sample, wipes) and kept the larger ones | Pending Ze review |
+| app/app/cap-banner.tsx | Banner reads GET /api/limits, then NEXT_PUBLIC_MAX_PAYMENT_USDC, then $5 | Pending Ze review |
+| app/lib/persist.ts | JSON store: Upstash, then Vercel Blob, then a file. Blob retries one etag conflict | Pending Ze review |
+| app/lib/rate-limit.ts | Chat and WhatsApp sliding window on that store, with the in-memory window as a fallback | Pending Ze review |
+| app/lib/agent/retry.ts | One busy-model retry, then AI_GATEWAY_FALLBACK_MODEL. Skips the retry after a transaction was sent | Pending Ze review |
 
 ## Prompts and specs in this repo
 

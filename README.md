@@ -69,7 +69,7 @@ Policy stores the household and Lucho's budget, merchant list, and credit cap. C
 
 Purchase history reads Checkout `PaymentProcessed` logs. The current event has no category. A later event may add a category and an item. Until then Lucho maps the merchant through the product catalog. Diapers are treated as due about every 14 days, groceries every 7, dinner every 3.
 
-Family notes (needs, facts, a savings goal, a portfolio preference) go to Upstash Redis when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set, or the same pair under the Vercel KV names `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Otherwise they sit in `app/data/family-memory.json`, and in process memory if that file cannot be written. On Vercel the file does not last, so set Redis if the notes should survive a restart.
+Family notes (needs, facts, a savings goal, a portfolio preference) and the chat rate limit use the same store order. Upstash Redis wins when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set, or the same pair under the Vercel KV names `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Otherwise a Vercel Blob store is used when `BLOB_READ_WRITE_TOKEN` is set (`@vercel/blob`, private JSON documents). Otherwise notes sit in `app/data/family-memory.json` and the rate limit in `app/data/rate-limit.json`, and in process memory if the file cannot be written. On Vercel the file does not last. A Blob write uses the previous etag and retries once if another instance wrote the same key.
 
 Payments go through `payAsAgentWithItem` with a category word (`diapers`, `groceries`, `utilities`, `school`, `health`, or `other`) and a short item description. Purchase history reads that `PaymentProcessed` log. Older logs, which have no category, still fall back to the shop catalog.
 
@@ -137,9 +137,9 @@ forge test
 
 Deploy the `app` directory as a Next.js project. Set the root directory to `app`. The chat route is a server route, not a static export. `npm run build` is the production build.
 
-`LUCHO_PRIVATE_KEY` is set on the Vercel project for production and preview. It is a test Sepolia key. Do not commit it. The default `NEXT_PUBLIC_LUCHO_ADDRESS` is `0xe2e75fF834e4a93A50452e4fa6531fe050aB73Eb`. Do not set an OpenAI or Anthropic key. Optional: `AI_GATEWAY_MODEL`, `MAX_PAYMENT_USDC` (default 5), `NEXT_PUBLIC_SEPOLIA_RPC_URL`.
+`LUCHO_PRIVATE_KEY` is set on the Vercel project for production and preview. It is a test Sepolia key. Do not commit it. The default `NEXT_PUBLIC_LUCHO_ADDRESS` is `0xe2e75fF834e4a93A50452e4fa6531fe050aB73Eb`. Do not set an OpenAI or Anthropic key. Optional: `AI_GATEWAY_MODEL`, `AI_GATEWAY_FALLBACK_MODEL` (one extra attempt after the primary model returns a busy 502), `MAX_PAYMENT_USDC` (default 5, hard ceiling 100), `NEXT_PUBLIC_MAX_PAYMENT_USDC` (banner fallback before `/api/limits` answers; the server uses it only when `MAX_PAYMENT_USDC` is unset), `NEXT_PUBLIC_SEPOLIA_RPC_URL`.
 
-Memory: `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Optional `FAMILY_MEMORY_PATH`. Round-up: `NEXT_PUBLIC_ROUNDUP_VAULT_ADDRESS`, `NEXT_PUBLIC_STOCK_TOKENS` (`oAAPL:0x…,oNVDA:0x…,oTSLA:0x…,oSPY:0x…`), and `ROUNDUP_KEEPER_PRIVATE_KEY` for `dca`. The daily cron needs `CRON_SECRET`. Insurance score: `NEXT_PUBLIC_AGENT_COVER_ADDRESS`. WhatsApp: `BRIDGE_SHARED_SECRET` on the app, and the bridge variables in [bridge/whatsapp/.env.example](./bridge/whatsapp/.env.example).
+Memory and the chat rate limit: `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` and `KV_REST_API_TOKEN`, or `BLOB_READ_WRITE_TOKEN`. Optional `FAMILY_MEMORY_PATH` and `RATE_LIMIT_PATH`. Round-up: `NEXT_PUBLIC_ROUNDUP_VAULT_ADDRESS`, `NEXT_PUBLIC_STOCK_TOKENS` (`oAAPL:0x…,oNVDA:0x…,oTSLA:0x…,oSPY:0x…`), and `ROUNDUP_KEEPER_PRIVATE_KEY` for `dca`. The daily cron needs `CRON_SECRET`. Insurance score: `NEXT_PUBLIC_AGENT_COVER_ADDRESS`. WhatsApp: `BRIDGE_SHARED_SECRET` on the app, and the bridge variables in [bridge/whatsapp/.env.example](./bridge/whatsapp/.env.example).
 
 `npm test` in `app/` checks the memory store, tool inputs, and the WhatsApp route's shared secret.
 
