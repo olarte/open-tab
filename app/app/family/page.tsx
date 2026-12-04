@@ -102,6 +102,9 @@ export default function HouseholdPage() {
           <Link href="/family/insurance" className="block text-sm text-indigo-700 pt-1">
             Open the reserve
           </Link>
+          <Link href="/family/savings" className="block text-sm text-indigo-700">
+            Savings and round-up
+          </Link>
         </div>
 
         <Link

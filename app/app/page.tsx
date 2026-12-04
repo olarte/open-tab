@@ -6,6 +6,7 @@ const steps = [
   { href: '/family/chat', label: 'Talk to Lucho', note: 'He can check, buy, or get refused' },
   { href: '/merchant', label: 'A shop', note: 'Name and how it gets paid' },
   { href: '/family/insurance', label: 'The reserve', note: 'Premiums and what has been paid out' },
+  { href: '/family/savings', label: 'Savings', note: 'Round-up, empty until the vault is deployed' },
 ]
 
 export default function Home() {
