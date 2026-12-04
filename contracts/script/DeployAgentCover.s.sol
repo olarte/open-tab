@@ -29,6 +29,8 @@ import {MockTokenizedStock} from "../src/MockTokenizedStock.sol";
  * - HOUSEHOLD_ACCOUNT and HOUSEHOLD_OWNER (both set: register the household)
  * - LUCHO_ADDRESS plus LUCHO_CREDIT_LIMIT and LUCHO_MONTHLY_BUDGET
  *   (all three set: attester writes Lucho's underwriting; score defaults to 500)
+ * - HOUSEHOLD_ACCOUNT together with those Lucho vars also links his wallet to
+ *   the household and RoundUpVault for the AUM score
  * - LUCHO_INITIAL_SCORE (defaults to 500)
  * - ROUNDUP_KEEPER (defaults to the deployer)
  * - STOCK_SUPPLY (whole tokens minted to the deployer; defaults to 1000)
@@ -60,6 +62,7 @@ contract DeployAgentCover is Script {
     address constant CIRCLE_USDC = 0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238;
     address constant SWAP_ROUTER_02 = 0x3bFA4769FB09eefC5a80d6E87c3B9C650f7Ae48E;
     address constant QUOTER_V2 = 0xEd1f6473345F45b75F8179591dd5bA1888cf2FB3;
+    address constant UNISWAP_V3_FACTORY = 0x0227628f3F023bb0B980b67D528571c95c6DaC1c;
     uint24 constant POOL_FEE = 3000;
 
     function run() public {
@@ -135,8 +138,12 @@ contract DeployAgentCover is Script {
                 roundUp.setRoundUp(household, true, 1_000000, 1_000000);
             }
         }
+        cover.setUniswapFactory(UNISWAP_V3_FACTORY);
         if (lucho != address(0) && luchoCredit > 0 && luchoBudget > 0) {
             cover.setUnderwriting(lucho, luchoScore, luchoCredit, luchoBudget);
+            if (household != address(0)) {
+                cover.setAgentAccounts(lucho, household, address(roundUp));
+            }
         }
 
         vm.stopBroadcast();

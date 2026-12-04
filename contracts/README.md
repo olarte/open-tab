@@ -124,7 +124,8 @@ The score starts at the number the app writes, from 0 to 1000. History then move
 - Each payment adds 1, up to 100. Each $100 of payment volume adds 1, up to 100.
 - A loan repaid by its due date adds 20, up to 200. A late repayment subtracts 15, up to 150. A default subtracts 200, up to 600.
 - Funding is not repayment. Each month a reporter records how much the household deposited into the agent's wallet. The month is on time when that sum reaches the monthly budget. Full funding adds 100. No funding subtracts 100. Each on-time month also adds 10, up to 50. An agent with no reported month is unchanged.
-- Each $10 of collateral adds 1, up to 150.
+- Each $10 of collateral adds 1, up to 150. Only this deposited collateral can be seized.
+- AUM adds 1 per $5, up to 150. If AUM is at least the credit limit, add 50 more. AUM is the agent wallet's USDC, the linked household wallet's USDC, RoundUpVault savings, and stock holdings. Stocks use a 30-minute Uniswap TWAP, or the spot price when that window does not exist yet. One stock counts for at most the credit limit. Wallet balances and vault holdings are not slashed.
 
 A score of 800 or more pays 25 bps. 600 pays 50. 400 pays 100. 250 pays 200. Below 250, `cover` reverts. The most the pool will cover is `credit limit * score / 1000`.
 

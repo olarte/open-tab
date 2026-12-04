@@ -156,6 +156,42 @@ export const roundUpVaultAbi = [
   },
 ] as const
 
+export const agentCoverAumAbi = [
+  {
+    inputs: [{ name: 'agent', type: 'address' }],
+    name: 'aumOf',
+    outputs: [{ name: '', type: 'uint256' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: 'agent', type: 'address' }],
+    name: 'scoreBreakdown',
+    outputs: [
+      { name: 'initial', type: 'int256' },
+      { name: 'payments', type: 'int256' },
+      { name: 'loans', type: 'int256' },
+      { name: 'funding', type: 'int256' },
+      { name: 'collateral', type: 'int256' },
+      { name: 'aum', type: 'int256' },
+      { name: 'total', type: 'uint256' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [
+      { name: 'agent', type: 'address' },
+      { name: 'household', type: 'address' },
+      { name: 'vault', type: 'address' },
+    ],
+    name: 'setAgentAccounts',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+] as const
+
 export const checkoutPortfolioAbi = [
   {
     inputs: [{ name: 'vault', type: 'address' }],

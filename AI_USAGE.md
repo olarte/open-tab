@@ -14,6 +14,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Lucho as a real Gateway agent with on-chain tools. Default model is the free Gateway model nvidia/nemotron-3.5-lightning-free |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - AgentCover peer pool, Credit wiring, tests, deploy script, and the insurance page card |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Round-up vault, TESTNET MOCK stocks, Uniswap pool script, and the portfolio ABI module |
+| Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - AgentCover AUM score from wallets, vault savings, and a capped Uniswap TWAP |
 
 ## Files with substantial AI-written code
 
@@ -68,7 +69,10 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | contracts/test/RoundUp.t.sol | Vault, checkout, and a skippable Sepolia Uniswap fork test | Pending Ze review |
 | contracts/script/DeployAgentCover.s.sol | Also deploys RoundUpVault and the four mock stocks | Pending Ze review |
 | contracts/script/DeployStockPools.s.sol | Creates the four USDC pools and adds about 6 USDC of liquidity | Pending Ze review |
-| app/lib/portfolio.ts | ABIs for the vault, the mock stock, and payAsAgentWithItem | Pending Ze review |
+| app/lib/portfolio.ts | ABIs for the vault, the mock stock, payAsAgentWithItem, and the AUM score views | Pending Ze review |
+| contracts/src/AumOracle.sol | 30-minute Uniswap TWAP, spot fallback, and a per-token USDC cap | Pending Ze review |
+| contracts/src/AgentCover.sol | AUM score component, aumOf, and scoreBreakdown. AUM is not slashable | Pending Ze review |
+| contracts/test/AgentCoverAum.t.sol | Cash sources, TWAP versus spot, cap, and score movement | Pending Ze review |
 
 ## Prompts and specs in this repo
 
