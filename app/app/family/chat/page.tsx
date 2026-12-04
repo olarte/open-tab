@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useChat } from '@ai-sdk/react'
-import { DefaultChatTransport } from 'ai'
 import { config } from '@/lib/config'
 
 const prompts = [
@@ -11,44 +9,78 @@ const prompts = [
   { label: 'Restock diapers', text: 'Compare diaper prices and pay the cheapest allowed shop $1.' },
   { label: 'Open a tab', text: 'We are short. Open a $1 tab at La Cocina.' },
   { label: 'Unknown shop', text: 'Pay the unknown shop $1.' },
+  { label: 'Last diapers', text: 'When did we last buy diapers?' },
+  { label: 'What is due?', text: 'What do we need, and is anything likely due?' },
 ]
 
-function toolOutput(output: unknown): {
+type ToolCard = {
+  name: string
   summary?: string
   etherscan?: string
   reverted?: boolean
   confirmed?: boolean
   reason?: string
-} {
-  if (!output || typeof output !== 'object') return {}
-  const row = output as Record<string, unknown>
-  return {
-    summary: typeof row.summary === 'string' ? row.summary : undefined,
-    etherscan: typeof row.etherscan === 'string' ? row.etherscan : undefined,
-    reverted: row.reverted === true,
-    confirmed: row.confirmed === true,
-    reason: typeof row.reason === 'string' ? row.reason : undefined,
-  }
+}
+
+type ChatMessage = {
+  id: string
+  role: 'user' | 'assistant'
+  text: string
+  tools?: ToolCard[]
+}
+
+function historyText(message: ChatMessage): string {
+  const extra = (message.tools ?? []).map((tool) => tool.summary).filter(Boolean).join('\n')
+  return [message.text, extra].filter(Boolean).join('\n')
 }
 
 export default function LuchoChat() {
-  const { messages, sendMessage, status, error } = useChat({
-    transport: new DefaultChatTransport({ api: '/api/chat' }),
-  })
+  const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
-  const busy = status === 'submitted' || status === 'streaming'
 
   useEffect(() => {
     const list = listRef.current
     if (list) list.scrollTop = list.scrollHeight
-  }, [messages, status])
+  }, [messages, busy])
 
-  function send(text: string) {
+  async function send(text: string) {
     const value = text.trim()
     if (!value || busy) return
-    sendMessage({ text: value })
+    setError('')
+    const next: ChatMessage[] = [...messages, { id: crypto.randomUUID(), role: 'user', text: value }]
+    setMessages(next)
     setInput('')
+    setBusy(true)
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: next.map((message) => ({ role: message.role, text: historyText(message) })),
+        }),
+      })
+      if (!response.ok) {
+        setError(await response.text() || 'Lucho could not answer.')
+        return
+      }
+      const body = await response.json() as { reply?: string; tools?: ToolCard[] }
+      setMessages((current) => [
+        ...current,
+        {
+          id: crypto.randomUUID(),
+          role: 'assistant',
+          text: body.reply || '',
+          tools: body.tools ?? [],
+        },
+      ])
+    } catch {
+      setError('Lucho could not answer just now. Try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -87,46 +119,31 @@ export default function LuchoChat() {
           {messages.map((message) => (
             <div key={message.id} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[92%] rounded-lg p-3 space-y-2 ${message.role === 'user' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-900'}`}>
-                {message.parts.map((part, index) => {
-                  if (part.type === 'text') {
-                    return <p key={index} className="text-sm whitespace-pre-wrap">{part.text}</p>
-                  }
-                  if (part.type.startsWith('tool-') && 'state' in part) {
-                    const name = part.type.slice(5)
-                    const done = part.state === 'output-available' && 'output' in part ? toolOutput(part.output) : null
-                    return (
-                      <div key={index} className="text-xs border border-gray-300 rounded-md p-2 bg-white text-gray-800">
-                        <p className="font-semibold">{name.replaceAll('_', ' ')}</p>
-                        {part.state !== 'output-available' && part.state !== 'output-error' && (
-                          <p className="text-gray-500">Working…</p>
-                        )}
-                        {part.state === 'output-error' && (
-                          <p className="text-red-700">The tool failed.</p>
-                        )}
-                        {done?.summary && <p className="mt-1">{done.summary}</p>}
-                        {done?.reverted && done.reason && <p className="mt-1 text-red-700">{done.reason}</p>}
-                        {done?.etherscan && (
-                          <a href={done.etherscan} className="block mt-1 text-indigo-700 break-all">
-                            View this transaction on Etherscan
-                          </a>
-                        )}
-                      </div>
-                    )
-                  }
-                  return null
-                })}
+                {message.text && <p className="text-sm whitespace-pre-wrap">{message.text}</p>}
+                {message.tools?.map((tool, index) => (
+                  <div key={`${message.id}-${index}`} className="text-xs border border-gray-300 rounded-md p-2 bg-white text-gray-800">
+                    <p className="font-semibold">{tool.name.replaceAll('_', ' ')}</p>
+                    {tool.summary && <p className="mt-1">{tool.summary}</p>}
+                    {tool.reverted && tool.reason && <p className="mt-1 text-red-700">{tool.reason}</p>}
+                    {tool.etherscan && (
+                      <a href={tool.etherscan} className="block mt-1 text-indigo-700 break-all">
+                        View this transaction on Etherscan
+                      </a>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
           ))}
           {busy && <p className="text-sm text-gray-500">Lucho is checking…</p>}
-          {error && <p className="text-sm text-red-700">{error.message}</p>}
+          {error && <p className="text-sm text-red-700">{error}</p>}
         </div>
 
         <form
           className="bg-white rounded-b-lg shadow p-3 flex gap-2"
           onSubmit={(event) => {
             event.preventDefault()
-            send(input)
+            void send(input)
           }}
         >
           <input

@@ -19,6 +19,7 @@ import { sepolia } from 'viem/chains'
 import { config, formatUsdc, parseUsdc, txUrl } from '@/lib/config'
 import { searchCatalog } from '@/lib/catalog'
 import { creditAbi, insuranceAbi, policyAbi } from '@/lib/contracts'
+import { checkPaymentUnits } from '@/lib/agent/guardrails'
 import { maxPaymentUnits } from '@/lib/limits'
 
 const rpc = process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com'
@@ -108,6 +109,10 @@ function withSigner<T>(fn: () => Promise<T>): Promise<T> {
   return run
 }
 
+export function withLuchoSigner<T>(fn: () => Promise<T>): Promise<T> {
+  return withSigner(fn)
+}
+
 export function luchoAccount() {
   const key = process.env.LUCHO_PRIVATE_KEY
   if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) return null
@@ -128,6 +133,10 @@ function revertReason(error: unknown): string {
     return error.shortMessage
   }
   return error instanceof Error ? error.message : 'The call failed'
+}
+
+export function resolveHouseholdAddress(): Promise<Address | null> {
+  return resolveHousehold()
 }
 
 async function resolveHousehold(): Promise<Address | null> {
@@ -364,9 +373,10 @@ async function resolvePayee(merchant: string): Promise<{ address: Address; label
 
 async function sendContract(params: {
   address: Address
-  abi: typeof checkoutWriteAbi | typeof repayAbi | typeof erc20Abi
-  functionName: 'payAsAgent' | 'repay' | 'approve'
+  abi: readonly unknown[]
+  functionName: string
   args: readonly unknown[]
+  gas?: bigint
 }): Promise<{ hash?: Hex; confirmed: boolean; reverted: boolean; reason?: string }> {
   const account = luchoAccount()
   if (!account) {
@@ -386,9 +396,9 @@ async function sendContract(params: {
       address: params.address,
       abi: params.abi,
       functionName: params.functionName,
-      args: params.args as never,
+      args: params.args,
       account,
-    })
+    } as never)
   } catch (error) {
     predicted = revertReason(error)
   }
@@ -400,9 +410,9 @@ async function sendContract(params: {
       data: encodeFunctionData({
         abi: params.abi,
         functionName: params.functionName,
-        args: params.args as never,
-      }),
-      gas: 2_000_000n,
+        args: params.args,
+      } as never),
+      gas: params.gas ?? 2_000_000n,
     })
     const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 45_000 })
     if (receipt.status === 'reverted') {
@@ -412,6 +422,16 @@ async function sendContract(params: {
   } catch (error) {
     return { confirmed: false, reverted: Boolean(predicted), reason: predicted || revertReason(error) }
   }
+}
+
+export function sendLuchoCall(params: {
+  address: Address
+  abi: readonly unknown[]
+  functionName: string
+  args: readonly unknown[]
+  gas?: bigint
+}) {
+  return sendContract(params)
 }
 
 async function ensureAllowance(owner: Address, spender: Address, amount: bigint): Promise<string | null> {
@@ -456,13 +476,8 @@ async function pay(input: {
   if (amount === null) {
     return { summary: 'The amount is not a positive number of dollars. No transaction was sent.', confirmed: false }
   }
-  const cap = maxPaymentUnits()
-  if (amount > cap) {
-    return {
-      summary: `This public demo caps one payment at ${formatUsdc(cap)}. No transaction was sent.`,
-      confirmed: false,
-    }
-  }
+  const capped = checkPaymentUnits(amount)
+  if (!capped.ok) return { summary: capped.summary, confirmed: false }
   if (input.useCredit && amount < 1_000000n) {
     return { summary: 'A tab starts at $1. No transaction was sent.', confirmed: false }
   }

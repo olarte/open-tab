@@ -1,6 +1,6 @@
-import { createAgentUIStreamResponse } from 'ai'
 import { allowMessage, clientIp } from '@/lib/limits'
-import { lucho } from '@/lib/lucho/agent'
+import { readThread } from '@/lib/agent/messages'
+import { runLucho } from '@/lib/agent/run'
 
 export const maxDuration = 60
 
@@ -19,16 +19,14 @@ function publicError(error: unknown): string {
 }
 
 export async function POST(request: Request) {
-  let messages: unknown
+  let body: unknown
   try {
-    const body = await request.json()
-    messages = body.messages
+    body = await request.json()
   } catch {
     return new Response('Send a chat message.', { status: 400 })
   }
-  if (!Array.isArray(messages) || messages.length === 0) {
-    return new Response('Send a chat message.', { status: 400 })
-  }
+  const thread = readThread(body)
+  if (!thread) return new Response('Send a chat message.', { status: 400 })
 
   if (!allowMessage(clientIp(request))) {
     return new Response(
@@ -37,10 +35,22 @@ export async function POST(request: Request) {
     )
   }
 
-  return createAgentUIStreamResponse({
-    agent: lucho,
-    uiMessages: messages,
-    abortSignal: request.signal,
-    onError: publicError,
-  })
+  const latest = thread[thread.length - 1]
+  try {
+    const turn = await runLucho({
+      channel: 'web',
+      householdId: 'casaolarte',
+      sender: 'family',
+      text: latest.text,
+      history: thread.slice(0, -1),
+      abortSignal: request.signal,
+    })
+    return Response.json({
+      reply: turn.reply ?? '',
+      tools: turn.tools,
+      recorded: turn.recorded,
+    })
+  } catch (error) {
+    return new Response(publicError(error), { status: 502 })
+  }
 }

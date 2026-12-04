@@ -26,7 +26,13 @@ export const config = {
     // Zero until DeployAgentCover.s.sol is broadcast. The live v3 stack has no AgentCover.
     agentCover: (process.env.NEXT_PUBLIC_AGENT_COVER_ADDRESS ||
       '0x0000000000000000000000000000000000000000') as `0x${string}`,
+    // Zero until the round-up vault is deployed. Tools and the savings page stay empty.
+    roundupVault: (process.env.NEXT_PUBLIC_ROUNDUP_VAULT_ADDRESS ||
+      '0x0000000000000000000000000000000000000000') as `0x${string}`,
   },
+
+  // "mVOO:0xabc,mAAPL:0xdef" once the mock tokenized stocks exist.
+  stockTokens: process.env.NEXT_PUBLIC_STOCK_TOKENS || '',
   
   // Tokens
   tokens: {
