@@ -10,19 +10,25 @@ export const toolSchemas = {
   pay_merchant: z.object({
     merchant: z.string().min(1).max(120).describe('Shop name or ENS name. Use "unknown shop" for the unlisted guardrail.'),
     amount: z.number().positive().max(100).describe('Amount in USDC dollars, for example 1 for $1.'),
-    category: z.string().max(40).optional().describe('Category such as diapers or dinner.'),
+    category: z.string().max(40).optional().describe('One of diapers, groceries, utilities, school, health, other. A meal is other.'),
+    item: z.string().max(96).optional().describe('Short item description stored on the payment. 96 characters at most.'),
     confirmed: z.boolean().optional().describe('True only after the user confirmed a payment above the review threshold.'),
   }),
   open_tab: z.object({
     merchant: z.string().min(1).max(120),
     amount: z.number().positive().max(100).describe('Amount in USDC dollars. Minimum 1.'),
     category: z.string().max(40).optional(),
+    item: z.string().max(96).optional(),
     confirmed: z.boolean().optional(),
   }),
   repay_tab: z.object({
     loanId: z.number().int().positive().optional().describe('Loan id. Omit to repay the household active loan.'),
   }),
   insurance_status: z.object({}),
+  get_insurance_quote: z.object({
+    amount: z.number().positive().max(100).optional().describe('Tab size in USDC dollars. Defaults to 1.'),
+  }),
+  get_risk_score: z.object({}),
   remember_need: z.object({
     item: z.string().min(1).max(120),
     category: z.string().min(1).max(40),

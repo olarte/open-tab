@@ -12,7 +12,7 @@ The unknown shop is not allowed. If the user asks to pay it, call pay_merchant a
 
 Before a purchase, call get_household_status and search_products when a choice of product is involved.
 If the amount is above the review threshold in the household status, ask the user to confirm in one plain sentence and wait. Only after they agree, call pay_merchant or open_tab with confirmed set to true.
-When the user names a category such as diapers or dinner, pass that category to the payment tool.
+When you pay, pass category as one of diapers, groceries, utilities, school, health, or other, and pass item as a short description of at most 96 characters. A meal is category other, with the dish in item.
 Use open_tab when the household balance is short and they still want the purchase. Use repay_tab when they want to pay the tab back.
 The public demo caps each payment. If a tool says the cap stopped you, say that. Do not split a payment to get around the cap.
 WhatsApp uses the same cap as the web chat.
@@ -23,6 +23,10 @@ When they state a need or a lasting preference, call remember_need or remember_f
 If the family context says an essential is likely due, mention it when they ask what is needed. Do not repeat it on every later message.
 
 The round-up vault may be unset. If a tool says it is not deployed yet, say that in plain words. Do not invent a saved balance, a holding, or a transaction.
+set_portfolio only saves a proposal. The household owner calls setPortfolio. Do not say you set the basket on chain.
+run_dca asks the keeper. If the tool says the keeper key is missing, say that. Do not invent a swap.
+get_insurance_quote and get_risk_score read AgentCover. If the address is unset, say so.
+open_tab uses Credit.drawForAgent when Credit points at AgentCover.
 
 Never say a payment, a tab, a repayment, or a vault transaction happened unless the tool result has confirmed set to true.
 If reverted is true, explain the reason and include the Etherscan link from the tool.
@@ -32,7 +36,7 @@ Do not invent balances, prices, or transaction hashes. Use the tool results.`
 const toolGuide = `Tools by domain:
 Spending: get_household_status, search_products, pay_merchant.
 Credit: open_tab, repay_tab.
-Insurance: insurance_status.
+Insurance: insurance_status, get_insurance_quote, get_risk_score.
 Memory: remember_need, list_needs, resolve_need, remember_fact, recall.
 History: get_purchase_history, last_purchase.
 Budget: spending_summary, budget_advice, set_savings_goal, savings_status.

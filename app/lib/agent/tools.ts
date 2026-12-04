@@ -13,6 +13,7 @@ import {
   searchProducts,
 } from '@/lib/lucho/chain'
 import { adviceText, spendingSummary } from './budget'
+import { insuranceQuote, riskScore } from './insurance'
 import { chainWriteTools } from './registry'
 import {
   dueSummary,
@@ -102,7 +103,7 @@ export function buildTools(ctx: ToolContext) {
       execute: async ({ query }) => trace(ctx, 'search_products', await searchProducts(query)),
     }),
     pay_merchant: tool({
-      description: 'Pay a merchant through Open Tab Checkout as Lucho, from the household USDC balance. The on-chain allowlist still applies. Returns an Etherscan link when a transaction is sent.',
+      description: 'Pay a merchant through Checkout.payAsAgentWithItem. Pass a category (diapers, groceries, utilities, school, health, other) and a short item description. The on-chain allowlist still applies.',
       inputSchema: toolSchemas.pay_merchant,
       execute: async (input) => {
         const stop = blocked(ctx, 'pay_merchant')
@@ -111,7 +112,7 @@ export function buildTools(ctx: ToolContext) {
       },
     }),
     open_tab: tool({
-      description: 'Open a small insured tab. Checkout draws a loan from Credit and pays the merchant. Same payment cap as a direct payment.',
+      description: 'Open a small insured tab via payAsAgentWithItem with useCredit. When Credit points at AgentCover, Checkout calls drawForAgent. Same payment cap as a direct payment. Pass a category and an item.',
       inputSchema: toolSchemas.open_tab,
       execute: async (input) => {
         const stop = blocked(ctx, 'open_tab')
@@ -155,6 +156,16 @@ export function buildTools(ctx: ToolContext) {
           confirmed: false,
         })
       },
+    }),
+    get_insurance_quote: tool({
+      description: 'Quote an AgentCover premium for a tab. Amount is USDC dollars and defaults to 1. Does not move money.',
+      inputSchema: toolSchemas.get_insurance_quote,
+      execute: async ({ amount }) => trace(ctx, 'get_insurance_quote', await insuranceQuote(amount)),
+    }),
+    get_risk_score: tool({
+      description: 'Read Lucho\'s AgentCover scoreBreakdown and aumOf. Falls back to the public counters when those views are missing.',
+      inputSchema: toolSchemas.get_risk_score,
+      execute: async () => trace(ctx, 'get_risk_score', await riskScore()),
     }),
     remember_need: tool({
       description: 'Record something the household needs. An open need for the same item is updated instead of duplicated.',
@@ -284,7 +295,7 @@ export function buildTools(ctx: ToolContext) {
       execute: async ({ risk }) => trace(ctx, 'propose_portfolio', proposePortfolio(risk)),
     }),
     set_portfolio: tool({
-      description: 'Save a portfolio and send it to the round-up vault when that contract is deployed.',
+      description: 'Save a proposed basket. The household owner calls setPortfolio. Lucho does not send that transaction.',
       inputSchema: toolSchemas.set_portfolio,
       execute: async (input) => {
         const stop = blocked(ctx, 'set_portfolio')
@@ -298,7 +309,7 @@ export function buildTools(ctx: ToolContext) {
       execute: async () => trace(ctx, 'roundup_status', await roundupStatus()),
     }),
     run_dca: tool({
-      description: 'Run one dollar-cost average on the round-up vault. No transaction when the vault is not deployed.',
+      description: 'Ask the keeper to swap saved change into the basket. dca is keeper-only. No transaction when the vault or ROUNDUP_KEEPER_PRIVATE_KEY is missing.',
       inputSchema: toolSchemas.run_dca,
       execute: async () => {
         const stop = blocked(ctx, 'run_dca')

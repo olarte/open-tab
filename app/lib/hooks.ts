@@ -5,6 +5,7 @@
 import { useReadContract } from 'wagmi'
 import { contracts } from './contracts'
 import { config } from './config'
+import { agentCoverAumAbi } from './portfolio'
 
 /**
  * Read family policy state
@@ -139,6 +140,28 @@ export function useAgentScore(agent?: `0x${string}`) {
     address: contracts.agentCover.address,
     abi: contracts.agentCover.abi,
     functionName: 'scoreOf',
+    args: agent ? [agent] : undefined,
+    chainId: config.chain.id,
+    query: { enabled: agentCoverDeployed && !!agent },
+  })
+}
+
+export function useAgentScoreBreakdown(agent?: `0x${string}`) {
+  return useReadContract({
+    address: contracts.agentCover.address,
+    abi: agentCoverAumAbi,
+    functionName: 'scoreBreakdown',
+    args: agent ? [agent] : undefined,
+    chainId: config.chain.id,
+    query: { enabled: agentCoverDeployed && !!agent },
+  })
+}
+
+export function useAgentAum(agent?: `0x${string}`) {
+  return useReadContract({
+    address: contracts.agentCover.address,
+    abi: agentCoverAumAbi,
+    functionName: 'aumOf',
     args: agent ? [agent] : undefined,
     chainId: config.chain.id,
     query: { enabled: agentCoverDeployed && !!agent },

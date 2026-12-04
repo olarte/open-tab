@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useEnsAddress } from 'wagmi'
 import { sepolia } from 'viem/chains'
 import { config, formatUsdc } from '@/lib/config'
-import { useActiveLoan, useAgentCoverQuote, useAgentPool, useAgentProfile, useAgentScore, useInsuranceReserve, usePoolBalance } from '@/lib/hooks'
+import { useActiveLoan, useAgentAum, useAgentCoverQuote, useAgentPool, useAgentProfile, useAgentScore, useAgentScoreBreakdown, useInsuranceReserve, usePoolBalance } from '@/lib/hooks'
 
 export default function InsurancePage() {
   const { data: reserve, isLoading } = useInsuranceReserve()
@@ -18,7 +18,11 @@ export default function InsurancePage() {
   const { data: profile } = useAgentProfile(config.lucho)
   const { data: score } = useAgentScore(config.lucho)
   const { data: quote } = useAgentCoverQuote(config.lucho)
+  const breakdown = useAgentScoreBreakdown(config.lucho)
+  const aum = useAgentAum(config.lucho)
   const underwritten = profile?.[3] === true
+  const parts = breakdown.data
+  const signed = (value: bigint) => (value > 0n ? `+${value.toString()}` : value.toString())
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
@@ -64,9 +68,29 @@ export default function InsurancePage() {
           ) : (
             <>
               <p className="text-3xl font-bold text-gray-900">{formatUsdc(agentPool[0])}</p>
+              <p className="text-sm text-gray-700">Shares {agentPool[1].toString()}</p>
               <p className="text-sm text-gray-700">Premiums earned {formatUsdc(agentPool[4])}</p>
               <p className="text-sm text-gray-700">Paid out {formatUsdc(agentPool[5])}</p>
+              <p className="text-sm text-gray-700">Locked {formatUsdc(agentPool[2])}</p>
               <p className="text-sm text-gray-700">Free to withdraw {formatUsdc(agentPool[3])}</p>
+              {parts ? (
+                <div className="text-sm text-gray-900 space-y-1">
+                  <p>Lucho&apos;s score {parts[6].toString()}</p>
+                  <p>Initial {parts[0].toString()}</p>
+                  <p>Payments {signed(parts[1])}</p>
+                  <p>Loans {signed(parts[2])}</p>
+                  <p>Funding {signed(parts[3])}</p>
+                  <p>Collateral {signed(parts[4])}</p>
+                  <p>AUM {signed(parts[5])}{aum.data !== undefined ? ` (${formatUsdc(aum.data)} of assets)` : ''}</p>
+                </div>
+              ) : breakdown.isError ? (
+                <p className="text-sm text-gray-700">
+                  Score breakdown is not on this deployment yet.
+                  {score !== undefined ? ` Total score ${score.toString()}.` : ''}
+                </p>
+              ) : poolDeployed ? (
+                <p className="text-sm text-gray-500">Reading the score…</p>
+              ) : null}
               {underwritten && score !== undefined && quote ? (
                 <p className="text-sm text-gray-900">
                   Lucho&apos;s score is {score.toString()}. A $1 tab

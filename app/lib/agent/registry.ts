@@ -2,7 +2,7 @@
 export const toolDomains = {
   spending: ['get_household_status', 'search_products', 'pay_merchant'],
   credit: ['open_tab', 'repay_tab'],
-  insurance: ['insurance_status'],
+  insurance: ['insurance_status', 'get_insurance_quote', 'get_risk_score'],
   memory: ['remember_need', 'list_needs', 'resolve_need', 'remember_fact', 'recall'],
   history: ['get_purchase_history', 'last_purchase'],
   budgeting: ['spending_summary', 'budget_advice', 'set_savings_goal', 'savings_status'],

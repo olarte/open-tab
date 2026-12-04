@@ -5,6 +5,7 @@ import { checkPaymentUnits, mentionsLucho, resolveMode } from '../lib/agent/guar
 import { allToolNames, toolDomains } from '../lib/agent/registry'
 import { parseToolInput, toolSchemas } from '../lib/agent/schemas'
 import { allocationError, proposeAllocation } from '../lib/agent/vault-abi'
+import { scoreFromCounts } from '../lib/agent/score'
 
 test('every registered tool has a schema', () => {
   assert.deepEqual([...allToolNames].sort(), Object.keys(toolSchemas).sort())
@@ -51,7 +52,29 @@ test('portfolio weights are a complete hypothetical mix', () => {
     assert.equal(rows.reduce((sum, row) => sum + row.weightBps, 0), 10_000)
     assert.equal(allocationError(rows), null)
   }
-  assert.match(allocationError([{ symbol: 'mVOO', weightBps: 1000 }]) ?? '', /100%/)
+  assert.match(allocationError([{ symbol: 'oSPY', weightBps: 1000 }]) ?? '', /100%/)
+  const symbols = proposeAllocation('balanced').map((row) => row.symbol).sort()
+  assert.deepEqual(symbols, ['oAAPL', 'oNVDA', 'oSPY', 'oTSLA'])
+})
+
+test('the score formula matches the AgentCover breakdown', () => {
+  const plain = scoreFromCounts({
+    initial: 500n,
+    paymentCount: 0n,
+    paymentVolume: 0n,
+    repaidOnTime: 0n,
+    repaidLate: 0n,
+    defaults: 0n,
+    monthsSeen: 0n,
+    monthsFundedOnTime: 0n,
+    collateral: 0n,
+    assets: 0n,
+    creditLimit: 40_000000n,
+  })
+  assert.equal(plain.total, 500n)
+  const covered = scoreFromCounts({ ...plain, initial: 500n, assets: 40_000000n, creditLimit: 40_000000n, paymentCount: 0n, paymentVolume: 0n, repaidOnTime: 0n, repaidLate: 0n, defaults: 0n, monthsSeen: 0n, monthsFundedOnTime: 0n, collateral: 0n })
+  assert.equal(covered.aum, 58n)
+  assert.equal(covered.total, 558n)
 })
 
 test('budget advice names an overrun', () => {
