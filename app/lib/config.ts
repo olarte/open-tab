@@ -67,7 +67,7 @@ export const config = {
     unlistedShop: '0x8B4951C71FbED7FA0d70A0e7fCbCCdC4B90195fd' as `0x${string}`,
   },
 
-  // Public demo cap. The server enforces this. Override with MAX_PAYMENT_USDC.
+  // Fallback shown before /api/limits answers. The server reads MAX_PAYMENT_USDC.
   limits: {
     maxPaymentUsdc: 5,
   },
