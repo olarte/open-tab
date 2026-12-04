@@ -483,7 +483,7 @@ async function main() {
       functionName: 'ownerOf',
       args: [labelId(file.parentLabel)],
     })
-    if (owner.toLowerCase() !== account.address.toLowerCase()) {
+    if (owner !== '0x0000000000000000000000000000000000000000' && owner.toLowerCase() !== account.address.toLowerCase()) {
       throw new Error(`${parent} is owned by ${owner}. Change parentLabel or use that owner key.`)
     }
     console.log(`${parent} is already registered`)
