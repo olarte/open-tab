@@ -37,9 +37,9 @@ export const config = {
     basicAccount: (process.env.NEXT_PUBLIC_BASIC_ACCOUNT_ADDRESS || v3.basicAccount) as `0x${string}`,
   },
 
-  // Placeholder until Ze publishes the wallet. The zero address means "not set".
+  // Lucho's Sepolia wallet. NEXT_PUBLIC_LUCHO_ADDRESS overrides this.
   lucho: (process.env.NEXT_PUBLIC_LUCHO_ADDRESS ||
-    '0x0000000000000000000000000000000000000000') as `0x${string}`,
+    '0xe2e75fF834e4a93A50452e4fa6531fe050aB73Eb') as `0x${string}`,
 
   // ENS names are resolved through viem. Do not pin a resolver address here.
   ens: {

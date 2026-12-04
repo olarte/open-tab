@@ -159,7 +159,7 @@ The app is one household, CasaOlarte (`casaolarte.opentab.eth`), and one agent, 
 Lucho signs on the server. On Vercel, with the project root set to `app`, set:
 
 - `LUCHO_PRIVATE_KEY` — test Sepolia key. Server only. Never commit it.
-- `NEXT_PUBLIC_LUCHO_ADDRESS` — that key's address. Until then the app keeps the zero address.
+- `NEXT_PUBLIC_LUCHO_ADDRESS` — optional. The default is `0xe2e75fF834e4a93A50452e4fa6531fe050aB73Eb`.
 - Nothing for the model provider. The chat route uses the Vercel AI Gateway, and a Vercel deployment authenticates with its OIDC token. Optional `AI_GATEWAY_MODEL`. The default is `nvidia/nemotron-3.5-lightning-free`, which the free tier can call. Grok models on the catalog need AI Gateway credit.
 - Optional `MAX_PAYMENT_USDC` (default 5). Optional `NEXT_PUBLIC_SEPOLIA_RPC_URL`.
 

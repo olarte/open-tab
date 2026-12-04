@@ -60,7 +60,7 @@ Policy stores the household and Lucho's budget, merchant list, and credit cap. C
 | Diaper shop | [diapershop.opentab.eth](https://sepolia.app.ens.domains/diapershop.opentab.eth) |
 | Checkout | [0xe795aF34…](https://sepolia.etherscan.io/address/0xe795aF34FFD60190Fa3920f7ec37B3FB2Fc27a89) |
 
-Lucho's address is a placeholder until it is set. The earlier Ze household, its agents, and its transactions are in [DEPLOYMENTS.md](./DEPLOYMENTS.md).
+Lucho's wallet is `0xe2e75fF834e4a93A50452e4fa6531fe050aB73Eb`. `casaolarte.opentab.eth` resolves to the household BasicAccount. The earlier Ze household stays in [DEPLOYMENTS.md](./DEPLOYMENTS.md).
 
 ## Run it
 
@@ -87,7 +87,7 @@ forge test
 
 Deploy the `app` directory as a Next.js project. Set the root directory to `app`. The chat route is a server route, not a static export. `npm run build` is the production build.
 
-Set `LUCHO_PRIVATE_KEY` in the Vercel project. It is a test Sepolia key. Do not commit it. Set `NEXT_PUBLIC_LUCHO_ADDRESS` to that key's address when you have it. Do not set an OpenAI or Anthropic key. Optional: `AI_GATEWAY_MODEL`, `MAX_PAYMENT_USDC` (default 5), `NEXT_PUBLIC_SEPOLIA_RPC_URL`.
+`LUCHO_PRIVATE_KEY` is set on the Vercel project for production and preview. It is a test Sepolia key. Do not commit it. The default `NEXT_PUBLIC_LUCHO_ADDRESS` is `0xe2e75fF834e4a93A50452e4fa6531fe050aB73Eb`. Do not set an OpenAI or Anthropic key. Optional: `AI_GATEWAY_MODEL`, `MAX_PAYMENT_USDC` (default 5), `NEXT_PUBLIC_SEPOLIA_RPC_URL`.
 
 The route allows 8 messages from one IP in 10 minutes. One payment cannot exceed the cap. A payment inside the cap that the contract rejects is still sent, and the chat shows the transaction.
 
