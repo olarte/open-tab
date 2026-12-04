@@ -160,7 +160,7 @@ Lucho signs on the server. On Vercel, with the project root set to `app`, set:
 
 - `LUCHO_PRIVATE_KEY` — test Sepolia key. Server only. Never commit it.
 - `NEXT_PUBLIC_LUCHO_ADDRESS` — that key's address. Until then the app keeps the zero address.
-- Nothing for the model provider. The chat route uses the Vercel AI Gateway, and a Vercel deployment authenticates with its OIDC token. Optional `AI_GATEWAY_MODEL` (default `spacexai/grok-4.20-non-reasoning`).
+- Nothing for the model provider. The chat route uses the Vercel AI Gateway, and a Vercel deployment authenticates with its OIDC token. Optional `AI_GATEWAY_MODEL`. The default is `nvidia/nemotron-3.5-lightning-free`, which the free tier can call. Grok models on the catalog need AI Gateway credit.
 - Optional `MAX_PAYMENT_USDC` (default 5). Optional `NEXT_PUBLIC_SEPOLIA_RPC_URL`.
 
 `casaolarte.opentab.eth` has to resolve to the household account the payment pulls from. If that account is not Lucho's own address, it must have approved Checkout for a balance payment and Credit for the tab premium. Lucho needs a little Sepolia ETH for gas.

@@ -2,7 +2,7 @@
 
 ## Lucho (current)
 
-The scripted buyer is gone. Lucho is a ToolLoopAgent on the Vercel AI Gateway (`spacexai/grok-4.20-non-reasoning` unless `AI_GATEWAY_MODEL` is set). The chat route is `app/app/api/chat/route.ts`. Tools live in `app/lib/lucho/chain.ts`.
+The scripted buyer is gone. Lucho is a ToolLoopAgent on the Vercel AI Gateway (`nvidia/nemotron-3.5-lightning-free` unless `AI_GATEWAY_MODEL` is set). The chat route is `app/app/api/chat/route.ts`. Tools live in `app/lib/lucho/chain.ts`.
 
 - `get_household_status` reads the household name, USDC balance, the shared policy, Lucho's agent record, the active loan, the allowlist, and the `agent-context` text record.
 - `search_products` compares the catalog and marks which shops are payable.

@@ -72,7 +72,7 @@ npm run dev
 
 Open http://localhost:3000. Contract addresses and ENS names default from `app/lib/config.ts`.
 
-The chat route needs a model. On Vercel, the deployment's OIDC token authenticates the AI Gateway, so no model key goes in the code. Locally, set `AI_GATEWAY_API_KEY` or pull a token with `vercel env pull`. The default model is `spacexai/grok-4.20-non-reasoning`. `xai/grok-4-fast` is not on the live Gateway catalog.
+The chat route needs a model. On Vercel, the deployment's OIDC token authenticates the AI Gateway, so no model key goes in the code. Locally, set `AI_GATEWAY_API_KEY` or pull a token with `vercel env pull`. The default model is `nvidia/nemotron-3.5-lightning-free`, which the Gateway free tier can call and which supports tools. `xai/grok-4-fast` is not on the live catalog. `spacexai/grok-4.20-non-reasoning` is, and it needs AI Gateway credit. Set `AI_GATEWAY_MODEL` to use it.
 
 Payments also need `LUCHO_PRIVATE_KEY` on the server. Leave it unset and Lucho can still read and compare prices. He will say that no transaction was sent.
 

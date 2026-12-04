@@ -9,6 +9,9 @@ function publicError(error: unknown): string {
   if (message.includes('Unauthenticated') || message.includes('AI_GATEWAY_API_KEY')) {
     return 'The model is not signed in on this server.'
   }
+  if (message.includes('Free tier') || message.includes('Gateway Credit')) {
+    return 'This model needs AI Gateway credit. The free default is nvidia/nemotron-3.5-lightning-free.'
+  }
   return 'Lucho could not answer just now. Try again.'
 }
 

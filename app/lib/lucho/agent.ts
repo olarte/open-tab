@@ -4,7 +4,7 @@ import { ToolLoopAgent, isStepCount, tool } from 'ai'
 import { z } from 'zod'
 import { getHouseholdStatus, openTab, payMerchant, repayTab, searchProducts } from './chain'
 
-export const LUCHO_MODEL = process.env.AI_GATEWAY_MODEL || 'spacexai/grok-4.20-non-reasoning'
+export const LUCHO_MODEL = process.env.AI_GATEWAY_MODEL || 'nvidia/nemotron-3.5-lightning-free'
 
 const instructions = `You are Lucho, the only agent for the CasaOlarte household.
 Your ENS name is lucho.casaolarte.opentab.eth. The household is casaolarte.opentab.eth.
