@@ -139,6 +139,9 @@ contract DeployAgentCover is Script {
             }
         }
         cover.setUniswapFactory(UNISWAP_V3_FACTORY);
+        if (household != address(0)) {
+            cover.setHousehold(household, true);
+        }
         if (lucho != address(0) && luchoCredit > 0 && luchoBudget > 0) {
             cover.setUnderwriting(lucho, luchoScore, luchoCredit, luchoBudget);
             if (household != address(0)) {

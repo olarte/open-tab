@@ -82,7 +82,7 @@ contract OpenTabCredit is Ownable {
     // Authorized checkout contract
     address public checkout;
 
-    // Optional peer pool. Unset keeps the legacy reserve path used by current tests.
+    // Optional household pool. Unset keeps the legacy reserve path used by current tests.
     IAgentCover public agentCover;
 
     /**
@@ -94,8 +94,9 @@ contract OpenTabCredit is Ownable {
     }
 
     /**
-     * @notice Use AgentCover for tabs opened with drawForAgent.
-     * @dev draw and drawWithTerm keep using the legacy reserve.
+     * @notice Point agent tabs at an AgentCover pool. The owner may call this again to replace the pool.
+     * @dev The zero address is rejected, so the pointer cannot be cleared. Checkout reads this pointer.
+     *      draw and drawWithTerm keep using the legacy reserve.
      */
     function setAgentCover(address cover) external onlyOwner {
         require(cover != address(0), "Invalid cover");
@@ -121,7 +122,7 @@ contract OpenTabCredit is Ownable {
 
     /**
      * @notice Open a tab for one agent and buy cover from AgentCover.
-     * @dev Checkout calls this when the peer pool is set. The premium still comes from the family.
+     * @dev Checkout calls this when the household pool is set. The premium still comes from the family.
      */
     function drawForAgent(
         address family,
