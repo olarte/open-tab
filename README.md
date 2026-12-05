@@ -92,6 +92,14 @@ npm start
 
 Then on the phone: WhatsApp > Linked devices > Link a device, and scan the QR in the terminal. The same code is written to `qr.png`. `npm run list-groups` prints each group's subject and id and does not forward messages. The session is stored in `bridge/whatsapp/auth/`, which is gitignored. The exact steps are in the bridge README.
 
+## Recording `/demo`
+
+Open `/demo` full screen on the laptop. The iPhone mirror sits on the left, so the page leaves 380px clear. `?inset=380` is the default. `?inset=0` uses the full width when the phone is not over the screen. `?since=<block>` starts the log read at that block instead of the latest 500. Later polls only ask for new blocks.
+
+The left side is the live Sepolia timeline for Lucho and CasaOlarte: policy, AgentCover quote, premium into the household pool, the tab, the merchant payment, and the round-up. A reverted payment is a red card. The right side is La Cocina and the diaper shop. A matching payment stamps the item “Bought by Lucho” and adds it to Orders. Reset view clears that screen only. The counters and the log read keep going.
+
+Say “buy the meal and put it on the tab” in WhatsApp. Lucho calls `open_tab`, which sends `payAsAgentWithItem` with credit. Checkout calls `Credit.drawForAgent`, so the quote, the premium, and the tab land in one transaction. The payment cap still applies.
+
 ## How the prizes are used
 
 **ENS.** The app resolves `casaolarte.opentab.eth`, `lucho.casaolarte.opentab.eth`, `lacocina.opentab.eth`, and `diapershop.opentab.eth`. It does not pin those payout addresses. Lucho's name is meant to carry an ENSIP-26 `agent-context` record, and the shops carry an ENSIP-31 `payment-preference` for Circle USDC on Sepolia. The parent `opentab.eth` has no records.
