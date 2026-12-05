@@ -37,7 +37,7 @@ function clock(time: number): string {
 function Icon({ kind }: { kind: string }) {
   const bad = kind === 'rejected'
   return (
-    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${bad ? 'bg-red-100 text-red-700' : 'bg-indigo-100 text-indigo-700'}`}>
+    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${bad ? 'bg-red-100 text-red-900' : 'bg-blue-100 text-blue-900'}`}>
       <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8">
         {bad ? <path d="M6 6l12 12M18 6L6 18" /> : null}
         {kind === 'policy' ? <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" /> : null}
@@ -191,61 +191,69 @@ export function DemoScreen() {
   }
 
   return (
-    <div className="h-dvh overflow-hidden bg-gradient-to-br from-indigo-50 via-white to-blue-50 text-gray-900" style={{ paddingLeft: inset }}>
+    <div className="demo-root min-h-0 flex-1 bg-background-200 text-gray-1000" style={{ ['--demo-inset' as string]: `${inset}px` }}>
       <style>{`
         @keyframes demo-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
         @keyframes demo-stamp { 0% { opacity: 0; transform: rotate(-18deg) scale(1.4); } 100% { opacity: 1; transform: rotate(-8deg) scale(1); } }
         .demo-card { animation: demo-in 520ms cubic-bezier(.16,.84,.32,1) both; }
         .demo-stamp { animation: demo-stamp 480ms cubic-bezier(.16,.84,.32,1) both; }
+        .demo-root { overflow-x: hidden; overflow-y: auto; }
+        .demo-split { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 12px; }
+        .demo-panel { min-height: 280px; }
+        @media (min-width: 768px) {
+          .demo-root { height: 100%; overflow: hidden; padding-left: var(--demo-inset); }
+          .demo-split { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); }
+          .demo-panel { min-height: 0; }
+        }
       `}</style>
-      <div className="flex h-full flex-col px-6 py-4">
+      <div className="flex h-full min-h-dvh flex-col px-4 py-4 md:min-h-0 md:px-6">
         <header className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-700">Open Tab · Sepolia</p>
-            <h1 className="text-3xl font-bold tracking-tight">CasaOlarte</h1>
+            <p className="text-label-12 text-gray-900">Open Tab · Sepolia</p>
+            <h1 className="text-heading-32">CasaOlarte</h1>
           </div>
           <button
             type="button"
             onClick={resetView}
-            className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-indigo-800 shadow-sm ring-1 ring-indigo-100"
+            className="min-h-11 rounded-md border border-gray-400 bg-background px-4 text-label-14"
           >
             Reset view
           </button>
         </header>
-        <div className="mt-3 grid grid-cols-5 gap-3">
+        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
           <Counter label="Lucho score" value={header.score === null ? '—' : header.score.toString()} />
           <Counter label="Household pool" value={money(header.poolAssets)} />
           <Counter label="Premiums earned" value={money(header.premiums)} />
           <Counter label="Open tab" value={money(header.tab)} />
           <Counter label="Round-up savings" value={money(header.saved)} />
         </div>
-        <p className="mt-2 flex items-center gap-2 text-xs text-gray-500">
-          <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-copy-13 text-gray-900">
+          <span className="inline-block h-2 w-2 rounded-full bg-green-700" />
           {watching}
-          {problem ? <span className="text-amber-700">{problem}</span> : null}
+          {problem ? <span className="text-amber-900">{problem}</span> : null}
         </p>
-        <div className="mt-3 grid min-h-0 flex-1 grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] gap-4">
-          <section className="flex min-h-0 flex-col rounded-3xl bg-white/80 p-4 shadow-sm ring-1 ring-indigo-100">
-            <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-indigo-700">On-chain, live</h2>
+        <div className="demo-split mt-3">
+          <section className="demo-panel flex min-h-0 flex-col rounded-lg border border-gray-400 bg-background p-4 shadow-material">
+            <h2 className="text-label-14 text-gray-900">On-chain, live</h2>
             <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
               {steps.length === 0 ? (
-                <p className="pt-8 text-lg leading-snug text-gray-500">
+                <p className="text-copy-16 pt-8 text-gray-900">
                   Waiting for Lucho. A tab purchase shows the policy check, the quote, the premium, and the payment as they land.
                 </p>
               ) : steps.map((step, index) => (
                 <article
                   key={step.id}
-                  className={`demo-card flex gap-3 rounded-2xl p-4 shadow-sm ring-1 ${step.tone === 'bad' ? 'bg-red-50 ring-red-200' : 'bg-white ring-indigo-100'}`}
+                  className={`demo-card flex gap-3 rounded-lg border p-4 ${step.tone === 'bad' ? 'border-red-700/40 bg-red-100' : 'border-gray-400 bg-background'}`}
                   style={{ animationDelay: `${delayWithinGroup(steps, index) * 80}ms` }}
                 >
                   <Icon kind={step.kind} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-3">
-                      <h3 className="text-lg font-semibold leading-tight">{step.title}</h3>
-                      {step.amount ? <p className="text-xl font-bold tabular-nums">{step.amount}</p> : null}
+                      <h3 className="text-heading-16 leading-tight">{step.title}</h3>
+                      {step.amount ? <p className="num text-heading-20">{step.amount}</p> : null}
                     </div>
-                    <p className="mt-1 text-sm leading-snug text-gray-600">{step.detail}</p>
-                    <a className="mt-2 inline-block text-sm font-medium text-indigo-700" href={txUrl(step.txHash)} target="_blank" rel="noreferrer">
+                    <p className="mt-1 text-copy-14 text-gray-900">{step.detail}</p>
+                    <a className="mt-2 inline-flex min-h-11 items-center text-label-14 text-blue-900" href={txUrl(step.txHash)} target="_blank" rel="noreferrer">
                       View transaction
                     </a>
                   </div>
@@ -253,20 +261,20 @@ export function DemoScreen() {
               ))}
             </div>
           </section>
-          <section className="flex min-h-0 flex-col rounded-3xl bg-white/80 p-4 shadow-sm ring-1 ring-indigo-100">
-            <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-indigo-700">Marketplace</h2>
+          <section className="demo-panel flex min-h-0 flex-col rounded-lg border border-gray-400 bg-background p-4 shadow-material">
+            <h2 className="text-label-14 text-gray-900">Marketplace</h2>
             <div className="mt-3 min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
               <div>
-                <h3 className="text-base font-semibold">Orders</h3>
+                <h3 className="text-heading-16">Orders</h3>
                 {orders.length === 0 ? (
-                  <p className="mt-1 text-sm text-gray-500">No order yet this take.</p>
+                  <p className="mt-1 text-copy-14 text-gray-900">No order yet this take.</p>
                 ) : (
                   <ul className="mt-2 space-y-2">
                     {orders.map((order) => (
-                      <li key={order.id} className="demo-card flex items-center justify-between gap-3 rounded-2xl bg-white px-3 py-2 ring-1 ring-indigo-100">
-                        <div>
-                          <p className="font-semibold">{order.item}</p>
-                          <p className="text-sm text-gray-600">{order.store} · {order.via === 'tab' ? 'Paid on a tab' : 'Paid in USDC'}{order.time ? ` · ${clock(order.time)}` : ''}</p>
+                      <li key={order.id} className="demo-card flex min-h-11 items-center justify-between gap-3 rounded-md border border-gray-400 px-3 py-2">
+                        <div className="min-w-0">
+                          <p className="text-label-14">{order.item}</p>
+                          <p className="text-copy-13 text-gray-900">{order.store} · {order.via === 'tab' ? 'Paid on a tab' : 'Paid in USDC'}{order.time ? ` · ${clock(order.time)}` : ''}</p>
                         </div>
                       </li>
                     ))}
@@ -275,21 +283,21 @@ export function DemoScreen() {
               </div>
               {shops.map((shop) => (
                 <div key={shop.id}>
-                  <h3 className="text-base font-semibold">{shop.name}</h3>
-                  <p className="text-xs text-gray-500">{shop.ensName}</p>
-                  <div className="mt-2 grid grid-cols-2 gap-3">
+                  <h3 className="text-heading-16">{shop.name}</h3>
+                  <p className="text-copy-13 text-gray-900">{shop.ensName}</p>
+                  <div className="mt-2 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
                     {shop.products.map((product) => {
                       const count = bought[product.id] ?? 0
                       return (
-                        <article key={product.id} className={`relative rounded-2xl bg-white p-3 shadow-sm ring-1 ${count ? 'ring-indigo-400' : 'ring-gray-100'}`}>
+                        <article key={product.id} className={`relative rounded-lg border bg-background p-3 ${count ? 'border-blue-700' : 'border-gray-400'}`}>
                           {count > 0 ? (
-                            <span className="demo-stamp absolute -right-1 -top-2 rounded-full bg-indigo-600 px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-white shadow">
+                            <span className="demo-stamp absolute right-2 top-2 rounded-sm bg-gray-1000 px-2 py-1 text-label-12 text-background">
                               Bought by Lucho
                             </span>
                           ) : null}
-                          <p className="pr-6 text-base font-semibold leading-tight">{product.name}</p>
-                          <p className="mt-2 text-lg font-bold tabular-nums">{formatUsdc(BigInt(product.price))}</p>
-                          {product.description ? <p className="mt-1 text-sm text-gray-600">{product.description}</p> : null}
+                          <p className="pr-16 text-label-16 leading-tight">{product.name}</p>
+                          <p className="num mt-2 text-heading-20">{formatUsdc(BigInt(product.price))}</p>
+                          {product.description ? <p className="mt-1 text-copy-13 text-gray-900">{product.description}</p> : null}
                         </article>
                       )
                     })}
@@ -322,9 +330,9 @@ function delayWithinGroup(steps: DemoStep[], index: number): number {
 
 function Counter({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-white px-3 py-2 shadow-sm ring-1 ring-indigo-100">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">{label}</p>
-      <p className="text-2xl font-bold tabular-nums leading-tight">{value}</p>
+    <div className="rounded-lg border border-gray-400 bg-background px-3 py-2 shadow-material">
+      <p className="text-label-12 text-gray-900">{label}</p>
+      <p className="num text-heading-24 leading-tight">{value}</p>
     </div>
   )
 }
