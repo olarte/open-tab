@@ -24,6 +24,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - /demo split screen for the recording, and tab purchases routed through drawForAgent |
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Geist type, color, and local components across every page, including the mobile bottom bar and the stacked demo |
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - /pitch opening slides that end on the live demo, with keyboard, hash, and a click-built system diagram |
+| Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Fronte home screen and navy wordmark on the pitch, inverted in dark mode |
 
 ## Files with substantial AI-written code
 
@@ -113,6 +114,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | app/app/pitch/deck.tsx | Full-screen pitch. The last slide is the existing live demo, including the inset | Pending Ze review |
 | app/app/pitch/diagram.tsx | System diagram that appears one box per click | Pending Ze review |
 | docs/screenshots/pitch-*.png | Desktop frames of the four slides, with the diagram fully built | Pending Ze review |
+| app/public/pitch/ | Fronte home screen and the navy wordmark used on the opening slides | Pending Ze review |
 
 ## Prompts and specs in this repo
 

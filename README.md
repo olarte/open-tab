@@ -102,7 +102,7 @@ Say “buy the meal and put it on the tab” in WhatsApp. Lucho calls `open_tab`
 
 ## Opening the video on `/pitch`
 
-`/pitch` is four slides, then the same live demo. Arrow right, space, or a click advances. Arrow left goes back. Keys 1 to 4 jump, and the hash (`#1` to `#4`) keeps the slide on refresh. Slide 3 builds the system one click at a time. Slide 4 is the `/demo` screen, so `/pitch?inset=380` still leaves room for the phone. A Fronte home shot at `app/public/pitch/fronte-home.png` replaces the phone sketch. A logo in that folder (`fronte-logo.png` or `fronte-logo.svg`) replaces the Fronte word.
+`/pitch` is four slides, then the same live demo. Arrow right, space, or a click advances. Arrow left goes back. Keys 1 to 4 jump, and the hash (`#1` to `#4`) keeps the slide on refresh. Slide 3 builds the system one click at a time. Slide 4 is the `/demo` screen, so `/pitch?inset=380` still leaves room for the phone. The phone on slide 2 is the Fronte home screen, `app/public/pitch/fronte-home.webp`. The navy wordmark is `fronte-logo.svg`. In dark mode that mark is inverted so it stays readable.
 
 ## How the prizes are used
 

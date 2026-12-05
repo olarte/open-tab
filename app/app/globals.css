@@ -227,3 +227,10 @@ input:focus-visible {
   outline: 2px solid var(--ds-focus-ring);
   outline-offset: 2px;
 }
+
+/* The Fronte wordmark is navy. In dark mode it becomes paper white. */
+@media (prefers-color-scheme: dark) {
+  .fronte-logo {
+    filter: brightness(0) invert(1);
+  }
+}
