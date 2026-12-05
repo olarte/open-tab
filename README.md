@@ -104,6 +104,44 @@ Say “buy the meal and put it on the tab” in WhatsApp. Lucho calls `open_tab`
 
 `/pitch` is four slides, then the same live demo. Arrow right, space, or a click advances. Arrow left goes back. Keys 1 to 4 jump, and the hash (`#1` to `#4`) keeps the slide on refresh. Slide 3 builds the system one click at a time. Slide 4 is the `/demo` screen, so `/pitch?inset=380` still leaves room for the phone. The phone on slide 2 is the Fronte home screen, `app/public/pitch/fronte-home.webp`. The navy wordmark on that slide is `fronte-logo.svg`. In dark mode that mark is inverted so it stays readable.
 
+## Hedera: Smart DCA agent
+
+Lucho can buy USDC with HBAR on Hedera testnet. This is separate from the Sepolia round-up vault. The page is `/hedera`. In chat, “Lucho, invest our savings on Hedera” calls `hedera_smart_dca`.
+
+**Decision.** Two prices come in. The mirror node `GET /api/v1/network/exchangerate` is HBAR/USD. Hourly candles from `test-api.saucerswap.finance/v2/pools/conversionRates/91?interval=HOUR` are the synthetic pool-91 conversion rate. From those closes Lucho gets the spot, the 7 day average, the 30 day average, a drawdown, and a volatility (hourly log-return deviation scaled to about one day). Testnet pool liquidity and prices are synthetic. They are not a quote for real HBAR.
+
+The baseline is deterministic. It starts at 25% of the amount it is allowed to size (the per-buy cap, or less if the wallet or the daily room is smaller). It buys more when the conversion rate is below its 30 day average, up to double at 20% under. It buys less as the rate rises, and skips at 15% or more above the average. Volatility of about 4% halves the buy. About 8% cuts it to a quarter. A drawdown of 25% or more adds 10%. The model sees that baseline, the caps, and the household notes, and may deviate. The reasoning has to say why. Both decisions are kept.
+
+**Guard.** The model’s JSON is `{action, token, amountIn, maxSlippageBps, confidence, reasoning, signals_used}`. A deterministic guard then runs. The token must be USDC. The action must be buy or skip. A buy with no price is a skip. Amounts above the per-buy cap, the remaining daily cap, or the savings on hand are clamped down. Anything left under 0.1 HBAR is a skip. Slippage is clamped to the configured cap, and never above 10%. The default caps are 0.5 HBAR per buy and 2 HBAR per day, because the testnet balance is small. `HEDERA_DCA_REQUIRE_APPROVAL=1` posts the decision and waits. The page Approve button, or a second tool call with `confirmed: true`, sends it. The default is to send automatically inside the caps. A pending yes expires after 30 minutes.
+
+**Swap.** SaucerSwap V1 router `0.0.19264` (`0x0000000000000000000000000000000000004b40`). The call is Uniswap V2 `swapExactETHForTokens(amountOutMin, path, to, deadline)` with path WHBAR `0.0.15058` → USDC `0.0.5449`. The app sends it with viem. Hashio’s relay takes `value` in 18-decimal weibars and the contract sees tinybars, so `value` is tinybars times 10^10. The quote is `getAmountsOut` on the same router. A checked quote of 1 HBAR returned about 2.45 USDC, in line with the earlier 2.447224 USDC fill. The V1 pair is `0.0.2661044`. USDC on Lucho’s account is already associated. The candle series is pool 91, a different USDC/HBAR pool, and is used for volatility rather than as the fill price.
+
+**Log.** After the decision, one JSON line goes to HCS topic `0.0.11752271` with `TopicMessageSubmitTransaction`. The keys match the smoke message already on that topic (`v`, `agent`, `action`, `venue`, `hbarIn`, `tokenOut`, `amountOut`, `tx`) and add `signals`, `decision`, `reasoning`, and `guard`. `DRY_RUN=1`, or a missing key, computes the decision and the quote and does not send the swap or the HCS message.
+
+**Verify on HashScan.** Account [0.0.11752243](https://hashscan.io/testnet/account/0.0.11752243) (`0x381c143ddd3fa36b1816642c70f836dd3f162370`). Topic [0.0.11752271](https://hashscan.io/testnet/topic/0.0.11752271). Router [0.0.19264](https://hashscan.io/testnet/contract/0.0.19264). A swap hash opens at `https://hashscan.io/testnet/transaction/<hash>`. The `/hedera` page reads the topic back from the mirror node. `?slide=1` enlarges the decision for a recording.
+
+One live decision and swap, with the server already running and the key set:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/hedera/dca
+```
+
+Quote and decision only, even when `DRY_RUN` is unset:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" "http://localhost:3000/api/hedera/dca?dry=1"
+```
+
+Approve a decision that is waiting:
+
+```bash
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" -H "content-type: application/json" -d '{"approve":true}' http://localhost:3000/api/hedera/dca
+```
+
+`/api/hedera/status` is public and does not swap. The daily cron is `0 16 * * *` UTC, beside the Sepolia keeper at 15:00 UTC.
+
+Env: `HEDERA_NETWORK`, `HEDERA_JSON_RPC_URL`, `HEDERA_MIRROR_URL`, `HEDERA_CHAIN_ID`, `HEDERA_API_URL`, `HEDERA_ROUTER_ID`, `HEDERA_WHBAR_TOKEN_ID`, `HEDERA_USDC_TOKEN_ID`, `HEDERA_USDC_DECIMALS`, `HEDERA_V1_POOL_ID`, `HEDERA_CANDLE_POOL_ID`, `HEDERA_LUCHO_ACCOUNT_ID`, `HEDERA_LUCHO_EVM_ADDRESS`, `HEDERA_LUCHO_PRIVATE_KEY` (server only), `HEDERA_DCA_TOPIC_ID`, `HEDERA_MAX_BUY_HBAR`, `HEDERA_MAX_DAY_HBAR`, `HEDERA_MONTHLY_BUDGET_HBAR`, `HEDERA_MAX_SLIPPAGE_BPS`, `HEDERA_FEE_RESERVE_HBAR`, `HEDERA_AVAILABLE_HBAR`, `HEDERA_DCA_REQUIRE_APPROVAL`, `HEDERA_WEIBAR_PER_TINYBAR`, `DRY_RUN`, plus the existing `CRON_SECRET`, `AI_GATEWAY_MODEL`, and `AI_GATEWAY_FALLBACK_MODEL`. Public ids above are the defaults. Only the key has to be set for a live swap. Do not put the key in the repo.
+
 ## How the prizes are used
 
 **ENS.** The app resolves `casaolarte.opentab.eth`, `lucho.casaolarte.opentab.eth`, `lacocina.opentab.eth`, and `diapershop.opentab.eth`. It does not pin those payout addresses. Lucho's name is meant to carry an ENSIP-26 `agent-context` record, and the shops carry an ENSIP-31 `payment-preference` for Circle USDC on Sepolia. The parent `opentab.eth` has no records.
