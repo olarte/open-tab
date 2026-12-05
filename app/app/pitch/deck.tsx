@@ -1,0 +1,129 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { DemoScreen } from '@/app/demo/screen'
+import { advancePitch, inputFromKey, slideFromHash, SLIDE_COUNT, type PitchState } from '@/lib/pitch/nav'
+import { FronteSlide, SystemSlide, TitleSlide } from './slides'
+
+const motion = `
+@keyframes pitch-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.pitch-in { animation: pitch-in 480ms cubic-bezier(.16,.84,.32,1) both; }
+.pitch-node { opacity: 0; transform: translateY(8px); }
+.pitch-node.on { opacity: 1; transform: none; transition: opacity 420ms cubic-bezier(.16,.84,.32,1), transform 420ms cubic-bezier(.16,.84,.32,1); }
+.pitch-arrow { opacity: 0; }
+.pitch-arrow.on { opacity: 1; transition: opacity 280ms ease; }
+.pitch-arrow.on path { stroke-dasharray: 64; stroke-dashoffset: 64; animation: pitch-draw 460ms cubic-bezier(.16,.84,.32,1) forwards; }
+@keyframes pitch-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pitch-in { animation: none; }
+  .pitch-node, .pitch-node.on, .pitch-arrow, .pitch-arrow.on { transition: none; }
+  .pitch-arrow.on path { animation: none; stroke-dashoffset: 0; }
+}
+`
+
+export function Deck() {
+  const [ready, setReady] = useState(false)
+  const [state, setState] = useState<PitchState>({ slide: 1, beat: 0 })
+  const origin = useRef<{ x: number; y: number } | null>(null)
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      const slide = slideFromHash(window.location.hash) ?? 1
+      setState({ slide, beat: 0 })
+      setReady(true)
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [])
+
+  useEffect(() => {
+    if (!ready) return
+    const next = `#${state.slide}`
+    if (window.location.hash === next) return
+    const url = `${window.location.pathname}${window.location.search}${next}`
+    window.history.replaceState(null, '', url)
+  }, [ready, state.slide])
+
+  useEffect(() => {
+    function onHash() {
+      const slide = slideFromHash(window.location.hash)
+      if (!slide) return
+      setState((current) => (current.slide === slide ? current : { slide, beat: 0 }))
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target
+      if (target instanceof HTMLElement) {
+        const tag = target.tagName
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return
+        if ((event.key === ' ' || event.key === 'Enter') && target.closest('a, button')) return
+      }
+      const input = inputFromKey(event.key)
+      if (!input) return
+      event.preventDefault()
+      setState((current) => advancePitch(current, input))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  function go(input: Parameters<typeof advancePitch>[1]) {
+    setState((current) => advancePitch(current, input))
+  }
+
+  const slide = ready ? state.slide : 1
+  const beat = ready ? state.beat : 0
+
+  return (
+    <div
+      className={`relative flex min-h-0 flex-1 flex-col bg-background-200 text-gray-1000 ${slide === 4 ? '' : 'cursor-pointer select-none'}`}
+      data-slide={slide}
+      data-beat={beat}
+      onPointerDown={(event) => {
+        origin.current = { x: event.clientX, y: event.clientY }
+      }}
+      onClick={(event) => {
+        if (slide === 4) return
+        const start = origin.current
+        if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) return
+        if (event.target instanceof Element && event.target.closest('a, button, input')) return
+        go('next')
+      }}
+    >
+      <style>{motion}</style>
+      <p className="sr-only" aria-live="polite">Slide {slide} of {SLIDE_COUNT}</p>
+      <div className="flex min-h-0 flex-1 flex-col">
+        {slide === 4 ? <DemoScreen /> : (
+          <div key={`${slide}-${beat === 0 ? 'open' : 'built'}`} className="pitch-in flex min-h-0 flex-1 flex-col">
+            {slide === 1 ? <TitleSlide /> : null}
+            {slide === 2 ? <FronteSlide /> : null}
+            {slide === 3 ? <SystemSlide beat={beat} /> : null}
+          </div>
+        )}
+      </div>
+      <nav className="pointer-events-none absolute inset-x-0 bottom-1 z-40 flex justify-center" aria-label="Slides">
+        <div className="pointer-events-auto flex items-center rounded-full border border-gray-400 bg-background/90 px-1 shadow-material">
+          {([1, 2, 3, 4] as const).map((number) => (
+            <button
+              key={number}
+              type="button"
+              aria-label={`Slide ${number}`}
+              aria-current={number === slide ? 'true' : undefined}
+              onClick={(event) => {
+                event.stopPropagation()
+                go(number)
+              }}
+              className="flex h-11 w-9 items-center justify-center"
+            >
+              <span className={`h-1.5 rounded-full ${number === slide ? 'w-5 bg-gray-1000' : 'w-1.5 bg-gray-500'}`} />
+            </button>
+          ))}
+        </div>
+      </nav>
+    </div>
+  )
+}

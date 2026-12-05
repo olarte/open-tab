@@ -15,7 +15,7 @@ function publishedCap(): number {
 export function CapBanner() {
   const path = usePathname()
   const [dollars, setDollars] = useState(publishedCap)
-  const hidden = path === '/demo'
+  const hidden = path === '/demo' || path === '/pitch'
 
   useEffect(() => {
     let cancelled = false
