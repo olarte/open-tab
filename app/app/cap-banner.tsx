@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { Note } from '@/components/ui'
 import { formatPaymentCap } from '@/lib/limits'
 
 function publishedCap(): number {
@@ -35,8 +36,10 @@ export function CapBanner() {
   if (hidden) return null
 
   return (
-    <p className="bg-amber-100 text-amber-950 text-center text-xs px-3 py-2">
-      Sepolia testnet demo. Test funds only. Not a real loan or an insurance policy. Each payment is capped at {formatPaymentCap(dollars)}.
-    </p>
+    <div className="px-3 py-2">
+      <Note>
+        Sepolia testnet demo. Test funds only. Not a real loan or an insurance policy. Each payment is capped at {formatPaymentCap(dollars)}.
+      </Note>
+    </div>
   )
 }

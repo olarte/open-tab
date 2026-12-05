@@ -1,26 +1,229 @@
 @import "tailwindcss";
 
+/* Geist color scales. 100–300 backgrounds, 400–600 borders, 700–800 solids, 900–1000 text. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  color-scheme: light;
+  --ds-background-100: #ffffff;
+  --ds-background-200: #fafafa;
+  --ds-gray-100: #f2f2f2;
+  --ds-gray-200: #ebebeb;
+  --ds-gray-300: #e6e6e6;
+  --ds-gray-400: #ebebeb;
+  --ds-gray-500: #c9c9c9;
+  --ds-gray-600: #a8a8a8;
+  --ds-gray-700: #8f8f8f;
+  --ds-gray-800: #7d7d7d;
+  --ds-gray-900: #4d4d4d;
+  --ds-gray-1000: #171717;
+  --ds-gray-alpha-100: rgba(0, 0, 0, 0.05);
+  --ds-gray-alpha-200: rgba(0, 0, 0, 0.08);
+  --ds-gray-alpha-400: rgba(0, 0, 0, 0.08);
+  --ds-gray-alpha-500: rgba(0, 0, 0, 0.21);
+  --ds-blue-100: #f0f7ff;
+  --ds-blue-200: #ebf5ff;
+  --ds-blue-700: #0072f5;
+  --ds-blue-800: #0062d1;
+  --ds-blue-900: #0068d6;
+  --ds-blue-1000: #00254d;
+  --ds-red-100: #fff0f0;
+  --ds-red-200: #ffebeb;
+  --ds-red-700: #e5484d;
+  --ds-red-900: #cb2a2f;
+  --ds-red-1000: #391417;
+  --ds-amber-100: #fff6e5;
+  --ds-amber-200: #fff4d6;
+  --ds-amber-700: #ffb224;
+  --ds-amber-900: #a35200;
+  --ds-amber-1000: #4e2009;
+  --ds-green-100: #effbef;
+  --ds-green-200: #ebfaeb;
+  --ds-green-700: #18794e;
+  --ds-green-900: #297a3a;
+  --ds-green-1000: #1b311e;
+  --ds-focus-ring: #0072f5;
+  --ds-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 4px rgba(0, 0, 0, 0.04);
+  --ds-shadow-md: 0 2px 4px rgba(0, 0, 0, 0.04), 0 4px 8px rgba(0, 0, 0, 0.06);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+    --ds-background-100: #0a0a0a;
+    --ds-background-200: #000000;
+    --ds-gray-100: #1a1a1a;
+    --ds-gray-200: #1f1f1f;
+    --ds-gray-300: #292929;
+    --ds-gray-400: #2e2e2e;
+    --ds-gray-500: #454545;
+    --ds-gray-600: #878787;
+    --ds-gray-700: #8f8f8f;
+    --ds-gray-800: #a1a1a1;
+    --ds-gray-900: #a1a1a1;
+    --ds-gray-1000: #ededed;
+    --ds-gray-alpha-100: rgba(255, 255, 255, 0.06);
+    --ds-gray-alpha-200: rgba(255, 255, 255, 0.09);
+    --ds-gray-alpha-400: rgba(255, 255, 255, 0.14);
+    --ds-gray-alpha-500: rgba(255, 255, 255, 0.24);
+    --ds-blue-100: #0f1c2e;
+    --ds-blue-200: #10233d;
+    --ds-blue-700: #0072f5;
+    --ds-blue-800: #52a8ff;
+    --ds-blue-900: #52a8ff;
+    --ds-blue-1000: #ebf6ff;
+    --ds-red-100: #2a1314;
+    --ds-red-200: #3c1618;
+    --ds-red-700: #e5484d;
+    --ds-red-900: #ff6166;
+    --ds-red-1000: #feecee;
+    --ds-amber-100: #291800;
+    --ds-amber-200: #331b00;
+    --ds-amber-700: #ffb224;
+    --ds-amber-900: #ffb224;
+    --ds-amber-1000: #fef3dc;
+    --ds-green-100: #0b2212;
+    --ds-green-200: #0f2e18;
+    --ds-green-700: #45a557;
+    --ds-green-900: #62c073;
+    --ds-green-1000: #e5fbea;
+    --ds-focus-ring: #52a8ff;
+    --ds-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --ds-shadow-md: 0 2px 8px rgba(0, 0, 0, 0.45);
   }
 }
 
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-background: var(--ds-background-100);
+  --color-background-200: var(--ds-background-200);
+  --color-gray-100: var(--ds-gray-100);
+  --color-gray-200: var(--ds-gray-200);
+  --color-gray-300: var(--ds-gray-300);
+  --color-gray-400: var(--ds-gray-400);
+  --color-gray-500: var(--ds-gray-500);
+  --color-gray-600: var(--ds-gray-600);
+  --color-gray-700: var(--ds-gray-700);
+  --color-gray-800: var(--ds-gray-800);
+  --color-gray-900: var(--ds-gray-900);
+  --color-gray-1000: var(--ds-gray-1000);
+  --color-blue-100: var(--ds-blue-100);
+  --color-blue-200: var(--ds-blue-200);
+  --color-blue-700: var(--ds-blue-700);
+  --color-blue-800: var(--ds-blue-800);
+  --color-blue-900: var(--ds-blue-900);
+  --color-blue-1000: var(--ds-blue-1000);
+  --color-red-100: var(--ds-red-100);
+  --color-red-200: var(--ds-red-200);
+  --color-red-700: var(--ds-red-700);
+  --color-red-900: var(--ds-red-900);
+  --color-red-1000: var(--ds-red-1000);
+  --color-amber-100: var(--ds-amber-100);
+  --color-amber-200: var(--ds-amber-200);
+  --color-amber-700: var(--ds-amber-700);
+  --color-amber-900: var(--ds-amber-900);
+  --color-amber-1000: var(--ds-amber-1000);
+  --color-green-100: var(--ds-green-100);
+  --color-green-200: var(--ds-green-200);
+  --color-green-700: var(--ds-green-700);
+  --color-green-900: var(--ds-green-900);
+  --color-green-1000: var(--ds-green-1000);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-material: var(--ds-shadow);
+  --shadow-material-md: var(--ds-shadow-md);
+}
+
+@utility text-heading-32 {
+  font-size: 32px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+@utility text-heading-24 {
+  font-size: 24px;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+}
+@utility text-heading-20 {
+  font-size: 20px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+@utility text-heading-16 {
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+@utility text-heading-14 {
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: -0.006em;
+  font-weight: 600;
+}
+@utility text-label-16 {
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  font-weight: 500;
+}
+@utility text-label-14 {
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: -0.006em;
+  font-weight: 500;
+}
+@utility text-label-13 {
+  font-size: 13px;
+  line-height: 1.55;
+  font-weight: 500;
+}
+@utility text-label-12 {
+  font-size: 12px;
+  line-height: 1.55;
+  font-weight: 500;
+}
+@utility text-copy-16 {
+  font-size: 16px;
+  line-height: 1.625;
+  letter-spacing: -0.01em;
+  font-weight: 400;
+}
+@utility text-copy-14 {
+  font-size: 14px;
+  line-height: 1.625;
+  letter-spacing: -0.006em;
+  font-weight: 400;
+}
+@utility text-copy-13 {
+  font-size: 13px;
+  line-height: 1.6;
+  font-weight: 400;
+}
+@utility num {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: var(--ds-background-200);
+  color: var(--ds-gray-1000);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--ds-focus-ring);
+  outline-offset: 2px;
 }
