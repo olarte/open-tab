@@ -4,11 +4,59 @@ import { createBlobMemoryStore, listNeeds, rememberNeed } from '../lib/agent/mem
 import { isModelBusy, withModelRetry } from '../lib/agent/retry'
 import { allowStored } from '../lib/rate-limit'
 import {
+  blobEtag,
   createBlobJsonStore,
   createMemoryJsonStore,
   StoreConflict,
   type BlobClient,
 } from '../lib/persist'
+
+test('a quoted or weak etag is stored bare', () => {
+  assert.equal(blobEtag('W/"abc123"'), 'abc123')
+  assert.equal(blobEtag('  "abc"  '), 'abc')
+  assert.equal(blobEtag(''), undefined)
+})
+
+test('blob update re-reads the etag after a conflict', async () => {
+  let stored = 'one'
+  let writes = 0
+  const seen: Array<string | undefined> = []
+  const client: BlobClient = {
+    async read() {
+      return { body: JSON.stringify({ n: writes }), etag: stored }
+    },
+    async write(_pathname, _body, etag) {
+      seen.push(etag)
+      writes += 1
+      if (writes < 3) {
+        stored = `etag-${writes}`
+        throw new StoreConflict()
+      }
+    },
+  }
+  const saved = await createBlobJsonStore(client).update('ledger', (current) => ({
+    ...(current as object),
+    wrote: true,
+  }))
+  assert.equal(writes, 3)
+  assert.deepEqual(seen, ['one', 'etag-1', 'etag-2'])
+  assert.equal((saved as { wrote: boolean }).wrote, true)
+})
+
+test('blob update stops after four conflicts', async () => {
+  let reads = 0
+  const client: BlobClient = {
+    async read() {
+      reads += 1
+      return { body: '{}', etag: `etag-${reads}` }
+    },
+    async write() {
+      throw new StoreConflict()
+    },
+  }
+  await assert.rejects(() => createBlobJsonStore(client).update('ledger', () => ({ a: 1 })), StoreConflict)
+  assert.equal(reads, 4)
+})
 
 test('blob memory retries one conflicting write', async () => {
   const rows = new Map<string, { body: string; etag: string }>()

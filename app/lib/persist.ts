@@ -5,8 +5,10 @@ import path from 'node:path'
  * Small JSON documents for family memory and the chat rate limit.
  * Upstash when its REST env is set, otherwise Vercel Blob when
  * BLOB_READ_WRITE_TOKEN is set, otherwise one local file.
- * Blob writes use ifMatch and retry once, which is enough for a demo
- * if two instances touch the same key.
+ * Blob writes use ifMatch. The etag comes from head(), which is the
+ * store etag put() compares. The download etag from get() does not match
+ * it, so an update of an existing file would fail every time.
+ * A conflict re-reads that etag and retries, up to four attempts.
  */
 
 export class StoreConflict extends Error {
@@ -140,6 +142,15 @@ function blobPath(key: string): string {
   return `opentab/${safe || 'item'}.json`
 }
 
+const BLOB_ATTEMPTS = 4
+
+/** Store etags are compared without the HTTP weak-prefix or quotes. */
+export function blobEtag(value: string | null | undefined): string | undefined {
+  if (!value) return undefined
+  const stripped = value.trim().replace(/^W\//i, '').replace(/^"+|"+$/g, '')
+  return stripped || undefined
+}
+
 export function createBlobJsonStore(client: BlobClient): JsonStore {
   return {
     read(key) {
@@ -151,16 +162,15 @@ export function createBlobJsonStore(client: BlobClient): JsonStore {
     update(key, mutate) {
       return locked(key, async () => {
         const pathname = blobPath(key)
-        let record = await client.read(pathname)
-        for (let attempt = 0; attempt < 2; attempt++) {
+        for (let attempt = 0; attempt < BLOB_ATTEMPTS; attempt += 1) {
+          const record = await client.read(pathname)
           const current = record ? parseJson(record.body) : null
           const next = mutate(current)
           try {
-            await client.write(pathname, JSON.stringify(next), record?.etag)
+            await client.write(pathname, JSON.stringify(next), blobEtag(record?.etag))
             return next
           } catch (error) {
-            if (attempt === 1 || !(error instanceof StoreConflict)) throw error
-            record = await client.read(pathname)
+            if (!(error instanceof StoreConflict) || attempt === BLOB_ATTEMPTS - 1) throw error
           }
         }
         throw new StoreConflict()
@@ -174,17 +184,31 @@ export function isConflictError(error: unknown): boolean {
   return /412|precondition|if-match|etag|condition/i.test(message)
 }
 
+function missingBlob(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const row = error as { name?: string; message?: string }
+  return row.name === 'BlobNotFoundError' || /blob not found|\b404\b/i.test(row.message || '')
+}
+
 export function vercelBlobClient(token: string): BlobClient {
   return {
     async read(pathname) {
-      const { get } = await import('@vercel/blob')
+      const { get, head } = await import('@vercel/blob')
+      let etag: string | undefined
+      try {
+        const meta = await head(pathname, { token })
+        etag = blobEtag(meta.etag)
+      } catch (error) {
+        if (missingBlob(error)) return null
+      }
       const result = await get(pathname, { access: 'private', token, useCache: false })
       if (!result || result.statusCode !== 200 || !result.stream) return null
       const body = await new Response(result.stream).text()
-      return { body, etag: result.blob.etag }
+      return { body, etag: etag || blobEtag(result.blob.etag) }
     },
     async write(pathname, body, etag) {
       const { put } = await import('@vercel/blob')
+      const match = blobEtag(etag)
       try {
         await put(pathname, body, {
           access: 'private',
@@ -193,7 +217,7 @@ export function vercelBlobClient(token: string): BlobClient {
           allowOverwrite: true,
           contentType: 'application/json',
           cacheControlMaxAge: 60,
-          ...(etag ? { ifMatch: etag } : {}),
+          ...(match ? { ifMatch: match } : {}),
         })
       } catch (error) {
         if (isConflictError(error)) throw new StoreConflict()
