@@ -71,6 +71,7 @@ contract AgentCoverTest is Test {
         cover.setLender(lender);
         cover.setReporter(reporter, true);
         cover.setUnderwriting(agent, 500, CREDIT, BUDGET);
+        cover.setHousehold(underwriter, true);
         vm.stopPrank();
 
         usdc.mint(underwriter, 1_000_000000);
@@ -282,6 +283,77 @@ contract AgentCoverTest is Test {
         assertEq(cover.collateralOf(agent), 0);
     }
 
+    function test_OutsiderDepositReverts() public {
+        vm.startPrank(outsider);
+        usdc.approve(address(cover), 1_000000);
+        vm.expectRevert(abi.encodeWithSelector(AgentCover.NotHousehold.selector, outsider));
+        cover.deposit(1_000000);
+        vm.stopPrank();
+        assertEq(cover.totalAssets(), 0);
+    }
+
+    function test_HouseholdDepositEarnsPremium() public {
+        _deposit(10_000000);
+        _open(1, 1_000000);
+        vm.prank(lender);
+        cover.releaseCoverage(1, true);
+
+        uint256 shares = cover.sharesOf(underwriter);
+        vm.prank(underwriter);
+        uint256 out = cover.withdraw(shares);
+        // Score 500 is 100 bps, so a $1 tab adds $0.01 to the pool.
+        assertEq(out, 10_000000 + 10000);
+    }
+
+    function test_DeregisteredHouseholdCanStillWithdraw() public {
+        _deposit(10_000000);
+        vm.prank(attester);
+        cover.setHousehold(underwriter, false);
+        assertFalse(cover.isHousehold(underwriter));
+
+        vm.prank(underwriter);
+        uint256 out = cover.withdraw(10_000000);
+        assertEq(out, 10_000000);
+        assertEq(cover.sharesOf(underwriter), 0);
+
+        vm.startPrank(underwriter);
+        usdc.approve(address(cover), 1_000000);
+        vm.expectRevert(abi.encodeWithSelector(AgentCover.NotHousehold.selector, underwriter));
+        cover.deposit(1_000000);
+        vm.stopPrank();
+    }
+
+    function test_DepositForAnotherAccountRequiresBothHouseholds() public {
+        address peer = address(0x1111);
+        vm.prank(attester);
+        cover.setHousehold(peer, true);
+
+        vm.startPrank(outsider);
+        usdc.approve(address(cover), 1_000000);
+        vm.expectRevert(abi.encodeWithSelector(AgentCover.NotHousehold.selector, outsider));
+        cover.deposit(1_000000, peer);
+        vm.stopPrank();
+
+        vm.startPrank(underwriter);
+        usdc.approve(address(cover), 1_000000);
+        vm.expectRevert(abi.encodeWithSelector(AgentCover.NotHousehold.selector, outsider));
+        cover.deposit(1_000000, outsider);
+        vm.stopPrank();
+
+        vm.startPrank(underwriter);
+        cover.deposit(1_000000, peer);
+        vm.stopPrank();
+        assertEq(cover.sharesOf(peer), 1_000000);
+        assertEq(cover.sharesOf(underwriter), 0);
+    }
+
+    function test_SetAgentAccountsRegistersTheHousehold() public {
+        address home = address(0x2222);
+        vm.prank(attester);
+        cover.setAgentAccounts(agent, home, address(0));
+        assertTrue(cover.isHousehold(home));
+    }
+
     function _deposit(uint256 amount) internal {
         vm.startPrank(underwriter);
         usdc.approve(address(cover), amount);
@@ -337,6 +409,7 @@ contract AgentCoverCreditTest is Test {
         cover.setLender(address(credit));
         cover.setReporter(address(checkout), true);
         cover.setUnderwriting(agent, 500, 40_000000, 20_000000);
+        cover.setHousehold(funder, true);
         vm.stopPrank();
 
         usdc.mint(funder, 500_000000);

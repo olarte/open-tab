@@ -10,9 +10,14 @@ import {AumOracle} from "./AumOracle.sol";
  * @notice Peer-to-peer cover for an AI agent's short loans.
  * @dev This is a testnet prototype, not a regulated insurance policy.
  *
- * Anyone can deposit USDC and receive pool shares. Premiums stay in the pool,
- * so a share is worth more after premiums and less after a payout. An underwriter
- * can withdraw only the unlocked part. USDC that backs an open loan stays put.
+ * Only a registered household can deposit. Households are BasicAccount-style
+ * smart accounts. `deposit` pulls USDC from the caller and mints the shares to
+ * that same account, which is how a BasicAccount calls this contract. A second
+ * form, `deposit(assets, receiver)`, still pulls USDC from the caller and mints
+ * to `receiver`; both addresses must be registered households. Premiums stay in
+ * the pool, so a share is worth more after premiums and less after a payout.
+ * Withdrawal stays open to whoever already holds shares, including a household
+ * the attester later removes. USDC that backs an open loan stays put.
  *
  * The handler's collateral sits beside the pool. On a default it is paid to the
  * lender first. The pool pays whatever loss is left, up to the cash it holds.
@@ -103,8 +108,13 @@ contract AgentCover is IAgentCover {
     uint256 public totalPremiums;
     uint256 public totalPayouts;
     mapping(address => uint256) public sharesOf;
+    /// @notice Attester-managed pool peers. A household BasicAccount is registered, not its owner EOA.
+    mapping(address => bool) public isHousehold;
+
+    error NotHousehold(address account);
 
     event AttesterSet(address indexed attester);
+    event HouseholdSet(address indexed household, bool allowed);
     event LenderSet(address indexed lender);
     event ReporterSet(address indexed reporter, bool allowed);
     event UnderwritingSet(address indexed agent, uint256 initialScore, uint256 creditLimit, uint256 monthlyBudget);
@@ -192,15 +202,31 @@ contract AgentCover is IAgentCover {
     }
 
     /**
+     * @notice Allow or remove a household as a pool peer.
+     * @dev The address is the household account that will call `deposit`, not the owner's EOA.
+     *      Removing a household does not take away shares it already holds.
+     */
+    function setHousehold(address household, bool allowed) external onlyAttester {
+        require(household != address(0), "Invalid household");
+        isHousehold[household] = allowed;
+        emit HouseholdSet(household, allowed);
+    }
+
+    /**
      * @notice Link the household account and RoundUpVault used to measure AUM.
      * @dev The agent address itself is the agent wallet. Passing the zero vault
-     *      counts cash only. Does not reset score history.
+     *      counts cash only. Does not reset score history. The household account
+     *      is registered as a pool peer so it can deposit.
      */
     function setAgentAccounts(address agent, address household, address vault) external onlyAttester {
         require(profiles[agent].exists, "Unknown agent");
         require(household != address(0), "Household required");
         agentAccounts[agent] = AgentAccounts({household: household, vault: vault});
         emit AgentAccountsSet(agent, household, vault);
+        if (!isHousehold[household]) {
+            isHousehold[household] = true;
+            emit HouseholdSet(household, true);
+        }
     }
 
     /// @notice Uniswap v3 factory used to price vault stock holdings.
@@ -257,7 +283,23 @@ contract AgentCover is IAgentCover {
         emit CollateralWithdrawn(agent, to, amount);
     }
 
+    /**
+     * @notice Deposit USDC and take the shares on this same account.
+     * @dev A household BasicAccount is the caller, so `msg.sender` is both the
+     *      payer and the share receiver. That account must be registered.
+     */
     function deposit(uint256 assets) external returns (uint256 shares) {
+        return deposit(assets, msg.sender);
+    }
+
+    /**
+     * @notice Pull USDC from the caller and mint shares to `receiver`.
+     * @dev Both must be registered households. The live app has no deposit router:
+     *      the household account calls `deposit(uint256)` itself.
+     */
+    function deposit(uint256 assets, address receiver) public returns (uint256 shares) {
+        if (!isHousehold[msg.sender]) revert NotHousehold(msg.sender);
+        if (!isHousehold[receiver]) revert NotHousehold(receiver);
         require(assets > 0, "Amount required");
         if (totalAssets == 0) {
             totalShares = 0;
@@ -269,10 +311,11 @@ contract AgentCover is IAgentCover {
         require(usdc.transferFrom(msg.sender, address(this), assets), "Deposit failed");
         totalAssets += assets;
         totalShares += shares;
-        sharesOf[msg.sender] += shares;
-        emit Deposited(msg.sender, assets, shares);
+        sharesOf[receiver] += shares;
+        emit Deposited(receiver, assets, shares);
     }
 
+    /// @notice Pay unlocked USDC to the share holder. Registration is not required.
     function withdraw(uint256 shares) external returns (uint256 assetsOut) {
         require(shares > 0 && shares <= sharesOf[msg.sender], "Bad shares");
         require(totalShares > 0 && totalAssets > 0, "Empty pool");

@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 /**
  * @title IAgentCover
- * @notice What OpenTabCredit and OpenTabCheckout call on the peer pool.
+ * @notice What OpenTabCredit and OpenTabCheckout call on the household pool.
  */
 interface IAgentCover {
     function quote(address agent, uint256 amount)

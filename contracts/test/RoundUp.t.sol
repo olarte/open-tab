@@ -283,6 +283,7 @@ contract RoundUpCheckoutTest is Test {
         cover.setLender(address(credit));
         cover.setReporter(address(checkout), true);
         cover.setUnderwriting(agent, 500, 40_000000, 20_000000);
+        cover.setHousehold(funder, true);
         vault.setCheckout(address(checkout));
         vault.setRoundUp(family, true, 1_000000, 1_000000);
         vm.stopPrank();
