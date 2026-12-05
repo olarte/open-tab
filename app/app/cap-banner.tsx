@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { formatPaymentCap } from '@/lib/limits'
 
 function publishedCap(): number {
@@ -11,7 +12,9 @@ function publishedCap(): number {
 }
 
 export function CapBanner() {
+  const path = usePathname()
   const [dollars, setDollars] = useState(publishedCap)
+  const hidden = path === '/demo'
 
   useEffect(() => {
     let cancelled = false
@@ -28,6 +31,8 @@ export function CapBanner() {
       cancelled = true
     }
   }, [])
+
+  if (hidden) return null
 
   return (
     <p className="bg-amber-100 text-amber-950 text-center text-xs px-3 py-2">
