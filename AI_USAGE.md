@@ -22,6 +22,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - WhatsApp bridge QR PNG, group listing without forwarding, and the AgentCover insurance sentence |
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - AgentCover deposits limited to registered households, and a script that points the existing Credit at a new pool |
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - /demo split screen for the recording, and tab purchases routed through drawForAgent |
+| Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Geist type, color, and local components across every page, including the mobile bottom bar and the stacked demo |
 
 ## Files with substantial AI-written code
 
@@ -103,6 +104,10 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | app/lib/agent/retry.ts | One busy-model retry, then AI_GATEWAY_FALLBACK_MODEL. Skips the retry after a transaction was sent | Pending Ze review |
 | app/lib/agent/history/scan.ts | Newest-first Checkout log windows of at most 10,000 blocks, from the deploy block | Pending Ze review |
 | app/lib/agent/deadline.ts | 12 second tool deadline and a 36 second turn deadline so the chat route answers before 60 seconds | Pending Ze review |
+| app/app/globals.css | Geist gray, background, and accent tokens, the type scale, and light and dark from the system setting | Pending Ze review |
+| app/components/ui.tsx | Local Button, Badge, Card, Input, Tabs, Note, Status dot, Spinner, Skeleton, and Entity rows | Pending Ze review |
+| app/components/shell.tsx | Desktop top nav and a phone bottom bar. Chat and the demo stay full screen | Pending Ze review |
+| docs/screenshots/ | Chat, demo, insurance, and shop at a phone width and a desktop width | Pending Ze review |
 
 ## Prompts and specs in this repo
 
