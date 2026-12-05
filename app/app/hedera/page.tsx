@@ -59,6 +59,24 @@ function txLink(tx: unknown): string | null {
   return `https://hashscan.io/testnet/transaction/${encodeURIComponent(tx)}`
 }
 
+function deciderLabel(decision: DcaRun): string {
+  const by = decision.decidedBy ?? (decision.model.source === 'baseline' ? 'baseline' : 'model')
+  if (by === 'model') return `Decided by: ${decision.modelName || 'model'}`
+  return 'Baseline rule'
+}
+
+function messageDecider(parsed: Record<string, unknown> | null): string | null {
+  if (!parsed || !parsed.decision || typeof parsed.decision !== 'object') return null
+  const decision = parsed.decision as { decidedBy?: unknown; modelName?: unknown; source?: unknown }
+  const by = decision.decidedBy ?? decision.source
+  if (by === 'model') {
+    const name = typeof decision.modelName === 'string' && decision.modelName ? decision.modelName : 'model'
+    return `Decided by: ${name}`
+  }
+  if (by === 'baseline') return 'Baseline rule'
+  return null
+}
+
 export default function HederaPage() {
   const [status, setStatus] = useState<Status | null>(null)
   const [error, setError] = useState('')
@@ -162,7 +180,14 @@ export default function HederaPage() {
           <Card className="p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-label-12 text-gray-900">Lucho&apos;s decision</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-label-12 text-gray-900">Lucho&apos;s decision</p>
+                  {decision ? (
+                    <Badge tone={decision.decidedBy === 'model' || (decision.decidedBy == null && decision.model.source !== 'baseline') ? 'blue' : 'amber'}>
+                      {deciderLabel(decision)}
+                    </Badge>
+                  ) : null}
+                </div>
                 <p className={slide ? 'mt-2 text-[clamp(32px,4vw,52px)] font-semibold tracking-[-0.03em]' : 'text-heading-32 mt-1'}>
                   {decision ? `${decision.action === 'buy' ? 'Buy' : 'Skip'} ${decision.action === 'buy' ? `${decision.amountInHbar} HBAR` : ''}` : 'No decision yet'}
                 </p>
@@ -227,6 +252,7 @@ export default function HederaPage() {
               {status.messages.map((entry) => {
                 const parsed = entry.parsed
                 const link = txLink(parsed?.tx)
+                const who = messageDecider(parsed)
                 return (
                   <li key={`${entry.sequence}-${entry.at}`} className="py-3">
                     <p className="text-label-14">#{entry.sequence} {String(parsed?.action || 'message')} · {entry.at ? entry.at.slice(0, 19).replace('T', ' ') : ''}</p>
@@ -235,8 +261,12 @@ export default function HederaPage() {
                       {parsed?.amountOut ? ` → ${String(parsed.amountOut)} base units` : ''}
                       {typeof parsed?.reasoning === 'string' ? `. ${parsed.reasoning}` : ''}
                     </p>
+                    {who ? <p className="text-copy-13 text-gray-900">{who}</p> : null}
                     {typeof parsed?.guard === 'string' ? <p className="text-copy-13 text-gray-900">Guard: {parsed.guard}</p> : null}
-                    {link ? <a className="text-label-13 text-blue-900 break-all" href={link}>Transaction</a> : null}
+                    <p className="mt-1 flex flex-wrap gap-3">
+                      {entry.hashscan ? <a className="text-label-13 text-blue-900" href={entry.hashscan}>Message on HashScan</a> : null}
+                      {link ? <a className="text-label-13 text-blue-900 break-all" href={link}>Transaction</a> : null}
+                    </p>
                   </li>
                 )
               })}
