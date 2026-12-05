@@ -75,6 +75,7 @@ function shell(input: {
   baseline: SideDecision
   model: SideDecision
   guard: string
+  modelError?: string | null
   signal: PublicSignal | null
   quoteOut: bigint | null
   txHash: string | null
@@ -98,6 +99,8 @@ function shell(input: {
     baseline: input.baseline,
     model: input.model,
     guard: input.guard,
+    modelError: input.modelError ?? null,
+    ledgerSaved: true,
     quoteOut: input.quoteOut === null ? null : input.quoteOut.toString(),
     quoteOutDisplay: input.quoteOut === null ? null : formatTokenUnits(input.quoteOut, cfg.usdcDecimals),
     txHash: input.txHash,
@@ -106,6 +109,16 @@ function shell(input: {
     signal: input.signal,
     caps: input.caps,
     at: new Date().toISOString(),
+  }
+}
+
+async function remember(run: DcaRun, mutate: Parameters<typeof writeLedger>[0]): Promise<DcaRun> {
+  try {
+    await writeLedger(mutate)
+    return { ...run, ledgerSaved: true }
+  } catch (error) {
+    console.error('hedera ledger save failed', publicError(error))
+    return { ...run, ledgerSaved: false }
   }
 }
 
@@ -165,6 +178,7 @@ export async function runSmartDca(options?: {
     baseline,
     model,
     guard: guarded.note,
+    modelError: choice.modelError,
     signal,
     caps: viewCaps,
   }
@@ -182,8 +196,7 @@ export async function runSmartDca(options?: {
       txHash: null,
       hcs: logged,
     })
-    await writeLedger((current) => ({ ...current, last: run, pending: null }))
-    return run
+    return remember(run, (current) => ({ ...current, last: run, pending: null }))
   }
 
   let quoted: bigint | null = null
@@ -201,8 +214,7 @@ export async function runSmartDca(options?: {
       txHash: null,
       hcs: { status: 'not submitted', sequence: null, topic: cfg.topicId || null, hashscan: cfg.topicId ? hashscanTopic(cfg.network, cfg.topicId) : null },
     })
-    await writeLedger((current) => ({ ...current, last: run }))
-    return run
+    return remember(run, (current) => ({ ...current, last: run }))
   }
 
   if (dry || !cfg.keyConfigured) {
@@ -221,8 +233,7 @@ export async function runSmartDca(options?: {
       txHash: null,
       hcs: logged,
     })
-    await writeLedger((current) => ({ ...current, last: run }))
-    return run
+    return remember(run, (current) => ({ ...current, last: run }))
   }
 
   if (cfg.requireApproval) {
@@ -248,8 +259,7 @@ export async function runSmartDca(options?: {
       txHash: null,
       hcs: { status: 'not submitted until approved', sequence: null, topic: cfg.topicId || null, hashscan: cfg.topicId ? hashscanTopic(cfg.network, cfg.topicId) : null },
     })
-    await writeLedger((current) => ({ ...current, last: run, pending }))
-    return run
+    return remember(run, (current) => ({ ...current, last: run, pending }))
   }
 
   return sendBuy({
@@ -286,6 +296,7 @@ function messageOf(
     avg30: signal.avg30,
     vol: signal.vol,
     drawdown: signal.drawdown,
+    poolSpot: signal.poolSpot,
     baseline: choice.baseline.action,
     model: choice.model.action,
     source: choice.model.source,
@@ -316,8 +327,7 @@ async function sendBuy(input: {
       txHash: null,
       hcs: { status: 'not submitted', sequence: null, topic: input.cfg.topicId || null, hashscan: null },
     })
-    await writeLedger((current) => ({ ...current, last: run }))
-    return run
+    return remember(run, (current) => ({ ...current, last: run }))
   }
   try {
     const swapped = await executeSwap({ amountInTinybar: input.amount, slippageBps: input.slippage })
@@ -340,13 +350,12 @@ async function sendBuy(input: {
       txHash: swapped.hash,
       hcs: logged,
     })
-    await writeLedger((current) => ({
+    return remember(run, (current) => ({
       ...current,
       last: run,
       pending: null,
       spentTinybar: ok ? (BigInt(current.spentTinybar || '0') + input.amount).toString() : current.spentTinybar,
     }))
-    return run
   } catch (error) {
     const run = shell({
       ...input.common,
@@ -359,8 +368,7 @@ async function sendBuy(input: {
       txHash: null,
       hcs: { status: 'not submitted', sequence: null, topic: input.cfg.topicId || null, hashscan: input.cfg.topicId ? hashscanTopic(input.cfg.network, input.cfg.topicId) : null },
     })
-    await writeLedger((current) => ({ ...current, last: run }))
-    return run
+    return remember(run, (current) => ({ ...current, last: run }))
   }
 }
 
@@ -402,8 +410,7 @@ async function approvePending(cfg: HederaConfig, dry: boolean, abortSignal?: Abo
   }
   const created = Date.parse(pending.createdAt)
   if (!approvalStillOpen(created, Date.now())) {
-    await writeLedger((current) => ({ ...current, pending: null }))
-    return shell({
+    const run = shell({
       cfg,
       dry,
       status: 'failed',
@@ -424,6 +431,7 @@ async function approvePending(cfg: HederaConfig, dry: boolean, abortSignal?: Abo
       hcs: { status: 'not submitted', sequence: null, topic: cfg.topicId || null, hashscan: null },
       caps: emptyCaps,
     })
+    return remember(run, (current) => ({ ...current, pending: null }))
   }
   const signal = await loadSignal()
   const amount = BigInt(pending.amountTinybar)
@@ -447,6 +455,7 @@ async function approvePending(cfg: HederaConfig, dry: boolean, abortSignal?: Abo
       signalsUsed: pending.signalsUsed,
       note: pending.guard,
     },
+    modelError: null,
   }
   const common = {
     cfg,
@@ -479,8 +488,7 @@ async function approvePending(cfg: HederaConfig, dry: boolean, abortSignal?: Abo
       txHash: null,
       hcs: { status: dry ? 'not submitted (dry run)' : 'not submitted (no key)', sequence: null, topic: cfg.topicId || null, hashscan: cfg.topicId ? hashscanTopic(cfg.network, cfg.topicId) : null },
     })
-    await writeLedger((current) => ({ ...current, last: run }))
-    return run
+    return remember(run, (current) => ({ ...current, last: run }))
   }
   return sendBuy({ cfg, dry: false, amount, slippage: pending.maxSlippageBps, common, choice, signal, abortSignal })
 }

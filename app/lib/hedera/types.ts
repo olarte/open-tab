@@ -10,6 +10,8 @@ export type PublicSignal = {
   drawdown: number
   hbarUsd: number
   closes: number[]
+  /** Latest synthetic pool conversion. The swap venue, not the size. */
+  poolSpot: number
   source: string
   stale: boolean
   note: string
@@ -38,6 +40,10 @@ export type DcaRun = {
   baseline: SideDecision
   model: SideDecision
   guard: string
+  /** Why the model call failed, when the baseline was used instead. */
+  modelError: string | null
+  /** False when the decision finished and the ledger write did not. */
+  ledgerSaved: boolean
   quoteOut: string | null
   quoteOutDisplay: string | null
   txHash: string | null

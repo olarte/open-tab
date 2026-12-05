@@ -27,6 +27,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Fronte home screen and navy wordmark on the pitch, inverted in dark mode |
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Pitch title shortened to “Agentic buy-now-pay-later”, with the Fronte mark left on slide 2 |
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Hedera Smart DCA: price and volatility sizing, SaucerSwap V1 swap, HCS decision log, /hedera page |
+| Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Hedera ledger retry on a fresh Blob etag, model error in the decision, and HBAR/USD from the mirror node as the size |
 
 ## Files with substantial AI-written code
 
@@ -103,7 +104,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | contracts/test/AgentCoverAum.t.sol | Cash sources, TWAP versus spot, cap, and score movement | Pending Ze review |
 | app/lib/catalog.ts | Added small demo items (meal, pantry staples, diaper sample, wipes) and kept the larger ones | Pending Ze review |
 | app/app/cap-banner.tsx | Banner reads GET /api/limits, then NEXT_PUBLIC_MAX_PAYMENT_USDC, then $5 | Pending Ze review |
-| app/lib/persist.ts | JSON store: Upstash, then Vercel Blob, then a file. Blob retries one etag conflict | Pending Ze review |
+| app/lib/persist.ts | JSON store: Upstash, then Vercel Blob, then a file. Blob updates use the head() etag and retry a conflict | Pending Ze review |
 | app/lib/rate-limit.ts | Chat and WhatsApp sliding window on that store, with the in-memory window as a fallback | Pending Ze review |
 | app/lib/agent/retry.ts | One busy-model retry, then AI_GATEWAY_FALLBACK_MODEL. Skips the retry after a transaction was sent | Pending Ze review |
 | app/lib/agent/history/scan.ts | Newest-first Checkout log windows of at most 10,000 blocks, from the deploy block | Pending Ze review |
@@ -117,7 +118,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | app/app/pitch/diagram.tsx | System diagram that appears one box per click | Pending Ze review |
 | docs/screenshots/pitch-*.png | Desktop frames of the four slides, with the diagram fully built | Pending Ze review |
 | app/public/pitch/ | Fronte home screen and the navy wordmark used on the opening slides | Pending Ze review |
-| app/lib/hedera/ | Testnet config, signal math, spending guard, SaucerSwap V1 quote and swap, HCS log | Pending Ze review |
+| app/lib/hedera/ | Testnet config, mirror HBAR/USD sizing, spending guard, SaucerSwap V1 quote and swap, HCS log | Pending Ze review |
 | app/app/api/hedera/ | Cron-protected DCA run and a public status read | Pending Ze review |
 | app/app/hedera/ | Signals, decision, caps, HashScan swaps, and the mirror-node HCS log | Pending Ze review |
 | app/test/hedera-dca.test.ts | Baseline sizing, the spending guard, the V1 selector, and the HCS message | Pending Ze review |

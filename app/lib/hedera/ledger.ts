@@ -3,6 +3,7 @@ import 'server-only'
 import path from 'node:path'
 import { createFileJsonStore, durableJsonStore, type JsonStore } from '../persist'
 import type { DcaRun, PendingSwap } from './types'
+import { publicError } from './units'
 
 const KEY = 'hedera-dca'
 
@@ -35,7 +36,12 @@ function readSaved(value: unknown): Saved {
 }
 
 export async function readLedger(): Promise<Saved> {
-  return readSaved(await store().read(KEY))
+  try {
+    return readSaved(await store().read(KEY))
+  } catch (error) {
+    console.error('hedera ledger read failed', publicError(error))
+    return empty()
+  }
 }
 
 export async function writeLedger(mutate: (current: Saved) => Saved): Promise<Saved> {

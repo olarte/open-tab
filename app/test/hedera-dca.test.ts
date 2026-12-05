@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { approvalStillOpen, guardProposal, type Caps } from '../lib/hedera/guard'
 import { hederaConfig } from '../lib/hedera/config'
 import { buildDecisionMessage } from '../lib/hedera/message'
+import { exchangeRateUsd } from '../lib/hedera/signals'
 import { baselineBuy, summarizeHourly, summarizePrices } from '../lib/hedera/math'
 import { v1RouterAbi } from '../lib/hedera/quote'
 import {
@@ -93,11 +94,12 @@ test('the HCS message keeps the smoke-swap keys and stays one line', () => {
     amountOut: '2447224',
     tx: '0xabc',
     hbarUsd: 0.045407,
-    spot: 0.63,
-    avg7: 0.6,
-    avg30: 0.55,
+    spot: 0.045407,
+    avg7: 0.05,
+    avg30: 0.055,
     vol: 0.02,
     drawdown: 0.1,
+    poolSpot: 0.63,
     baseline: 'buy',
     model: 'buy',
     source: 'model',
@@ -116,6 +118,8 @@ test('the HCS message keeps the smoke-swap keys and stays one line', () => {
   assert.equal(parsed.tx, '0xabc')
   assert.equal((parsed.decision as { source: string }).source, 'model')
   assert.equal((parsed.signals as { hbarUsd: number }).hbarUsd, 0.045407)
+  assert.equal((parsed.signals as { spot: number }).spot, 0.045407)
+  assert.equal((parsed.signals as { poolSpot: number }).poolSpot, 0.63)
   assert.ok(typeof parsed.reasoning === 'string')
   assert.equal(parsed.guard, 'Within caps.')
 })
@@ -139,6 +143,21 @@ test('a private key in an error string is not returned', () => {
   const scrubbed = publicError(new Error(`signer ${key} failed`))
   assert.equal(scrubbed.includes(key), false)
   assert.match(scrubbed, /redacted/)
+})
+
+test('the mirror exchange rate is dollars per HBAR', () => {
+  assert.equal(
+    exchangeRateUsd({ current_rate: { cent_equivalent: 139760, hbar_equivalent: 30000 } }),
+    139760 / 30000 / 100,
+  )
+  assert.equal(exchangeRateUsd({}), 0)
+})
+
+test('a gateway error keeps its status and drops secrets', () => {
+  const scrubbed = publicError({ status: 401, message: 'bad bearer sk-live-abcdefghijk token' })
+  assert.match(scrubbed, /401/)
+  assert.equal(scrubbed.includes('sk-live'), false)
+  assert.match(scrubbed, /bearer \[redacted\]/)
 })
 
 test('model amounts in HBAR and in tinybars both parse', () => {

@@ -14,6 +14,7 @@ export type DecisionMessage = {
   avg30: number
   vol: number
   drawdown: number
+  poolSpot: number
   baseline: 'buy' | 'skip'
   model: 'buy' | 'skip'
   source: 'model' | 'baseline'
@@ -43,6 +44,7 @@ export function buildDecisionMessage(input: DecisionMessage): string {
       avg30: round(input.avg30),
       vol: round(input.vol),
       drawdown: round(input.drawdown),
+      poolSpot: round(input.poolSpot),
     },
     decision: {
       baseline: input.baseline,

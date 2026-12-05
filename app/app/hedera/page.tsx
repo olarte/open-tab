@@ -31,7 +31,7 @@ type Status = {
 }
 
 function Spark({ values }: { values: number[] }) {
-  if (values.length < 2) return <p className="text-copy-14 text-gray-900">No candle history yet.</p>
+  if (values.length < 2) return <p className="text-copy-14 text-gray-900">No HBAR/USD history yet.</p>
   const min = Math.min(...values)
   const max = Math.max(...values)
   const span = max - min || 1
@@ -124,16 +124,19 @@ export default function HederaPage() {
             <Card className="p-4">
               <p className="text-label-12 text-gray-900">Signals</p>
               <p className="text-heading-24 mt-1">HBAR/USD {signal?.hbarUsd ? `$${money(signal.hbarUsd)}` : '—'}</p>
-              <p className="text-copy-14 mt-1 text-gray-900">Mirror-node exchange rate. Not the pool price.</p>
+              <p className="text-copy-14 mt-1 text-gray-900">Mirror-node exchange rate. This is the price the buy is sized from.</p>
               <div className="mt-4 text-gray-1000">
                 <Spark values={signal?.closes ?? []} />
               </div>
               <p className="text-copy-14 text-gray-900">
-                Pool {status.candlePoolId} conversion, hourly. Spot {money(signal?.spot ?? 0)} · 7d {money(signal?.avg7 ?? 0)} · 30d {money(signal?.avg30 ?? 0)}
+                Spot ${money(signal?.spot ?? 0)} · 7d ${money(signal?.avg7 ?? 0)} · 30d ${money(signal?.avg30 ?? 0)}
               </p>
               <p className="text-copy-14 text-gray-900">
-                Volatility {money(signal?.vol ?? 0)} · drawdown {signal ? `${(signal.drawdown * 100).toFixed(1)}%` : '—'}
+                Daily volatility {money(signal?.vol ?? 0)} · drawdown {signal ? `${(signal.drawdown * 100).toFixed(1)}%` : '—'}
                 {signal?.stale ? ' · cached' : ''}
+              </p>
+              <p className="text-copy-14 text-gray-900">
+                Pool {status.candlePoolId} synthetic rate {signal?.poolSpot ? money(signal.poolSpot) : '—'}. Not used to size the buy.
               </p>
               <p className="text-copy-13 mt-2 text-gray-900">{signal?.note} {signal?.source}</p>
             </Card>
@@ -186,6 +189,8 @@ export default function HederaPage() {
                 ) : decision.reasoning && !decision.summary.includes(decision.reasoning) ? (
                   <p className="text-copy-14 text-gray-900">{decision.reasoning}</p>
                 ) : null}
+                {decision.modelError ? <p className="text-copy-13 text-amber-900">{decision.modelError}</p> : null}
+                {decision.ledgerSaved === false ? <p className="text-copy-14 text-amber-900">The decision finished, and the ledger on this server was not saved.</p> : null}
                 <p className="text-copy-14 text-gray-900">Guard: {decision.guard}</p>
                 <p className="text-copy-14 text-gray-900">Baseline: {decision.baseline.action}. {decision.baseline.reason}</p>
                 {decision.model.source === 'baseline' ? null : (

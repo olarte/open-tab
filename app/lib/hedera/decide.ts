@@ -7,12 +7,13 @@ import { getMemoryStore, summarizeFamily } from '../agent/memory/store'
 import { guardProposal, type Caps, type Guarded } from './guard'
 import { baselineBuy, type BaselineBuy } from './math'
 import type { PublicSignal } from './types'
-import { formatTinybar, parseModelAmount } from './units'
+import { formatTinybar, parseModelAmount, publicError } from './units'
 
 export type Choice = {
   baseline: BaselineBuy
   model: { action: 'buy' | 'skip'; amount: bigint; reasoning: string; source: 'model' | 'baseline'; confidence: number; signalsUsed: string[] }
   guarded: Guarded
+  modelError: string | null
 }
 
 function threeSentences(text: string): string {
@@ -53,8 +54,10 @@ Max slippage: ${caps.maxSlippageBps} bps.
 Baseline you may deviate from, and the reasoning must say why if you do:
 action ${baseline.action}, amount ${baseline.amount.toString()} tinybars (${formatTinybar(baseline.amount)} HBAR). ${baseline.reason}
 
-Signals (pool conversion rate, synthetic): spot ${signal.spot}, 7 day average ${signal.avg7}, 30 day average ${signal.avg30}, daily-scaled volatility ${signal.vol}, drawdown ${signal.drawdown}.
-Mirror-node HBAR/USD: ${signal.hbarUsd || 'unavailable'}. Source: ${signal.source}.${signal.stale ? ' The candle cache is stale.' : ''}
+Size the buy from the mirror-node HBAR/USD rate, not from the pool.
+HBAR/USD spot ${signal.spot}, 7 day average ${signal.avg7}, 30 day average ${signal.avg30}, daily volatility ${signal.vol}, drawdown ${signal.drawdown}.
+Synthetic pool conversion (the swap venue, do not size from this): ${signal.poolSpot || 'unavailable'}.
+Source: ${signal.source}.${signal.stale ? ' The price cache is stale.' : ''}
 
 Household notes:
 ${input.goals || 'No household notes yet.'}`
@@ -86,6 +89,7 @@ export async function chooseDca(input: {
   const goals = await householdGoals()
   const text = prompt({ signal: input.signal, baseline, caps: input.caps, goals, monthly: input.monthlyHbar })
   let model = modelFromBaseline(baseline, `The model was unavailable, so this is the baseline. ${baseline.reason}`)
+  let modelError: string | null = null
   const fallback = process.env.AI_GATEWAY_FALLBACK_MODEL
   try {
     const result = await withModelRetry({
@@ -117,7 +121,9 @@ export async function chooseDca(input: {
       confidence: typeof parsed.confidence === 'number' ? parsed.confidence : 0.5,
       signalsUsed: signals.length ? signals : ['spot', 'avg30', 'vol'],
     }
-  } catch {
+  } catch (error) {
+    modelError = `${LUCHO_MODEL}: ${publicError(error)}`.slice(0, 240)
+    console.error('hedera dca model failed', modelError)
     model = modelFromBaseline(baseline, `The model was unavailable, so this is the baseline. ${baseline.reason}`)
   }
   const guarded = guardProposal({
@@ -129,5 +135,5 @@ export async function chooseDca(input: {
     reasoning: model.reasoning,
     signalsUsed: model.signalsUsed,
   }, input.caps)
-  return { baseline, model, guarded }
+  return { baseline, model, guarded, modelError }
 }

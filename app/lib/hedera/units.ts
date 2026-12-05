@@ -84,9 +84,20 @@ export function parseModelAmount(raw: unknown): bigint | null {
   return whole
 }
 
+function describeError(error: unknown, depth = 0): string {
+  if (depth > 3 || error == null) return ''
+  if (typeof error !== 'object') return String(error)
+  const row = error as { message?: unknown; status?: unknown; statusCode?: unknown; cause?: unknown }
+  return [row.status, row.statusCode, row.message, describeError(row.cause, depth + 1)]
+    .filter((part) => part !== undefined && part !== null && part !== '')
+    .join(' ')
+}
+
 export function publicError(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error)
-  return text
+  return describeError(error)
+    .replace(/bearer\s+\S+/gi, 'bearer [redacted]')
+    .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, '[redacted]')
+    .replace(/([A-Z0-9_]*(?:KEY|TOKEN|SECRET)[A-Z0-9_]*)[=:]\s*\S+/gi, '$1=[redacted]')
     .replace(/0x[0-9a-fA-F]{64}/g, '0x[redacted]')
     .replace(/(^|[^0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])/g, '$1[redacted]')
     .slice(0, 400)
