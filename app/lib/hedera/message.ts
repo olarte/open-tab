@@ -18,6 +18,8 @@ export type DecisionMessage = {
   baseline: 'buy' | 'skip'
   model: 'buy' | 'skip'
   source: 'model' | 'baseline'
+  decidedBy: 'model' | 'baseline'
+  modelName: string | null
   reasoning: string
   guard: string
 }
@@ -50,6 +52,8 @@ export function buildDecisionMessage(input: DecisionMessage): string {
       baseline: input.baseline,
       model: input.model,
       source: input.source,
+      decidedBy: input.decidedBy,
+      modelName: input.modelName ? input.modelName.slice(0, 80) : null,
     },
     reasoning: input.reasoning.replace(/\s+/g, ' ').trim().slice(0, 180),
     guard: input.guard.replace(/\s+/g, ' ').trim().slice(0, 120),

@@ -2,7 +2,7 @@ import { connection } from 'next/server'
 import { runSmartDca } from '@/lib/hedera/run'
 import { presentedSecret, sharedSecretOk } from '@/lib/agent/whatsapp'
 
-export const maxDuration = 60
+export const maxDuration = 90
 
 function denied(request: Request): Response | null {
   if (sharedSecretOk(presentedSecret(request), process.env.CRON_SECRET)) return null

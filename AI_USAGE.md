@@ -28,6 +28,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Pitch title shortened to “Agentic buy-now-pay-later”, with the Fronte mark left on slide 2 |
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Hedera Smart DCA: price and volatility sizing, SaucerSwap V1 swap, HCS decision log, /hedera page |
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Hedera ledger retry on a fresh Blob etag, model error in the decision, and HBAR/USD from the mirror node as the size |
+| Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Hedera decision waits 25 seconds, retries the fallback model once, and records who decided on the page and on HCS |
 
 ## Files with substantial AI-written code
 

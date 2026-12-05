@@ -76,6 +76,8 @@ function shell(input: {
   model: SideDecision
   guard: string
   modelError?: string | null
+  decidedBy?: 'model' | 'baseline'
+  modelName?: string | null
   signal: PublicSignal | null
   quoteOut: bigint | null
   txHash: string | null
@@ -100,6 +102,8 @@ function shell(input: {
     model: input.model,
     guard: input.guard,
     modelError: input.modelError ?? null,
+    decidedBy: input.decidedBy ?? 'baseline',
+    modelName: input.modelName ?? null,
     ledgerSaved: true,
     quoteOut: input.quoteOut === null ? null : input.quoteOut.toString(),
     quoteOutDisplay: input.quoteOut === null ? null : formatTokenUnits(input.quoteOut, cfg.usdcDecimals),
@@ -154,7 +158,12 @@ export async function runSmartDca(options?: {
     allow: new Set(['USDC']),
     priced: new Set(signal.spot > 0 ? ['USDC'] : []),
   }
-  const choice = await chooseDca({ signal, caps, monthlyHbar: String(cfg.monthlyBudgetHbar) })
+  const choice = await chooseDca({
+    signal,
+    caps,
+    monthlyHbar: String(cfg.monthlyBudgetHbar),
+    abortSignal: options?.abortSignal,
+  })
   const viewCaps = {
     maxPerBuyHbar: formatTinybar(maxBuy),
     maxPerDayHbar: formatTinybar(caps.maxPerDay),
@@ -179,6 +188,8 @@ export async function runSmartDca(options?: {
     model,
     guard: guarded.note,
     modelError: choice.modelError,
+    decidedBy: choice.decidedBy,
+    modelName: choice.modelName,
     signal,
     caps: viewCaps,
   }
@@ -247,6 +258,8 @@ export async function runSmartDca(options?: {
       baseline,
       model,
       guard: guarded.note,
+      decidedBy: choice.decidedBy,
+      modelName: choice.modelName,
     }
     const run = shell({
       ...common,
@@ -300,6 +313,8 @@ function messageOf(
     baseline: choice.baseline.action,
     model: choice.model.action,
     source: choice.model.source,
+    decidedBy: choice.decidedBy,
+    modelName: choice.modelName,
     reasoning: choice.guarded.reasoning || choice.model.reasoning,
     guard,
   }
@@ -456,6 +471,8 @@ async function approvePending(cfg: HederaConfig, dry: boolean, abortSignal?: Abo
       note: pending.guard,
     },
     modelError: null,
+    decidedBy: pending.decidedBy ?? (pending.model.source === 'baseline' ? 'baseline' as const : 'model' as const),
+    modelName: pending.modelName ?? null,
   }
   const common = {
     cfg,
@@ -467,6 +484,8 @@ async function approvePending(cfg: HederaConfig, dry: boolean, abortSignal?: Abo
     baseline: pending.baseline,
     model: pending.model,
     guard: pending.guard,
+    decidedBy: choice.decidedBy,
+    modelName: choice.modelName,
     signal,
     caps: emptyCaps,
   }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { approvalStillOpen, guardProposal, type Caps } from '../lib/hedera/guard'
+import { DECISION_TIMEOUT_MS, decisionModels, decisionPrompt, firstModelAnswer, parseDecisionText } from '../lib/hedera/ask'
 import { hederaConfig } from '../lib/hedera/config'
 import { buildDecisionMessage } from '../lib/hedera/message'
 import { exchangeRateUsd } from '../lib/hedera/signals'
@@ -9,6 +10,7 @@ import { v1RouterAbi } from '../lib/hedera/quote'
 import {
   formatTinybar,
   hbarTinyToTokenUnits,
+  hashscanMessage,
   hashscanTx,
   parseModelAmount,
   publicError,
@@ -103,6 +105,8 @@ test('the HCS message keeps the smoke-swap keys and stays one line', () => {
     baseline: 'buy',
     model: 'buy',
     source: 'model',
+    decidedBy: 'model',
+    modelName: 'nvidia/nemotron-3.5-lightning-free',
     reasoning: 'Spot is under the 30 day average, so this buy is larger than the calm size. '.repeat(20),
     guard: 'Within caps.',
   })
@@ -117,6 +121,8 @@ test('the HCS message keeps the smoke-swap keys and stays one line', () => {
   assert.equal(parsed.amountOut, '2447224')
   assert.equal(parsed.tx, '0xabc')
   assert.equal((parsed.decision as { source: string }).source, 'model')
+  assert.equal((parsed.decision as { decidedBy: string }).decidedBy, 'model')
+  assert.equal((parsed.decision as { modelName: string }).modelName, 'nvidia/nemotron-3.5-lightning-free')
   assert.equal((parsed.signals as { hbarUsd: number }).hbarUsd, 0.045407)
   assert.equal((parsed.signals as { spot: number }).spot, 0.045407)
   assert.equal((parsed.signals as { poolSpot: number }).poolSpot, 0.63)
@@ -275,4 +281,67 @@ test('an approval expires after 30 minutes', () => {
   assert.equal(approvalStillOpen(start, start + 29 * 60 * 1000), true)
   assert.equal(approvalStillOpen(start, start + 31 * 60 * 1000), false)
   assert.equal(approvalStillOpen(start, start - 1), false)
+})
+
+test('a topic message has its own HashScan link', () => {
+  assert.equal(
+    hashscanMessage('testnet', '0.0.11752271', 3),
+    'https://hashscan.io/testnet/topic/0.0.11752271/message/3',
+  )
+})
+
+test('the decision prompt is only the JSON and the caps', () => {
+  assert.equal(DECISION_TIMEOUT_MS, 25_000)
+  const text = decisionPrompt({
+    maxPerBuy: '50000000',
+    leftToday: '200000000',
+    available: '50000000',
+    availableHbar: '0.5000',
+    slippageBps: 100,
+    baselineAction: 'buy',
+    baselineTinybar: '25530000',
+    baselineHbar: '0.2553',
+    baselineReason: 'Spot is below the 30 day average.',
+    spot: 0.046587,
+    avg7: 0.049938,
+    avg30: 0.056219,
+    vol: 0.033561,
+    drawdown: 0.315103,
+    poolSpot: 0.642734,
+  })
+  assert.ok(text.length < 900)
+  assert.match(text, /"action":"buy" or "skip"/)
+  assert.equal(text.toLowerCase().includes('household'), false)
+})
+
+test('the decision JSON parser reads one object', () => {
+  const parsed = parseDecisionText('Sure.\n{"action":"buy","amountIn":"0.2","confidence":0.7,"reasoning":"Under the average.","signals_used":["spot"]}')
+  assert.equal(parsed.action, 'buy')
+  assert.equal(parsed.amount, 20_000_000n)
+  assert.equal(parsed.signalsUsed[0], 'spot')
+  assert.throws(() => parseDecisionText('no json'), /JSON/)
+})
+
+test('a timeout tries the fallback model once', async () => {
+  assert.deepEqual(decisionModels('primary', '  '), ['primary'])
+  assert.deepEqual(decisionModels('primary', 'primary'), ['primary'])
+  assert.deepEqual(decisionModels('primary', 'fallback'), ['primary', 'fallback'])
+  const tried: string[] = []
+  const answered = await firstModelAnswer({
+    models: decisionModels('nvidia/nemotron-3.5-lightning-free', 'fallback-model'),
+    run: async (model) => {
+      tried.push(model)
+      if (model !== 'fallback-model') throw new Error('The operation was aborted due to timeout')
+      return { action: 'buy' as const }
+    },
+  })
+  assert.deepEqual(tried, ['nvidia/nemotron-3.5-lightning-free', 'fallback-model'])
+  assert.equal(answered?.model, 'fallback-model')
+  const none = await firstModelAnswer({
+    models: ['primary', 'fallback'],
+    run: async () => {
+      throw new Error('timeout')
+    },
+  })
+  assert.equal(none, null)
 })

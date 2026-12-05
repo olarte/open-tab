@@ -42,6 +42,10 @@ export type DcaRun = {
   guard: string
   /** Why the model call failed, when the baseline was used instead. */
   modelError: string | null
+  /** Who produced the action the guard applied. */
+  decidedBy: 'model' | 'baseline'
+  /** Gateway model id when decidedBy is model. */
+  modelName: string | null
   /** False when the decision finished and the ledger write did not. */
   ledgerSaved: boolean
   quoteOut: string | null
@@ -73,6 +77,8 @@ export type PendingSwap = {
   baseline: SideDecision
   model: SideDecision
   guard: string
+  decidedBy?: 'model' | 'baseline'
+  modelName?: string | null
 }
 
 export type HcsEntry = {
@@ -81,6 +87,7 @@ export type HcsEntry = {
   text: string
   parsed: Record<string, unknown> | null
   payer: string | null
+  hashscan: string | null
 }
 
 export type ReferenceQuote = {

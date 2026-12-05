@@ -5,7 +5,7 @@ import { hederaConfig } from './config'
 import { luchoKey } from './keys'
 import { buildDecisionMessage, type DecisionMessage } from './message'
 import type { HcsEntry } from './types'
-import { hashscanTopic, publicError } from './units'
+import { hashscanMessage, hashscanTopic, publicError } from './units'
 
 export async function submitDecision(input: DecisionMessage): Promise<{ status: string; sequence: string | null; topic: string | null; hashscan: string | null }> {
   const cfg = hederaConfig()
@@ -32,33 +32,41 @@ export async function submitDecision(input: DecisionMessage): Promise<{ status: 
   }
 }
 
-export async function readTopicMessages(limit = 15): Promise<HcsEntry[]> {
+export async function readTopicMessages(limit = 100): Promise<HcsEntry[]> {
   const cfg = hederaConfig()
   if (!cfg.topicId) return []
-  const response = await fetch(
-    `${cfg.mirrorUrl}/api/v1/topics/${cfg.topicId}/messages?limit=${limit}&order=desc`,
-    { signal: AbortSignal.timeout(8_000), cache: 'no-store' },
-  )
-  if (!response.ok) throw new Error(`Mirror topic read failed (${response.status}).`)
-  const body = await response.json() as {
-    messages?: Array<{ consensus_timestamp?: string; sequence_number?: number; message?: string; payer_account_id?: string }>
+  const rows: HcsEntry[] = []
+  let url: string | null = `${cfg.mirrorUrl}/api/v1/topics/${cfg.topicId}/messages?limit=25&order=asc`
+  for (let page = 0; url && page < 8 && rows.length < limit; page += 1) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(8_000), cache: 'no-store' })
+    if (!response.ok) throw new Error(`Mirror topic read failed (${response.status}).`)
+    const body = await response.json() as {
+      messages?: Array<{ consensus_timestamp?: string; sequence_number?: number; message?: string; payer_account_id?: string }>
+      links?: { next?: string | null }
+    }
+    for (const row of body.messages ?? []) {
+      const text = row.message ? Buffer.from(row.message, 'base64').toString('utf8') : ''
+      let parsed: Record<string, unknown> | null = null
+      try {
+        const value = JSON.parse(text) as unknown
+        if (value && typeof value === 'object' && !Array.isArray(value)) parsed = value as Record<string, unknown>
+      } catch {
+        parsed = null
+      }
+      const seconds = Number((row.consensus_timestamp || '0').split('.')[0])
+      const sequence = row.sequence_number ?? 0
+      rows.push({
+        sequence,
+        at: Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000).toISOString() : '',
+        text,
+        parsed,
+        payer: row.payer_account_id ?? null,
+        hashscan: sequence > 0 ? hashscanMessage(cfg.network, cfg.topicId, sequence) : null,
+      })
+    }
+    const next = body.links?.next
+    url = next ? (next.startsWith('http') ? next : `${cfg.mirrorUrl}${next.startsWith('/') ? '' : '/'}${next}`) : null
   }
-  return (body.messages ?? []).map((row) => {
-    const text = row.message ? Buffer.from(row.message, 'base64').toString('utf8') : ''
-    let parsed: Record<string, unknown> | null = null
-    try {
-      const value = JSON.parse(text) as unknown
-      if (value && typeof value === 'object' && !Array.isArray(value)) parsed = value as Record<string, unknown>
-    } catch {
-      parsed = null
-    }
-    const seconds = Number((row.consensus_timestamp || '0').split('.')[0])
-    return {
-      sequence: row.sequence_number ?? 0,
-      at: Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000).toISOString() : '',
-      text,
-      parsed,
-      payer: row.payer_account_id ?? null,
-    }
-  })
+  rows.sort((a, b) => a.sequence - b.sequence)
+  return rows.slice(0, limit)
 }

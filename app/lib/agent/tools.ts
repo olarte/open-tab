@@ -377,7 +377,7 @@ export function buildTools(ctx: ToolContext) {
   for (const name of Object.keys(record)) {
     const execute = record[name].execute
     if (!execute) continue
-    const limit = name === 'hedera_smart_dca' ? 32_000 : TOOL_DEADLINE_MS
+    const limit = name === 'hedera_smart_dca' ? 55_000 : TOOL_DEADLINE_MS
     record[name].execute = ((...args: never[]) => withToolDeadline(ctx, name, () => execute(...args), limit)) as typeof execute
   }
   return tools

@@ -112,3 +112,7 @@ export function hashscanTopic(network: string, topic: string): string {
   const net = network === 'mainnet' ? 'mainnet' : 'testnet'
   return `https://hashscan.io/${net}/topic/${topic}`
 }
+
+export function hashscanMessage(network: string, topic: string, sequence: number): string {
+  return `${hashscanTopic(network, topic)}/message/${sequence}`
+}
