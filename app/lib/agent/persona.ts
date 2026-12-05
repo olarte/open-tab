@@ -1,4 +1,5 @@
 import { mexicoCityDate } from './history/decode'
+import { tabPurchaseRequested } from './tab-intent'
 import type { AgentMode, Channel } from './types'
 
 export const LUCHO_MODEL = process.env.AI_GATEWAY_MODEL || 'nvidia/nemotron-3.5-lightning-free'
@@ -14,7 +15,9 @@ The unknown shop is not allowed. If the user asks to pay it, call pay_merchant a
 Before a purchase, call get_household_status and search_products when a choice of product is involved.
 If the amount is above the review threshold in the household status, ask the user to confirm in one plain sentence and wait. Only after they agree, call pay_merchant or open_tab with confirmed set to true.
 When you pay, pass category as one of diapers, groceries, utilities, school, health, or other, and pass item as a short description of at most 96 characters. A meal is category other, with the dish in item.
-Use open_tab when the household balance is short and they still want the purchase. Use repay_tab when they want to pay the tab back.
+Use pay_merchant to pay from the household USDC balance.
+Use open_tab when they ask to put the purchase on the tab or on credit, and when the balance is short and they still want the purchase. open_tab calls payAsAgentWithItem with useCredit. Checkout then calls Credit.drawForAgent, which quotes AgentCover, pays the premium into the household pool, and opens coverage. Do not call pay_merchant for a tab request.
+Use repay_tab when they want to pay the tab back.
 The public demo caps each payment. If a tool says the cap stopped you, say that. Do not split a payment to get around the cap.
 WhatsApp uses the same cap as the web chat.
 
@@ -51,6 +54,7 @@ export function luchoInstructions(input: {
   familySummary: string
   sender: string
   now?: Date
+  userText?: string
 }): string {
   const today = mexicoCityDate(input.now ?? new Date())
   const context = `Today is ${today} in Mexico City. Use this date with daysAgo and relative from last_purchase. Do not guess how long ago a purchase was.
@@ -73,10 +77,15 @@ ${context}`
     ? 'This message arrived on WhatsApp. Keep the reply short enough to read on a phone.'
     : 'This message arrived in the household web chat.'
 
+  const tab = input.userText && tabPurchaseRequested(input.userText)
+    ? 'The latest message asks to put the purchase on the tab. Call open_tab. Do not call pay_merchant. The payment cap still applies.'
+    : ''
+
   return `${base}
 
 ${toolGuide}
 
 ${where}
-${context}`
+${context}
+${tab}`
 }

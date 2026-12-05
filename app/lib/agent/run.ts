@@ -66,6 +66,7 @@ export async function runLucho(input: RunLuchoInput): Promise<LuchoTurn> {
     mode,
     familySummary: summarizeFamily(memory, due),
     sender,
+    userText: text,
   })
   const tools = buildTools(ctx)
   const history = (input.history ?? []).slice(-12).filter((turn) => turn.text.trim())

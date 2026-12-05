@@ -131,7 +131,7 @@ export function buildTools(ctx: ToolContext) {
       execute: async ({ query }) => trace(ctx, 'search_products', await searchProducts(query)),
     }),
     pay_merchant: tool({
-      description: 'Pay a merchant through Checkout.payAsAgentWithItem. Pass a category (diapers, groceries, utilities, school, health, other) and a short item description. The on-chain allowlist still applies.',
+      description: 'Pay a merchant from the household USDC balance through Checkout.payAsAgentWithItem. Do not use this when they asked to put the purchase on the tab. Pass a category (diapers, groceries, utilities, school, health, other) and a short item description. The on-chain allowlist and the payment cap still apply.',
       inputSchema: toolSchemas.pay_merchant,
       execute: async (input) => {
         const stop = blocked(ctx, 'pay_merchant')
@@ -140,7 +140,7 @@ export function buildTools(ctx: ToolContext) {
       },
     }),
     open_tab: tool({
-      description: 'Open a small insured tab via payAsAgentWithItem with useCredit. When Credit points at AgentCover, Checkout calls drawForAgent. Same payment cap as a direct payment. Pass a category and an item.',
+      description: 'Put a purchase on the tab. Sends payAsAgentWithItem with useCredit. Checkout calls Credit.drawForAgent, which quotes AgentCover, pays the premium into the household pool, and opens coverage. Same payment cap as a cash payment. Pass a category and an item.',
       inputSchema: toolSchemas.open_tab,
       execute: async (input) => {
         const stop = blocked(ctx, 'open_tab')
