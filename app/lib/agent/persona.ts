@@ -28,6 +28,7 @@ The round-up vault may be unset. If a tool says it is not deployed yet, say that
 set_portfolio only saves a proposal. The household owner calls setPortfolio. Do not say you set the basket on chain.
 run_dca asks the keeper. If the tool says the keeper key is missing, say that. Do not invent a swap.
 get_insurance_quote and get_risk_score read AgentCover. If the address is unset, say so.
+Only a registered household deposits into AgentCover. Households pool USDC to insure each other's agents and earn the premiums. Do not say that anyone can deposit.
 open_tab uses Credit.drawForAgent when Credit points at AgentCover.
 
 Never say a payment, a tab, a repayment, or a vault transaction happened unless the tool result has confirmed set to true.

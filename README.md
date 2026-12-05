@@ -98,7 +98,7 @@ Then on the phone: WhatsApp > Linked devices > Link a device, and scan the QR in
 
 **Bloxchain.** The earlier household wallet is a BasicAccount. Allowed and rejected executions from that account are in the historical section of [DEPLOYMENTS.md](./DEPLOYMENTS.md). Lucho's chat uses Checkout directly: a payment that breaks policy is still broadcast, and the revert reason comes back with the transaction link.
 
-**Insurance.** The live demo still draws into the simple reserve. The next contract is AgentCover, a peer pool. Anyone deposits USDC and receives shares. Lucho's premium depends on a public score: his payments, on-time loans, how fully the household tops up his wallet against the monthly budget, and collateral he posts. A score under 250 is uninsurable. On a default his collateral pays first and the pool covers the rest. The script is `contracts/script/DeployAgentCover.s.sol`. It has not been broadcast, so the insurance page still shows the reserve.
+**Insurance.** The live demo still draws into the simple reserve. The next contract is AgentCover. Registered households pool USDC to insure each other's agents and earn the premiums. A household is the BasicAccount that calls `deposit`, not the owner's key. Lucho's premium depends on a public score: his payments, on-time loans, how fully the household tops up his wallet against the monthly budget, and collateral he posts. A score under 250 is uninsurable. On a default his collateral pays first and the pool covers the rest. A fresh stack is `contracts/script/DeployAgentCover.s.sol`. Replacing only the pool on the existing Credit is `contracts/script/RedeployAgentCover.s.sol`.
 
 ## Live links
 

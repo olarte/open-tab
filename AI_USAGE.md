@@ -20,6 +20,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Small catalog items, the live payment-cap banner, AgentCover copy, purchase dates, Blob-backed memory and rate limit, and one busy-model retry |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - Checkout payment logs from the v4 deploy block, tool deadlines so chat does not 504, and hiding the legacy reserve when AgentCover is set |
 | Grok 4.7 (Cursor Cloud Agent) | Fri Dec 4, 2026 - WhatsApp bridge QR PNG, group listing without forwarding, and the AgentCover insurance sentence |
+| Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - AgentCover deposits limited to registered households, and a script that points the existing Credit at a new pool |
 
 ## Files with substantial AI-written code
 
@@ -89,6 +90,8 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | app/lib/portfolio.ts | ABIs for the vault, the mock stock, payAsAgentWithItem, and the AUM score views | Pending Ze review |
 | contracts/src/AumOracle.sol | 30-minute Uniswap TWAP, spot fallback, and a per-token USDC cap | Pending Ze review |
 | contracts/src/AgentCover.sol | AUM score component, aumOf, and scoreBreakdown. AUM is not slashable | Pending Ze review |
+| contracts/src/AgentCover.sol | Household registry. Only a registered household account can deposit. Withdrawal stays with existing shares | Pending Ze review |
+| contracts/script/RedeployAgentCover.s.sol | Deploys a new AgentCover and calls setAgentCover on the existing Credit. Does not print the key | Pending Ze review |
 | contracts/test/AgentCoverAum.t.sol | Cash sources, TWAP versus spot, cap, and score movement | Pending Ze review |
 | app/lib/catalog.ts | Added small demo items (meal, pantry staples, diaper sample, wipes) and kept the larger ones | Pending Ze review |
 | app/app/cap-banner.tsx | Banner reads GET /api/limits, then NEXT_PUBLIC_MAX_PAYMENT_USDC, then $5 | Pending Ze review |

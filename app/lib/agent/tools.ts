@@ -158,7 +158,7 @@ export function buildTools(ctx: ToolContext) {
       },
     }),
     insurance_status: tool({
-      description: 'Read the reserve and, when AgentCover is configured, the peer pool. Does not move money.',
+      description: 'Read the reserve and, when AgentCover is configured, the household pool. Households pool funds to insure each other\'s agents and earn the premiums. Does not move money.',
       inputSchema: toolSchemas.insurance_status,
       execute: async () => {
         const reserve = await publicClient.readContract({
