@@ -44,15 +44,12 @@ export function TitleSlide() {
     <div className="flex h-full flex-col items-center justify-center px-6 text-center">
       <h1 className="text-[clamp(56px,8vw,92px)] font-semibold leading-none tracking-[-0.045em]">Open Tab</h1>
       <p className="mt-6 max-w-3xl text-[clamp(22px,2.6vw,34px)] font-medium leading-tight tracking-[-0.02em]">
-        Agentic buy-now-pay-later for migrant families
+        Agentic buy-now-pay-later
       </p>
       <p className="mt-4 max-w-2xl text-[clamp(16px,1.6vw,20px)] leading-snug text-gray-900">
         Your family&apos;s agent can put it on the tab, and families insure each other.
       </p>
-      <p className="mt-10 flex items-center justify-center gap-2.5 text-label-14 text-gray-900">
-        <FronteLogo className="h-5" />
-        <span>by Fronte · ETHGlobal Agentic Markets</span>
-      </p>
+      <p className="mt-10 text-label-14 text-gray-900">ETHGlobal Agentic Markets</p>
       <p className="mt-3 text-label-14">ENS · Uniswap · Bloxchain</p>
     </div>
   )

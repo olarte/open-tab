@@ -25,6 +25,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Geist type, color, and local components across every page, including the mobile bottom bar and the stacked demo |
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - /pitch opening slides that end on the live demo, with keyboard, hash, and a click-built system diagram |
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Fronte home screen and navy wordmark on the pitch, inverted in dark mode |
+| Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Pitch title shortened to “Agentic buy-now-pay-later”, with the Fronte mark left on slide 2 |
 
 ## Files with substantial AI-written code
 
