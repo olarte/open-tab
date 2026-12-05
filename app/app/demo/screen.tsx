@@ -211,6 +211,7 @@ export function DemoScreen() {
           <div>
             <p className="text-label-12 text-gray-900">Open Tab · Sepolia</p>
             <h1 className="text-heading-32">CasaOlarte</h1>
+            <a href="/hedera" className="text-label-13 text-gray-900">Hedera Smart DCA</a>
           </div>
           <button
             type="button"

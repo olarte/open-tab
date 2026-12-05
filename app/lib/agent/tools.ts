@@ -34,6 +34,7 @@ import {
 } from './memory/store'
 import { toolSchemas } from './schemas'
 import type { ToolTrace } from './types'
+import { runSmartDca } from '../hedera/run'
 import { applyPortfolio, portfolioView, proposePortfolio, roundupStatus, runDca } from './vault'
 import { TOOL_DEADLINE_MS, withDeadline } from './deadline'
 import type { AgentMode } from './types'
@@ -100,13 +101,18 @@ function present(purchase: Purchase) {
 
 const TOOL_TIMEOUT = 'That check timed out after 12 seconds. Nothing was confirmed. Do not repeat a payment until a status check shows whether it landed.'
 
-function withToolDeadline(ctx: ToolContext, name: string, work: () => Promise<unknown>): Promise<unknown> {
+function withToolDeadline(ctx: ToolContext, name: string, work: () => Promise<unknown>, ms = TOOL_DEADLINE_MS): Promise<unknown> {
   return withDeadline(
     work,
-    TOOL_DEADLINE_MS,
+    ms,
     () => {
       ctx.ignoreTraces = true
-      const output = { summary: TOOL_TIMEOUT, confirmed: false }
+      const output = {
+        summary: name === 'hedera_smart_dca'
+          ? 'The Hedera decision timed out. Check /hedera before running it again, so a swap is not sent twice.'
+          : TOOL_TIMEOUT,
+        confirmed: false,
+      }
       ctx.traces.push({ name, summary: output.summary, confirmed: false })
       return output
     },
@@ -347,12 +353,32 @@ export function buildTools(ctx: ToolContext) {
         return trace(ctx, 'run_dca', await runDca())
       },
     }),
+    hedera_smart_dca: tool({
+      description: 'Invest round-up savings on Hedera testnet. Sizes a USDC buy from price and volatility and swaps on SaucerSwap. Does not touch Sepolia. A dry run or a missing key sends nothing.',
+      inputSchema: toolSchemas.hedera_smart_dca,
+      execute: async ({ confirmed }, options) => {
+        const stop = blocked(ctx, 'hedera_smart_dca')
+        if (stop) return stop
+        const run = await runSmartDca({
+          approve: confirmed === true,
+          abortSignal: options?.abortSignal,
+        })
+        return trace(ctx, 'hedera_smart_dca', {
+          summary: run.summary,
+          confirmed: run.status === 'sent',
+          reverted: run.status === 'failed' && Boolean(run.txHash),
+          etherscan: run.hashscan ?? undefined,
+          reason: run.status === 'failed' ? run.summary : undefined,
+        })
+      },
+    }),
   }
   const record = tools as unknown as Record<string, { execute?: (...args: never[]) => Promise<unknown> }>
   for (const name of Object.keys(record)) {
     const execute = record[name].execute
     if (!execute) continue
-    record[name].execute = ((...args: never[]) => withToolDeadline(ctx, name, () => execute(...args))) as typeof execute
+    const limit = name === 'hedera_smart_dca' ? 32_000 : TOOL_DEADLINE_MS
+    record[name].execute = ((...args: never[]) => withToolDeadline(ctx, name, () => execute(...args), limit)) as typeof execute
   }
   return tools
 }

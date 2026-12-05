@@ -82,6 +82,9 @@ export const toolSchemas = {
   }),
   roundup_status: z.object({}),
   run_dca: z.object({}),
+  hedera_smart_dca: z.object({
+    confirmed: z.boolean().optional().describe('True only after the user says yes, when Hedera approval mode is on.'),
+  }),
 }
 
 export type ToolName = keyof typeof toolSchemas

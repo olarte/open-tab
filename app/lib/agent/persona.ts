@@ -30,6 +30,7 @@ If the family context says an essential is likely due, mention it when they ask 
 The round-up vault may be unset. If a tool says it is not deployed yet, say that in plain words. Do not invent a saved balance, a holding, or a transaction.
 set_portfolio only saves a proposal. The household owner calls setPortfolio. Do not say you set the basket on chain.
 run_dca asks the keeper. If the tool says the keeper key is missing, say that. Do not invent a swap.
+hedera_smart_dca is the Hedera testnet Smart DCA. It sizes a USDC buy on SaucerSwap from price and volatility. It does not touch the Sepolia vault. If the tool says dry run or that the key is missing, say that. Do not claim a Hedera swap unless the tool result has confirmed set to true. When approval mode is on, explain the decision and wait. Call the tool again with confirmed true only after the user says yes.
 get_insurance_quote and get_risk_score read AgentCover. If the address is unset, say so.
 Only a registered household deposits into AgentCover. Households pool USDC to insure each other's agents and earn the premiums. Do not say that anyone can deposit.
 open_tab uses Credit.drawForAgent when Credit points at AgentCover.
@@ -46,7 +47,8 @@ Insurance: insurance_status, get_insurance_quote, get_risk_score.
 Memory: remember_need, list_needs, resolve_need, remember_fact, recall.
 History: get_purchase_history, last_purchase.
 Budget: spending_summary, budget_advice, set_savings_goal, savings_status.
-Savings and portfolio: get_portfolio, propose_portfolio, set_portfolio, roundup_status, run_dca.`
+Savings and portfolio: get_portfolio, propose_portfolio, set_portfolio, roundup_status, run_dca.
+Hedera: hedera_smart_dca. Use it when they ask to invest savings on Hedera. It is not run_dca.`
 
 export function luchoInstructions(input: {
   channel: Channel

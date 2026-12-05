@@ -8,6 +8,7 @@ const steps = [
   { href: '/merchant', label: 'A shop', note: 'Name and how it gets paid' },
   { href: '/family/insurance', label: 'The reserve', note: 'Premiums and what has been paid out' },
   { href: '/family/savings', label: 'Savings', note: 'Round-up, empty until the vault is deployed' },
+  { href: '/hedera', label: 'Hedera', note: 'Smart DCA on SaucerSwap testnet' },
 ]
 
 export default function Home() {

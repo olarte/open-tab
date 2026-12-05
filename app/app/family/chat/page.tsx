@@ -127,7 +127,7 @@ export default function LuchoChat() {
                   {tool.reverted && tool.reason && <p className="mt-1 text-red-900">{tool.reason}</p>}
                   {tool.etherscan && (
                     <a href={tool.etherscan} className="mt-1 block break-all text-blue-900">
-                      View this transaction on Etherscan
+                      {tool.etherscan.includes('hashscan.io') ? 'View this swap on HashScan' : 'View this transaction on Etherscan'}
                     </a>
                   )}
                 </div>

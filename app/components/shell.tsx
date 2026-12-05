@@ -17,6 +17,7 @@ const more = [
   { href: '/family/agents', label: 'Policy' },
   { href: '/family/activity', label: 'Activity' },
   { href: '/demo', label: 'Demo' },
+  { href: '/hedera', label: 'Hedera' },
 ]
 
 const all = [...primary, ...more]
