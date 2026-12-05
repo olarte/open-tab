@@ -100,6 +100,10 @@ The left side is the live Sepolia timeline for Lucho and CasaOlarte: policy, Age
 
 Say “buy the meal and put it on the tab” in WhatsApp. Lucho calls `open_tab`, which sends `payAsAgentWithItem` with credit. Checkout calls `Credit.drawForAgent`, so the quote, the premium, and the tab land in one transaction. The payment cap still applies.
 
+## Opening the video on `/pitch`
+
+`/pitch` is four slides, then the same live demo. Arrow right, space, or a click advances. Arrow left goes back. Keys 1 to 4 jump, and the hash (`#1` to `#4`) keeps the slide on refresh. Slide 3 builds the system one click at a time. Slide 4 is the `/demo` screen, so `/pitch?inset=380` still leaves room for the phone. A Fronte home shot at `app/public/pitch/fronte-home.png` replaces the phone sketch. A logo in that folder (`fronte-logo.png` or `fronte-logo.svg`) replaces the Fronte word.
+
 ## How the prizes are used
 
 **ENS.** The app resolves `casaolarte.opentab.eth`, `lucho.casaolarte.opentab.eth`, `lacocina.opentab.eth`, and `diapershop.opentab.eth`. It does not pin those payout addresses. Lucho's name is meant to carry an ENSIP-26 `agent-context` record, and the shops carry an ENSIP-31 `payment-preference` for Circle USDC on Sepolia. The parent `opentab.eth` has no records.
