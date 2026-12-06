@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { type DiagramNode } from '@/lib/pitch/diagram'
 
 function Node({ item, on }: { item: DiagramNode; on: boolean }) {
@@ -24,6 +24,17 @@ function place(index: number, count: number): { left: string; top: string } {
     left: `${50 + radiusX * Math.cos(angle)}%`,
     top: `${50 + radiusY * Math.sin(angle)}%`,
   }
+}
+
+/** Clockwise around the pool: left-top, right-top, right-bottom, left-bottom. */
+function placeSides(index: number): { left: string; top: string } {
+  const spots = [
+    { left: '24%', top: '34%' },
+    { left: '76%', top: '34%' },
+    { left: '76%', top: '74%' },
+    { left: '24%', top: '74%' },
+  ]
+  return spots[index] ?? spots[0]
 }
 
 type Point = { x: number; y: number }
@@ -93,10 +104,22 @@ function loopArrow(fromBox: DOMRect, toBox: DOMRect, origin: DOMRect): { line: s
 
 const TAB_FRAME = 'relative mx-auto hidden h-[min(540px,calc(100dvh-8.5rem))] w-full max-w-[920px] md:block'
 
-export function Diagram({ nodes, frameClassName = TAB_FRAME }: { nodes: DiagramNode[]; frameClassName?: string }) {
+export function Diagram({
+  nodes,
+  frameClassName = TAB_FRAME,
+  layout = 'ring',
+  center,
+  sideLabels,
+}: {
+  nodes: DiagramNode[]
+  frameClassName?: string
+  layout?: 'ring' | 'sides'
+  center?: ReactNode
+  sideLabels?: readonly [string, string]
+}) {
   const frame = useRef<HTMLDivElement>(null)
   const [arrows, setArrows] = useState<ArrowPath[]>([])
-  const cardClass = nodes.length <= 4 ? 'absolute w-[min(220px,40%)]' : 'absolute w-[min(230px,26%)]'
+  const cardClass = layout === 'sides' ? 'absolute w-[min(250px,30%)]' : nodes.length <= 4 ? 'absolute w-[min(220px,40%)]' : 'absolute w-[min(230px,26%)]'
 
   useLayoutEffect(() => {
     function measure() {
@@ -139,8 +162,17 @@ export function Diagram({ nodes, frameClassName = TAB_FRAME }: { nodes: DiagramN
             </g>
           ))}
         </svg>
+        {layout === 'sides' && sideLabels ? (
+          <>
+            <p className="absolute top-[7%] left-[24%] z-10 -translate-x-1/2 text-center text-[15px] font-semibold tracking-[-0.02em]">{sideLabels[0]}</p>
+            <p className="absolute top-[7%] left-[76%] z-10 -translate-x-1/2 text-center text-[15px] font-semibold tracking-[-0.02em]">{sideLabels[1]}</p>
+          </>
+        ) : null}
+        {center ? (
+          <div className="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2">{center}</div>
+        ) : null}
         {nodes.map((item, index) => {
-          const spot = place(index, nodes.length)
+          const spot = layout === 'sides' ? placeSides(index) : place(index, nodes.length)
           return (
             <div
               key={item.beat}
@@ -153,7 +185,19 @@ export function Diagram({ nodes, frameClassName = TAB_FRAME }: { nodes: DiagramN
         })}
       </div>
       <div className="flex flex-col gap-2 md:hidden">
-        {nodes.map((item) => (
+        {layout === 'sides' && sideLabels ? (
+          <>
+            <p className="text-center text-[15px] font-semibold">{sideLabels[0]}</p>
+            {nodes.filter((item) => item.beat === 1 || item.beat === 4).map((item) => (
+              <Node key={item.beat} item={item} on />
+            ))}
+            {center}
+            <p className="mt-2 text-center text-[15px] font-semibold">{sideLabels[1]}</p>
+            {nodes.filter((item) => item.beat === 2 || item.beat === 3).map((item) => (
+              <Node key={item.beat} item={item} on />
+            ))}
+          </>
+        ) : nodes.map((item) => (
           <Node key={item.beat} item={item} on />
         ))}
         <p className="text-center text-label-14 text-gray-900">Back to the start.</p>
