@@ -45,39 +45,6 @@ export const diagramNodes: DiagramNode[] = [
   },
 ]
 
-/** Four insurance steps around the pool. 1 and 4 need cover. 2 and 3 insure. */
-export const insureNodes: DiagramNode[] = [
-  {
-    beat: 1,
-    kicker: 'Need cover',
-    title: '💯 Pay a small premium',
-    detail: 'Score 0–1000 sets the fee.',
-  },
-  {
-    beat: 2,
-    kicker: 'Insure',
-    title: '💵 Deposit USDC',
-    detail: 'Earn every premium. Share grows.',
-  },
-  {
-    beat: 3,
-    kicker: 'Insure',
-    title: '🛟 Pays out last',
-    detail: 'Only if unpaid, after collateral.',
-  },
-  {
-    beat: 4,
-    kicker: 'Need cover',
-    title: '✅ On time, score +20',
-    detail: 'The fee drops.',
-  },
-]
-
-export const insureSides = [
-  { label: 'Families who need cover', beats: [1, 4] },
-  { label: 'Families who insure', beats: [2, 3] },
-] as const
-
 /** Every arrow is on once the diagram is showing, including the arrow from the last card back to 1. */
 export function diagramArrowOn(toBeat: number, beat: number, closing: boolean): boolean {
   if (closing) return beat >= diagramNodes.length

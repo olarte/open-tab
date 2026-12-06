@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { diagramArrowOn, diagramNodes, insureNodes, insureSides } from '../lib/pitch/diagram'
+import { diagramArrowOn, diagramNodes } from '../lib/pitch/diagram'
+import { poolCaption, poolFair, poolFamilies, poolFlows, poolStore } from '../lib/pitch/pool'
 import { actualSplit, targetPortfolio } from '../lib/pitch/portfolio'
 import { formatBps, premiumBps, quotePolicy, scoreAfterOneOnTimeRepayment, usdcUnits } from '../lib/pitch/cover'
 import { protocolSteps } from '../lib/pitch/protocol'
@@ -140,19 +141,25 @@ test('the diagram has six cards and closes as a loop', () => {
   assert.equal(diagramArrowOn(1, 6, true), true)
 })
 
-test('the insurance cycle is two sides around the pool', () => {
-  assert.deepEqual(insureNodes.map((node) => node.beat), [1, 2, 3, 4])
-  assert.deepEqual(insureSides.map((side) => side.label), ['Families who need cover', 'Families who insure'])
-  assert.deepEqual(insureSides[0].beats, [1, 4])
-  assert.deepEqual(insureSides[1].beats, [2, 3])
-  assert.match(insureNodes[0].title, /💯/)
-  assert.match(insureNodes[0].detail, /0–1000/)
-  assert.match(insureNodes[1].title, /💵/)
-  assert.match(insureNodes[1].detail, /Share grows/)
-  assert.match(insureNodes[2].title, /🛟/)
-  assert.match(insureNodes[2].detail, /collateral/)
-  assert.match(insureNodes[3].title, /✅/)
-  assert.match(insureNodes[3].title, /\+20/)
+test('the pool is families covering families, with no company in the middle', () => {
+  assert.deepEqual(poolFamilies.map((family) => family.name), ['Familia Rosa', 'Familia Pérez', 'Familia Dani'])
+  assert.equal(poolFamilies[0].role, 'Buys cover')
+  assert.match(poolFamilies[0].detail, /score/i)
+  assert.equal(poolFamilies[1].role, 'Deposits USDC')
+  assert.match(poolFamilies[1].detail, /premiums/i)
+  assert.equal(poolFamilies[2].role, 'Both')
+  assert.match(poolStore.detail, /collateral/)
+  assert.deepEqual(poolFlows.map((flow) => flow.label), ['Premium', 'Premium', 'Earnings', 'If unpaid'])
+  assert.deepEqual(poolFair.map((item) => item.text), [
+    'Score sets the fee',
+    'On time +20, fee drops',
+    'Share grows when they pay',
+  ])
+  assert.match(poolCaption, /No insurer in the middle/)
+  assert.match(pitchNotes[6].script, /Rosa/)
+  assert.match(pitchNotes[6].script, /Pérez/)
+  assert.match(pitchNotes[6].script, /Dani/)
+  assert.equal(pitchNotes[6].script.toLowerCase().includes('compañ'), false)
 })
 
 test('the target mix is 100 percent and live assets split by the HBAR price', () => {
