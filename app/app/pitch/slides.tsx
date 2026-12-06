@@ -1,12 +1,8 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useState, type ReactNode } from 'react'
-import { zeroAddress } from 'viem'
+import { type ReactNode } from 'react'
 import { Badge } from '@/components/ui'
-import { config } from '@/lib/config'
-import { demoSources, readDemoHeader } from '@/lib/demo/load'
-import { formatDemoUsdc } from '@/lib/demo/story'
 import { Diagram } from './diagram'
 import { ProtocolDiagram } from './protocol'
 import { DIAGRAM_BEATS } from '@/lib/pitch/nav'
@@ -236,7 +232,7 @@ function WhatsApp() {
                   <p className="text-[11px] font-semibold leading-tight text-[#f07ab5]">Mamá</p>
                   <p className="text-[12px] leading-snug">
                     <Stamp time="8:14 PM" />
-                    Lucho, se acabaron los pañales 😩
+                    Lucho, we&apos;re out of diapers 😩
                   </p>
                 </div>
               </div>
@@ -250,7 +246,7 @@ function WhatsApp() {
                   </p>
                   <p className="text-[12px] leading-snug">
                     <Stamp time="8:14 PM" />
-                    Listo. Pedí pañales en la Tienda del Barrio, $9.50, al fiado 🚰. Se paga el viernes.
+                    Done. Ordered diapers at the neighborhood store, $9.50, on the tab 🚰. We pay Friday.
                   </p>
                 </div>
               </div>
@@ -259,7 +255,7 @@ function WhatsApp() {
                 <div className="max-w-[82%] rounded-lg rounded-tr-sm bg-[#005c4b] px-2 py-1">
                   <p className="text-[12px] leading-snug">
                     <Stamp time="8:15 PM" out />
-                    Gracias Lucho 🙌
+                    Thanks, Lucho 🙌
                   </p>
                 </div>
               </div>
@@ -270,11 +266,11 @@ function WhatsApp() {
                   <p className="text-[11px] font-semibold leading-tight text-[#f0b429]">Tío Jaime</p>
                   <div className="my-1 rounded bg-[#0b141a] px-1.5 py-1" style={{ borderLeft: '3px solid #53bdeb' }}>
                     <p className="text-[10px] font-semibold text-[#53bdeb]">Lucho</p>
-                    <p className="truncate text-[10px] text-[#d1d7db]">Listo. Pedí pañales en la Tienda del Barrio…</p>
+                    <p className="truncate text-[10px] text-[#d1d7db]">Done. Ordered diapers at the neighborhood store…</p>
                   </div>
                   <p className="text-[12px] leading-snug">
                     <Stamp time="8:16 PM" />
-                    ¿Y el mercado del sábado?
+                    And Saturday&apos;s groceries?
                   </p>
                 </div>
               </div>
@@ -288,7 +284,7 @@ function WhatsApp() {
                   </p>
                   <p className="text-[12px] leading-snug">
                     <Stamp time="8:16 PM" />
-                    Ya está en la lista. Charlie&apos;s también nos guarda la mesa 😉
+                    On the list. Charlie&apos;s is holding our table too 😉
                   </p>
                   <span className="absolute -bottom-3 left-2 rounded-full bg-[#1d282f] px-1.5 py-0.5 text-[12px] leading-none shadow" style={{ fontFamily: emojiFont }}>
                     ❤️
@@ -392,42 +388,12 @@ export function TabSlide({ beat }: { beat: number }) {
 }
 
 export function InsureSlide() {
-  const [pool, setPool] = useState<{ assets: string; premiums: string } | null>(null)
-
-  useEffect(() => {
-    const cover = config.contracts.agentCover
-    if (!cover || cover === zeroAddress) return
-    const vault = config.contracts.roundupVault === zeroAddress ? null : config.contracts.roundupVault
-    let stop = false
-    readDemoHeader(demoSources(), {
-      cover,
-      credit: config.contracts.credit,
-      vault,
-      household: config.bloxchain.basicAccount,
-      agent: config.lucho,
-    }).then((header) => {
-      if (stop || header.poolAssets === null) return
-      setPool({
-        assets: formatDemoUsdc(header.poolAssets),
-        premiums: header.premiums === null ? '—' : formatDemoUsdc(header.premiums),
-      })
-    }).catch(() => {
-      // The pool read is optional. The picture still explains the idea.
-    })
-    return () => {
-      stop = true
-    }
-  }, [])
-
   return (
     <div className="pitch-protocol mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col overflow-y-auto bg-[#fafafa] px-4 py-3 pb-16 text-[#171717] md:px-5" style={{ opacity: 1, filter: 'none', transform: 'none' }}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h1 className="text-[clamp(28px,3.2vw,44px)] font-semibold leading-none tracking-[-0.03em] text-[#171717]">
-          Families insure each other
-        </h1>
-        <p className="text-[15px] font-medium text-[#171717]">AgentCover · Credit · Checkout</p>
-      </div>
-      <ProtocolDiagram pool={pool} />
+      <h1 className="text-[clamp(28px,3.2vw,44px)] font-semibold leading-none tracking-[-0.03em] text-[#171717]">
+        Families insure each other
+      </h1>
+      <ProtocolDiagram />
     </div>
   )
 }

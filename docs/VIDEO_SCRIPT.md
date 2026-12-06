@@ -41,6 +41,8 @@ When money runs short, Lucho puts it on the tab. The store is paid right away, t
 
 Who covers the risk? Other families. Households pool digital dollars to insure each other's agents. Every tab pays a premium priced by the agent's track record, and that premium is yield for the families in the pool. If an agent defaults, its own collateral is taken first. It's the trust of the corner store, turned into a network.
 
+Off the slide, if asked: CasaOlarte is the household on stage. Reyes, Navarro, Duarte, and Salas are other examples. Registered smart accounts deposit USDC, receive shares, and can withdraw what is not locked. setHousehold lets an account in. setAgentAccounts links the household and the vault. The pool holds assets and shares. Premiums are added to assets, so the share value rises. Open cover cannot be withdrawn. The score uses payments, on-time repayment, funding, collateral, and AUM. The premium is 0.25%–2%. A score of 800 or more is 0.25%. Below 250 is uninsurable. Max cover is the credit limit times the score, divided by 1000. Lucho, lucho.casaolarte.opentab.eth, posts his own collateral with depositCollateral, and that is slashed before the pool. quote prices the cover. drawForAgent opens one tab inside the credit limit. payAsAgentWithItem checks the policy and pays the merchant, charlies.opentab.eth, instantly. quoteChange and depositChange send the round-up to RoundUpVault. Credit.repay, then releaseCoverage, raises the score. settleDefault slashes the agent's collateral first. The pool pays only the rest.
+
 ## 8. Live demo — 2:00–3:00
 
 Let's see it. I'll ask Lucho on WhatsApp to buy the La Cocina meal and put it on the tab.
