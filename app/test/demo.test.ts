@@ -13,6 +13,7 @@ import {
   formatDemoUsdc,
   matchStoreItem,
   relativeAge,
+  roundupSaves,
   shortHash,
   underwritingSetEvent,
   type DemoEvent,
@@ -285,4 +286,21 @@ test('a bound policy is an insurance row, and ages stay short', () => {
   assert.match(story.steps[0].detail, /\$200\.00/)
   assert.equal(shortHash(tx), '0xabab…abab')
   assert.equal(relativeAge(1_000, 1_012_000), '12s ago')
+})
+
+test('a round-up keeps the purchase from the same transaction', () => {
+  const rows = roundupSaves([
+    paymentLog('La Cocina meal'),
+    {
+      txHash: tx,
+      blockNumber: 50n,
+      timestamp: 1_700_000_000,
+      name: 'RoundUp',
+      args: { household: HOUSEHOLD, payment: 1_900000n, change: 100000n, saved: 100000n },
+    },
+  ])
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].amount, '$0.10')
+  assert.match(rows[0].purchase ?? '', /La Cocina meal/)
+  assert.match(rows[0].purchase ?? '', /La Cocina/)
 })

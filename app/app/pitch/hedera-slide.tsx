@@ -1,7 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { zeroAddress } from 'viem'
 import { Badge } from '@/components/ui'
+import { config, txUrl } from '@/lib/config'
+import { collectDemoLogs, demoSources, readDemoHeader, stampEvents } from '@/lib/demo/load'
+import { formatDemoUsdc, relativeAge, roundupSaves, shortHash, type RoundupSave } from '@/lib/demo/story'
+import { demoFromBlock } from '@/lib/demo/window'
 import type { HcsEntry } from '@/lib/hedera/types'
 import { bindVisiblePoll, LIVE_POLL_MS, LiveMark } from '@/components/live'
 import { actualSplit, targetPortfolio } from '@/lib/pitch/portfolio'
@@ -111,6 +116,116 @@ function txLink(tx: unknown): string | null {
   return `https://hashscan.io/testnet/transaction/${encodeURIComponent(tx)}`
 }
 
+function RoundupSavings() {
+  const [saves, setSaves] = useState<RoundupSave[]>([])
+  const [ready, setReady] = useState<bigint | null>(null)
+  const [missing, setMissing] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
+  const seen = useRef(new Set<string>())
+  const cursor = useRef<bigint | null>(null)
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+
+  useEffect(() => {
+    const sources = demoSources()
+    const vault = config.contracts.roundupVault === zeroAddress ? null : config.contracts.roundupVault
+    const household = config.bloxchain.basicAccount
+    const agent = config.lucho
+    let stopped = false
+    let busy = false
+
+    async function tick() {
+      if (stopped || busy) return
+      if (!vault) {
+        setMissing(true)
+        setReady(null)
+        return
+      }
+      busy = true
+      try {
+        let latest = 0n
+        for (const source of sources) {
+          if (!source.getBlockNumber) continue
+          try {
+            latest = await source.getBlockNumber()
+            break
+          } catch {
+            latest = 0n
+          }
+        }
+        if (latest === 0n) return
+        const from = demoFromBlock(latest, null, cursor.current)
+        const logs = await collectDemoLogs(sources, {
+          fromBlock: from,
+          toBlock: latest,
+          checkout: config.contracts.checkout,
+          credit: config.contracts.credit,
+          cover: config.contracts.agentCover === zeroAddress ? null : config.contracts.agentCover,
+          vault,
+          household,
+          agent,
+        })
+        await stampEvents(sources, logs)
+        const fresh = roundupSaves(logs).filter((row) => {
+          if (seen.current.has(row.id)) return false
+          seen.current.add(row.id)
+          return true
+        })
+        if (fresh.length) setSaves((current) => [...fresh].reverse().concat(current))
+        const header = await readDemoHeader(sources, {
+          cover: config.contracts.agentCover === zeroAddress ? null : config.contracts.agentCover,
+          credit: config.contracts.credit,
+          vault,
+          household,
+          agent,
+        })
+        if (!stopped) {
+          setReady(header.saved)
+          setMissing(false)
+          cursor.current = latest
+        }
+      } catch {
+        // Keep the last list. The next poll tries again.
+      } finally {
+        busy = false
+      }
+    }
+
+    const stopPoll = bindVisiblePoll(() => void tick(), LIVE_POLL_MS)
+    return () => {
+      stopped = true
+      stopPoll()
+    }
+  }, [])
+
+  return (
+    <section className="mt-3 rounded-lg border border-gray-400 bg-background p-3" data-pitch-control>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-label-14">Round-up savings</h2>
+        <p className="text-copy-13 text-gray-900">
+          Ready to invest {ready === null ? '—' : formatDemoUsdc(ready)}
+        </p>
+      </div>
+      <p className="mt-1 text-copy-13 text-gray-900">USDC saved on Sepolia and not yet invested. Decisions stay in the list beside this.</p>
+      {missing ? <p className="mt-2 text-copy-13 text-gray-900">The round-up vault is not on Sepolia yet.</p> : null}
+      <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto">
+        {saves.map((save) => (
+          <li key={save.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-gray-400 py-1.5 text-copy-13">
+            <span className="num">{save.amount}</span>
+            <span className="min-w-0 flex-1 text-gray-900">{save.purchase ?? '—'}</span>
+            <a className="num text-blue-900" href={txUrl(save.txHash)} target="_blank" rel="noreferrer">{shortHash(save.txHash)}</a>
+            <span className="text-gray-900">{relativeAge(save.timestamp, now)}</span>
+          </li>
+        ))}
+        {!missing && saves.length === 0 ? <li className="text-copy-13 text-gray-900">No round-up yet.</li> : null}
+      </ul>
+    </section>
+  )
+}
+
 export function HederaSlide() {
   const [status, setStatus] = useState<Status | null>(null)
   const [error, setError] = useState('')
@@ -167,6 +282,7 @@ export function HederaSlide() {
       <h1 className="mt-1 text-[clamp(26px,3vw,40px)] font-semibold leading-none tracking-[-0.03em]">
         Lucho invests the savings
       </h1>
+      <RoundupSavings />
       <div className="mt-3 grid min-h-0 gap-3 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
         <div className="space-y-3">
           <div className="rounded-lg border border-gray-400 bg-background p-3">

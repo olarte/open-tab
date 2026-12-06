@@ -579,3 +579,42 @@ const SCANNER_BADGE: Record<string, string> = {
 export function scannerBadge(kind: string): string {
   return SCANNER_BADGE[kind] ?? kind
 }
+
+export type RoundupSave = {
+  id: string
+  txHash: Hex
+  amount: string
+  purchase: string | null
+  timestamp: number | null
+}
+
+/** Spare change saved on Sepolia, paired with the purchase in the same transaction when it is there. */
+export function roundupSaves(events: DemoEvent[]): RoundupSave[] {
+  const groups = new Map<string, DemoEvent[]>()
+  const order: string[] = []
+  for (const event of events) {
+    if (!groups.has(event.txHash)) {
+      groups.set(event.txHash, [])
+      order.push(event.txHash)
+    }
+    groups.get(event.txHash)!.push(event)
+  }
+  const rows: RoundupSave[] = []
+  for (const hash of order) {
+    const group = groups.get(hash)!
+    const roundup = group.find((event) => event.name === 'RoundUp')
+    if (!roundup) continue
+    const payment = group.find((event) => event.name === 'PaymentProcessed')
+    const description = typeof payment?.args.description === 'string' ? payment.args.description : ''
+    const merchant = payment ? shopLabel(typeof payment.args.merchant === 'string' ? payment.args.merchant : '') : null
+    const purchase = [description, merchant].filter(Boolean).join(' · ') || null
+    rows.push({
+      id: `${hash}:roundup`,
+      txHash: hash as Hex,
+      amount: formatDemoUsdc(argBig(roundup, 'change')),
+      purchase,
+      timestamp: roundup.timestamp,
+    })
+  }
+  return rows
+}
