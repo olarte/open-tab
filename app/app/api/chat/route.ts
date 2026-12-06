@@ -3,8 +3,8 @@ import { allowRequest } from '@/lib/rate-limit'
 import { readThread } from '@/lib/agent/messages'
 import { runLucho } from '@/lib/agent/run'
 
-// Stay under the platform's 60s cutoff. The agent stops itself at 36s.
-export const maxDuration = 45
+// The route may run for 90s. The agent stops itself at 70s so a payment can finish confirming.
+export const maxDuration = 90
 
 function publicError(error: unknown): string {
   const message = error instanceof Error ? error.message : ''

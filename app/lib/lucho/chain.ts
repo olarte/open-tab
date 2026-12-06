@@ -364,13 +364,21 @@ async function resolvePayee(merchant: string): Promise<{ address: Address; label
   }
 }
 
+const RECEIPT_WAIT_MS = 30_000
+const PENDING_REASON = 'Sent to Sepolia, still confirming. Do not send it again.'
+
+function notConfirmedSummary(sent: { hash?: Hex; pending?: boolean; reason?: string }, what: string): string {
+  if (sent.pending) return `Submitted, confirming on Sepolia. The ${what} was sent and is not rejected. Do not send it again. Check the link in a minute.`
+  return sent.hash ? `The chain rejected the ${what}: ${sent.reason}` : `No transaction was confirmed. ${sent.reason}`
+}
+
 async function sendContract(params: {
   address: Address
   abi: readonly unknown[]
   functionName: string
   args: readonly unknown[]
   gas?: bigint
-}): Promise<{ hash?: Hex; confirmed: boolean; reverted: boolean; reason?: string }> {
+}): Promise<{ hash?: Hex; confirmed: boolean; reverted: boolean; pending?: boolean; reason?: string }> {
   const account = luchoAccount()
   if (!account) {
     return { confirmed: false, reverted: false, reason: 'LUCHO_PRIVATE_KEY is not set on the server. No transaction was sent.' }
@@ -407,7 +415,14 @@ async function sendContract(params: {
       } as never),
       gas: params.gas ?? 2_000_000n,
     })
-    const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 45_000 })
+    let receipt
+    try {
+      receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: RECEIPT_WAIT_MS })
+    } catch {
+      // The transaction was sent. Sepolia just has not confirmed it inside our wait.
+      // Say so, with the hash, so nobody pays twice.
+      return { hash, confirmed: false, reverted: false, pending: true, reason: PENDING_REASON }
+    }
     if (receipt.status === 'reverted') {
       return { hash, confirmed: false, reverted: true, reason: predicted || 'The transaction reverted.' }
     }
@@ -447,7 +462,7 @@ async function ensureAllowance(owner: Address, spender: Address, amount: bigint)
     args: [spender, amount],
   })
   if (!sent.confirmed) {
-    throw new Error(sent.reason || 'USDC approval did not confirm.')
+    throw new Error(sent.pending ? 'The USDC approval is submitted and still confirming. Ask again in a minute. Nothing was paid yet.' : sent.reason || 'USDC approval did not confirm.')
   }
   return sent.hash ? txUrl(sent.hash) : null
 }
@@ -599,10 +614,9 @@ async function pay(input: {
       }
     }
     return {
-      summary: sent.hash
-        ? `The chain rejected the payment: ${sent.reason}`
-        : `No transaction was confirmed. ${sent.reason}`,
+      summary: notConfirmedSummary(sent, 'payment'),
       confirmed: false,
+      pending: sent.pending,
       reverted: sent.reverted,
       reason: sent.reason,
       etherscan: link,
@@ -687,10 +701,9 @@ export async function repayTab(loanId?: number): Promise<ToolResult> {
       }
     }
     return {
-      summary: sent.hash
-        ? `The chain rejected the repayment: ${sent.reason}`
-        : `No transaction was confirmed. ${sent.reason}`,
+      summary: notConfirmedSummary(sent, 'repayment'),
       confirmed: false,
+      pending: sent.pending,
       reverted: sent.reverted,
       reason: sent.reason,
       etherscan: link,
