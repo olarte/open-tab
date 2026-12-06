@@ -2,13 +2,13 @@
 
 ETHGlobal Agentic Markets. Present from `/pitch`. The voiceover is 3 minutes 50 seconds.
 
-Open `/pitch?inset=380` full screen. Arrow right, space, or a click advances. Arrow left goes back. Keys 1–9 jump to those slides. Key 0 jumps to slide 10. The hash (`#1`–`#10`) keeps the slide. Press N, or add `?notes=1`, to show the line for the current slide. Notes stay off until then.
+Open `/pitch` full screen. Arrow right, space, or a click advances. Arrow left goes back. Keys 1–9 jump to those slides. Key 0 jumps to slide 10. The hash (`#1`–`#10`) keeps the slide. Press N, or add `?notes=1`, to show the line for the current slide. Notes stay off until then.
 
 ## Checklist
 
-- Laptop full screen on `/pitch?inset=380`. The phone mirror sits on the left.
-- Before slide 8, press Reset view on the demo so the order list is clear. The counters keep running.
-- WhatsApp line for the demo: “Lucho, buy the La Cocina meal and put it on the tab.”
+- Laptop full screen on `/pitch`. Slide 8 is the agent's timeline and counters, full width. Shrink the window yourself if a phone is mirrored beside it.
+- Before slide 8, press Reset view so the timeline is clear. The counters keep running.
+- WhatsApp line for the demo: “Lucho, buy the La Cocina meal and put it on the tab.” The catalog name is still La Cocina.
 - Optional, on slide 9: “Lucho, invest our savings on Hedera.” The topic list polls every 5 seconds. A new decision fades in at the top.
 
 ## 1. Title — 0:00–0:10
@@ -29,7 +29,7 @@ Meet Lucho, the family's agent. He lives in the family WhatsApp group and has hi
 
 ## 5. The merchant network — 1:05–1:25
 
-On the other side are the stores. Corner shops and online merchants join the Open Tab network and accept Lucho directly. They don't need a card terminal, they skip card fees, and they get paid instantly in digital dollars, even when the family is paying later. That's what lets a family's agent replace the card as the way they pay.
+On the other side are the stores. Charlie's and the Neighborhood Store join the Open Tab network and accept Lucho directly. They don't need a card terminal, they skip card fees, and they get paid instantly in digital dollars, even when the family is paying later. That's what lets a family's agent replace the card as the way they pay.
 
 ## 6. How a tab works — 1:25–1:40
 
@@ -47,11 +47,11 @@ Let's see it. I'll ask Lucho on WhatsApp to buy the La Cocina meal and put it on
 
 Pause while it runs.
 
-On the left, every step is a real transaction: the policy check passes, the insurance is quoted, the premium goes into the household pool, the tab opens, the store gets paid, and the round-up goes to savings. On the right, the store sees the order, paid.
+Every step is a real transaction: the policy check passes, the insurance is quoted, the premium goes into the household pool, the tab opens, the store gets paid, and the round-up goes to savings.
 
 ## 9. Lucho invests on Hedera — 3:00–3:35
 
-Savings shouldn't just sit there. On Hedera, Lucho runs a smart DCA. He reads the HBAR price, its 30-day average and how far it is from its high, then decides whether to buy and how much. A fixed guard caps every buy, and every decision, with its reasoning, is posted to a public Hedera topic. Here is his last decision, made by the model and executed on SaucerSwap.
+Savings shouldn't just sit there. The target mix is USDC, SPY, NVDA, AAPL, TSLA, and HBAR. On testnet he holds HBAR and USDC. He even pays for his own thinking: every decision costs a fraction of a cent, paid from his wallet over x402, and it shows up on Hedera next to his trades.
 
 ## 10. Close — 3:35–3:50
 
