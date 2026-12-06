@@ -566,6 +566,20 @@ export function buildStory(events: DemoEvent[], live: LiveSnap = emptySnap): { s
   return { steps, orders }
 }
 
+/**
+ * Scanner order: newest transaction first, and within a transaction the last
+ * row of the story first. A tab then reads Round-up saved, then Merchant paid.
+ */
+export function newestFirst(steps: DemoStep[]): DemoStep[] {
+  const groups: DemoStep[][] = []
+  for (const step of steps) {
+    const last = groups[groups.length - 1]
+    if (last && last[0].txHash === step.txHash) last.push(step)
+    else groups.push([step])
+  }
+  return groups.reverse().flatMap((group) => group.slice().reverse())
+}
+
 /** Shorten 0x1234…abcd for a scanner row. */
 export function shortHash(hash: string): string {
   if (hash.length < 12) return hash

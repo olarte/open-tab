@@ -6,7 +6,7 @@ import { mockMerchants } from '@/lib/catalog'
 import { config, formatUsdc, txUrl } from '@/lib/config'
 import { Badge } from '@/components/ui'
 import { collectDemoLogs, collectReverts, demoSources, readDemoHeader, stampEvents, type DemoHeader, type DemoSource } from '@/lib/demo/load'
-import { buildStory, emptySnap, formatDemoUsdc, relativeAge, scannerBadge, shortHash, type DemoOrder, type DemoStep, type LiveSnap } from '@/lib/demo/story'
+import { buildStory, emptySnap, formatDemoUsdc, newestFirst, relativeAge, scannerBadge, shortHash, type DemoOrder, type DemoStep, type LiveSnap } from '@/lib/demo/story'
 import { demoFromBlock, parseBlockParam, revertFromBlock } from '@/lib/demo/window'
 import { FamilyGroupChat } from '@/components/family-group-chat'
 import { bindVisiblePoll, LIVE_POLL_MS, LiveMark } from '@/components/live'
@@ -153,7 +153,7 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
             ...previous.current,
           }
           const story = buildStory(fresh, snap)
-          setSteps((current) => newestGroupsFirst(story.steps).concat(current))
+          setSteps((current) => newestFirst(story.steps).concat(current))
           setOrders((current) => [...story.orders].reverse().concat(current))
           setBought((current) => {
             const copy = { ...current }
@@ -337,16 +337,6 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
       </div>
     </div>
   )
-}
-
-function newestGroupsFirst(steps: DemoStep[]): DemoStep[] {
-  const groups: DemoStep[][] = []
-  for (const step of steps) {
-    const last = groups[groups.length - 1]
-    if (last && last[0].txHash === step.txHash) last.push(step)
-    else groups.push([step])
-  }
-  return groups.reverse().flat()
 }
 
 function delayWithinGroup(steps: DemoStep[], index: number): number {
