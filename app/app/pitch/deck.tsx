@@ -79,6 +79,7 @@ export function Deck() {
         setNotes((open) => !open)
         return
       }
+      if (target instanceof HTMLElement && target.closest('[data-pitch-control]')) return
       const input = inputFromKey(event.key)
       if (!input) return
       event.preventDefault()
@@ -109,7 +110,7 @@ export function Deck() {
         if (demo) return
         const start = origin.current
         if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) return
-        if (event.target instanceof Element && event.target.closest('a, button, input, aside')) return
+        if (event.target instanceof Element && event.target.closest('a, button, input, aside, [data-pitch-control]')) return
         go('next')
       }}
     >
@@ -117,14 +118,14 @@ export function Deck() {
       <p className="sr-only" aria-live="polite">Slide {slide} of {SLIDE_COUNT}</p>
       <div className="flex min-h-0 flex-1 flex-col">
         {demo ? <DemoScreen focus="agent" /> : (
-          <div key={`${slide}-${beat === 0 ? 'open' : 'built'}`} className={`${slide === 7 ? 'pitch-fade' : 'pitch-in'} flex min-h-0 flex-1 flex-col`}>
+          <div key={slide === 7 ? 'insure' : `${slide}-${beat === 0 ? 'open' : 'built'}`} className={`${slide === 7 ? 'pitch-fade' : 'pitch-in'} flex min-h-0 flex-1 flex-col`}>
             {slide === 1 ? <TitleSlide /> : null}
             {slide === 2 ? <FiadoSlide /> : null}
             {slide === 3 ? <FronteSlide /> : null}
             {slide === 4 ? <LuchoSlide /> : null}
             {slide === 5 ? <MerchantSlide /> : null}
             {slide === 6 ? <TabSlide beat={beat} /> : null}
-            {slide === 7 ? <InsureSlide /> : null}
+            {slide === 7 ? <InsureSlide beat={beat} /> : null}
             {slide === 9 ? <HederaSlide /> : null}
             {slide === 10 ? <CloseSlide /> : null}
           </div>

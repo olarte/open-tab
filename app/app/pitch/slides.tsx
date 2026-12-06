@@ -387,10 +387,10 @@ export function TabSlide({ beat }: { beat: number }) {
   )
 }
 
-export function InsureSlide() {
+export function InsureSlide({ beat }: { beat: number }) {
   return (
-    <div className="pitch-protocol flex h-full min-h-0 w-full flex-col overflow-y-auto bg-[#fafafa] pb-16 text-[#171717]" style={{ opacity: 1, filter: 'none', transform: 'none' }}>
-      <ProtocolDiagram />
+    <div className="pitch-protocol flex h-full min-h-0 w-full flex-col overflow-y-auto bg-[#fafafa] text-[#171717]" style={{ opacity: 1, filter: 'none', transform: 'none' }}>
+      <ProtocolDiagram beat={beat} />
     </div>
   )
 }

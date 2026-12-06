@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { diagramArrowOn, diagramNodes } from '../lib/pitch/diagram'
 import { actualSplit, targetPortfolio } from '../lib/pitch/portfolio'
+import { formatBps, premiumBps, quotePolicy, scoreAfterOneOnTimeRepayment, usdcUnits } from '../lib/pitch/cover'
 import { protocolSteps } from '../lib/pitch/protocol'
-import { DIAGRAM_BEATS, DIAGRAM_SLIDE, advancePitch, inputFromKey, slideFromHash, SLIDE_COUNT, type PitchState } from '../lib/pitch/nav'
+import { DIAGRAM_BEATS, DIAGRAM_SLIDE, INSURE_BEATS, advancePitch, inputFromKey, slideFromHash, SLIDE_COUNT, type PitchState } from '../lib/pitch/nav'
+import { scoreFromCounts } from '../lib/agent/score'
 import { noteSeconds, notesTotalSeconds, pitchNotes } from '../lib/pitch/script'
 import { balancesFromAccount } from '../lib/hedera/units'
 import { liveLabel } from '../components/live'
@@ -64,7 +66,82 @@ test('back steps the diagram down, and leaving the next slide returns to the fin
   const undone = advancePitch(built, 'back')
   assert.deepEqual(undone, { slide: DIAGRAM_SLIDE, beat: DIAGRAM_BEATS - 1 })
   assert.deepEqual(advancePitch({ slide: DIAGRAM_SLIDE, beat: 0 }, 'back'), { slide: 5, beat: 0 })
-  assert.deepEqual(advancePitch({ slide: 8, beat: 0 }, 'back'), { slide: 7, beat: 0 })
+  assert.deepEqual(advancePitch({ slide: 8, beat: 0 }, 'back'), { slide: 7, beat: INSURE_BEATS })
+})
+
+test('the insurance slide builds one concept per click', () => {
+  let state: PitchState = { slide: 7, beat: 0 }
+  for (let beat = 1; beat <= INSURE_BEATS; beat += 1) {
+    state = advancePitch(state, 'next')
+    assert.deepEqual(state, { slide: 7, beat })
+  }
+  assert.deepEqual(advancePitch(state, 'next'), { slide: 8, beat: 0 })
+  assert.deepEqual(advancePitch({ slide: 7, beat: 1 }, 'back'), { slide: 7, beat: 0 })
+  assert.deepEqual(advancePitch({ slide: 7, beat: 0 }, 'back'), { slide: 6, beat: DIAGRAM_BEATS })
+  assert.deepEqual(advancePitch({ slide: 7, beat: 2 }, 7), { slide: 7, beat: 2 })
+  assert.deepEqual(advancePitch({ slide: 5, beat: 0 }, 7), { slide: 7, beat: 0 })
+})
+
+test('the policy quote uses the AgentCover rate, cover, and premium rules', () => {
+  const quote = quotePolicy({ score: 640, amount: usdcUnits(80), creditLimit: usdcUnits(200) })
+  assert.equal(quote.insurable, true)
+  assert.equal(quote.rateBps, 50)
+  assert.equal(formatBps(quote.rateBps), '0.50%')
+  assert.equal(quote.premium, 400000n)
+  assert.equal(quote.maxCover, 128_000000n)
+  assert.equal(quote.covered, usdcUnits(80))
+  assert.equal(quote.toPool, quote.premium)
+
+  assert.equal(premiumBps(249), 0)
+  assert.equal(premiumBps(250), 200)
+  assert.equal(premiumBps(399), 200)
+  assert.equal(premiumBps(400), 100)
+  assert.equal(premiumBps(599), 100)
+  assert.equal(premiumBps(600), 50)
+  assert.equal(premiumBps(799), 50)
+  assert.equal(premiumBps(800), 25)
+  assert.equal(premiumBps(1000), 25)
+
+  const blocked = quotePolicy({ score: 200, amount: usdcUnits(80), creditLimit: usdcUnits(200) })
+  assert.equal(blocked.insurable, false)
+  assert.equal(blocked.rateBps, 0)
+  assert.equal(blocked.premium, 0n)
+  assert.equal(blocked.covered, 0n)
+  assert.equal(blocked.toPool, 0n)
+
+  const over = quotePolicy({ score: 640, amount: usdcUnits(200), creditLimit: usdcUnits(200) })
+  assert.equal(over.insurable, false)
+  assert.equal(over.maxCover, 128_000000n)
+  assert.equal(over.premium, 0n)
+  assert.equal(over.toPool, 0n)
+
+  const dust = quotePolicy({ score: 800, amount: 1n, creditLimit: usdcUnits(1) })
+  assert.equal(dust.insurable, true)
+  assert.equal(dust.premium, 1n)
+
+  assert.deepEqual(scoreAfterOneOnTimeRepayment(640), { score: 660, added: 20 })
+  assert.deepEqual(scoreAfterOneOnTimeRepayment(990), { score: 1000, added: 10 })
+  assert.deepEqual(scoreAfterOneOnTimeRepayment(1000), { score: 1000, added: 0 })
+
+  const counts = {
+    initial: 500n,
+    paymentCount: 0n,
+    paymentVolume: 0n,
+    repaidLate: 0n,
+    defaults: 0n,
+    monthsSeen: 0n,
+    monthsFundedOnTime: 0n,
+    collateral: 0n,
+    assets: 0n,
+    creditLimit: 40_000000n,
+  }
+  const before = scoreFromCounts({ ...counts, repaidOnTime: 0n })
+  const after = scoreFromCounts({ ...counts, repaidOnTime: 1n })
+  assert.equal(after.total - before.total, 20n)
+  const capped = scoreFromCounts({ ...counts, repaidOnTime: 10n })
+  const still = scoreFromCounts({ ...counts, repaidOnTime: 11n })
+  assert.equal(capped.loans, 200n)
+  assert.equal(still.total, capped.total)
 })
 
 test('number keys jump, and the same number does not reset the diagram', () => {
