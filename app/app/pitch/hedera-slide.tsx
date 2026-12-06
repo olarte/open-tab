@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Badge } from '@/components/ui'
 import type { HcsEntry } from '@/lib/hedera/types'
+import { bindVisiblePoll, LIVE_POLL_MS, LiveMark } from '@/components/live'
 import { actualSplit, targetPortfolio } from '@/lib/pitch/portfolio'
 
 type InferenceStatus = {
@@ -114,11 +115,15 @@ export function HederaSlide() {
   const [status, setStatus] = useState<Status | null>(null)
   const [error, setError] = useState('')
   const [fresh, setFresh] = useState<number | null>(null)
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null)
   const seen = useRef<Set<number> | null>(null)
 
   useEffect(() => {
     let stop = false
+    let busy = false
     async function load() {
+      if (stop || busy) return
+      busy = true
       try {
         const response = await fetch('/api/hedera/status', { cache: 'no-store' })
         if (!response.ok) throw new Error('The Hedera status request failed.')
@@ -132,15 +137,17 @@ export function HederaSlide() {
         seen.current = sequences
         setStatus(body)
         setError('')
+        setUpdatedAt(Date.now())
       } catch (reason) {
         if (!stop) setError(reason instanceof Error ? reason.message : 'Could not read Hedera.')
+      } finally {
+        busy = false
       }
     }
-    load()
-    const timer = window.setInterval(load, 5_000)
+    const stopPoll = bindVisiblePoll(() => void load(), LIVE_POLL_MS)
     return () => {
       stop = true
-      window.clearInterval(timer)
+      stopPoll()
     }
   }, [])
 
@@ -153,7 +160,10 @@ export function HederaSlide() {
 
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-6xl flex-col overflow-y-auto px-4 py-4 pb-16 md:px-6">
-      <p className="text-label-14 text-gray-900">Hedera testnet · Smart DCA</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-label-14 text-gray-900">Hedera testnet · Smart DCA</p>
+        <LiveMark at={updatedAt} />
+      </div>
       <h1 className="mt-1 text-[clamp(26px,3vw,40px)] font-semibold leading-none tracking-[-0.03em]">
         Lucho invests the savings
       </h1>

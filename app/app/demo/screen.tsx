@@ -7,6 +7,7 @@ import { config, formatUsdc, txUrl } from '@/lib/config'
 import { collectDemoLogs, collectReverts, demoSources, readDemoHeader, type DemoHeader, type DemoSource } from '@/lib/demo/load'
 import { buildStory, emptySnap, formatDemoUsdc, type DemoOrder, type DemoStep, type LiveSnap } from '@/lib/demo/story'
 import { demoFromBlock, parseBlockParam, revertFromBlock } from '@/lib/demo/window'
+import { bindVisiblePoll, LIVE_POLL_MS, LiveMark } from '@/components/live'
 
 const shops = mockMerchants.filter((merchant) => merchant.id === 'lacocina' || merchant.id === 'diapershop')
 
@@ -63,6 +64,7 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
   const [header, setHeader] = useState<DemoHeader>(emptyHeader)
   const [watching, setWatching] = useState<string>('Connecting to Sepolia')
   const [problem, setProblem] = useState<string | null>(null)
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null)
   const cursor = useRef<bigint | null>(null)
   const since = useRef<bigint | null>(null)
   const seen = useRef(new Set<string>())
@@ -87,7 +89,6 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
     const credit = config.contracts.credit
     const cover = config.contracts.agentCover === zeroAddress ? null : config.contracts.agentCover
     const vault = config.contracts.roundupVault === zeroAddress ? null : config.contracts.roundupVault
-    let timer = 0
     let stopped = false
 
     async function blockNumber(list: DemoSource[]): Promise<bigint> {
@@ -167,6 +168,7 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
         cursor.current = latest
         setWatching(`Watching from block ${from.toString()}`)
         setProblem(null)
+        setUpdatedAt(Date.now())
       } catch {
         if (!stopped && token === generation.current) {
           setProblem('Sepolia is quiet for a moment. Trying the next node.')
@@ -176,11 +178,10 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
       }
     }
 
-    void tick()
-    timer = window.setInterval(() => void tick(), 3000)
+    const stopPoll = bindVisiblePoll(() => void tick(), LIVE_POLL_MS)
     return () => {
       stopped = true
-      window.clearInterval(timer)
+      stopPoll()
     }
   }, [agentOnly])
 
@@ -232,7 +233,7 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
           <Counter label="Round-up savings" value={money(header.saved)} large={agentOnly} />
         </div>
         <p className="mt-2 flex flex-wrap items-center gap-2 text-copy-13 text-gray-900">
-          <span className="inline-block h-2 w-2 rounded-full bg-green-700" />
+          {updatedAt === null ? <span className="inline-block h-2 w-2 rounded-full bg-green-700" /> : <LiveMark at={updatedAt} />}
           {watching}
           {problem ? <span className="text-amber-900">{problem}</span> : null}
         </p>

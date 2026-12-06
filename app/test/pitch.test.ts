@@ -6,8 +6,15 @@ import { protocolSteps } from '../lib/pitch/protocol'
 import { DIAGRAM_BEATS, DIAGRAM_SLIDE, advancePitch, inputFromKey, slideFromHash, SLIDE_COUNT, type PitchState } from '../lib/pitch/nav'
 import { noteSeconds, notesTotalSeconds, pitchNotes } from '../lib/pitch/script'
 import { balancesFromAccount } from '../lib/hedera/units'
+import { liveLabel } from '../components/live'
 
 const start: PitchState = { slide: 1, beat: 0 }
+
+test('the live mark counts seconds since the last successful update', () => {
+  assert.equal(liveLabel(1_000, 1_000), 'live · updated 0s ago')
+  assert.equal(liveLabel(1_000, 6_400), 'live · updated 5s ago')
+  assert.equal(liveLabel(8_000, 1_000), 'live · updated 0s ago')
+})
 
 test('hash 1 to 10 selects a slide and anything else does not', () => {
   assert.equal(slideFromHash('#1'), 1)
