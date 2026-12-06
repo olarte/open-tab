@@ -13,19 +13,18 @@ const motion = `
 .pitch-arrive { animation: pitch-in 480ms cubic-bezier(.16,.84,.32,1) both; }
 .pitch-node { opacity: 0; transform: translateY(8px); }
 .pitch-node.on { opacity: 1; transform: none; transition: opacity 420ms cubic-bezier(.16,.84,.32,1), transform 420ms cubic-bezier(.16,.84,.32,1); }
+@keyframes pitch-fade { from { opacity: 0; } to { opacity: 1; } }
+.pitch-fade { animation: pitch-fade 280ms ease-out both; opacity: 1; filter: none; backdrop-filter: none; transform: none; }
 .pitch-arrow { opacity: 0; }
 .pitch-arrow.on { opacity: 1; transition: opacity 280ms ease; }
-.pitch-arrow.on path { stroke-dasharray: 64; stroke-dashoffset: 64; animation: pitch-draw 460ms cubic-bezier(.16,.84,.32,1) forwards; }
+.pitch-arrow.on .pitch-arrow-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pitch-draw 460ms cubic-bezier(.16,.84,.32,1) forwards; }
 @keyframes pitch-draw { to { stroke-dashoffset: 0; } }
-.pitch-cycle { stroke-dasharray: 264; stroke-dashoffset: 264; opacity: 0; }
-.pitch-cycle.on { opacity: 1; animation: pitch-orbit 1.15s cubic-bezier(.16,.84,.32,1) forwards; }
-@keyframes pitch-orbit { to { stroke-dashoffset: 0; } }
+.pitch-protocol { opacity: 1; filter: none; backdrop-filter: none; transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  .pitch-in, .pitch-arrive { animation: none; }
+  .pitch-in, .pitch-arrive, .pitch-fade { animation: none; opacity: 1; }
   .pitch-node, .pitch-node.on, .pitch-arrow, .pitch-arrow.on { transition: none; }
-  .pitch-arrow.on path { animation: none; stroke-dashoffset: 0; }
-  .pitch-cycle, .pitch-cycle.on { animation: none; }
-  .pitch-cycle.on { stroke-dashoffset: 0; opacity: 1; }
+  .pitch-arrow.on .pitch-arrow-line { animation: none; stroke-dashoffset: 0; }
+  .pitch-protocol { opacity: 1; filter: none; transform: none; }
 }
 `
 
@@ -118,7 +117,7 @@ export function Deck() {
       <p className="sr-only" aria-live="polite">Slide {slide} of {SLIDE_COUNT}</p>
       <div className="flex min-h-0 flex-1 flex-col">
         {demo ? <DemoScreen focus="agent" /> : (
-          <div key={`${slide}-${beat === 0 ? 'open' : 'built'}`} className="pitch-in flex min-h-0 flex-1 flex-col">
+          <div key={`${slide}-${beat === 0 ? 'open' : 'built'}`} className={`${slide === 7 ? 'pitch-fade' : 'pitch-in'} flex min-h-0 flex-1 flex-col`}>
             {slide === 1 ? <TitleSlide /> : null}
             {slide === 2 ? <FiadoSlide /> : null}
             {slide === 3 ? <FronteSlide /> : null}

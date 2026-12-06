@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { diagramNodes } from '../lib/pitch/diagram'
+import { diagramArrowOn, diagramNodes } from '../lib/pitch/diagram'
 import { actualSplit, targetPortfolio } from '../lib/pitch/portfolio'
 import { protocolSteps } from '../lib/pitch/protocol'
 import { DIAGRAM_BEATS, DIAGRAM_SLIDE, advancePitch, inputFromKey, slideFromHash, SLIDE_COUNT, type PitchState } from '../lib/pitch/nav'
@@ -72,6 +72,11 @@ test('the diagram has one box per click and closes as a loop', () => {
   assert.deepEqual(diagramNodes.map((node) => node.beat), [1, 2, 3, 4, 5, 6])
   assert.match(diagramNodes[0].title, /Lucho asks/)
   assert.match(diagramNodes[5].title, /round-up savings/)
+  assert.equal(diagramArrowOn(2, 1, false), false)
+  assert.equal(diagramArrowOn(2, 2, false), true)
+  assert.equal(diagramArrowOn(6, 6, false), true)
+  assert.equal(diagramArrowOn(1, 5, true), false)
+  assert.equal(diagramArrowOn(1, 6, true), true)
 })
 
 test('the target mix is 100 percent and live assets split by the HBAR price', () => {

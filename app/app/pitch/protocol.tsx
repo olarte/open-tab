@@ -3,7 +3,7 @@ import { protocolHouseholds, protocolSteps } from '@/lib/pitch/protocol'
 
 function Step({ n }: { n: number }) {
   return (
-    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0f766e] text-[11px] font-semibold text-white">
+    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0f766e] text-[15px] font-semibold text-white">
       {n}
     </span>
   )
@@ -11,23 +11,23 @@ function Step({ n }: { n: number }) {
 
 function Sketch({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border-2 border-gray-800 bg-background px-2.5 py-2 ${className}`}>
-      <h2 className="text-[13px] font-semibold leading-none tracking-[-0.02em] md:text-label-14">{title}</h2>
-      <div className="mt-1.5 text-[12px] leading-snug text-gray-900 md:text-[12.5px]">{children}</div>
+    <section className={`flex h-full flex-col rounded-2xl border-2 border-[#171717] bg-white px-3 py-2.5 text-[#171717] ${className}`}>
+      <h2 className="text-[clamp(17px,1.35vw,20px)] font-semibold leading-tight tracking-[-0.02em]">{title}</h2>
+      <div className="mt-1.5 flex flex-1 flex-col justify-center gap-1.5 text-[clamp(14px,1.05vw,16px)] leading-snug">{children}</div>
     </section>
   )
 }
 
 function Dash({ children }: { children: ReactNode }) {
-  return <div className="rounded-lg border border-dashed border-gray-700 px-2 py-1">{children}</div>
+  return <div className="rounded-lg border-2 border-dashed border-[#171717] px-2 py-1">{children}</div>
 }
 
 function Arrow({ label }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center text-gray-800" aria-hidden>
-      <svg viewBox="0 0 48 16" className="h-4 w-10">
-        <line x1="2" y1="8" x2="36" y2="8" stroke="currentColor" strokeWidth="1.4" strokeDasharray="2 3" />
-        <path d="M34 3.5 L44 8 L34 12.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+    <div className="flex h-full items-center justify-center text-[#171717]" aria-hidden>
+      <svg viewBox="0 0 48 16" className="h-6 w-12">
+        <line x1="2" y1="8" x2="34" y2="8" stroke="currentColor" strokeWidth="2.4" />
+        <path d="M32 2.5 L46 8 L32 13.5" fill="currentColor" />
       </svg>
       {label ? <span className="sr-only">{label}</span> : null}
     </div>
@@ -36,102 +36,101 @@ function Arrow({ label }: { label?: string }) {
 
 export function ProtocolDiagram({ pool }: { pool: { assets: string; premiums: string } | null }) {
   return (
-    <div className="mt-2">
-      <div className="grid grid-cols-1 items-stretch gap-1.5 lg:grid-cols-[minmax(0,1.15fr)_40px_minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div className="pitch-protocol mt-2 grid min-h-0 flex-1 grid-rows-[minmax(min-content,1.2fr)_minmax(min-content,1fr)_minmax(min-content,0.7fr)_auto] gap-2.5 text-[#171717]">
+      <div className="grid h-full grid-cols-1 items-stretch gap-2.5 lg:grid-cols-[minmax(0,1.15fr)_48px_minmax(0,1.15fr)_minmax(0,1fr)]">
         <Sketch title="Households">
-          <div className="grid grid-cols-2 gap-1">
+          <div className="grid grid-cols-2 gap-1.5">
             {protocolHouseholds.map((home) => (
               <Dash key={home.name}>
-                <p className="font-medium text-gray-1000">{home.name}</p>
-                <p>{home.note}</p>
+                <p><span className="font-semibold">{home.name}</span> · {home.note}</p>
               </Dash>
             ))}
           </div>
-          <p className="mt-1.5">Registered smart accounts. <span className="font-medium text-gray-1000">deposit</span> USDC, receive shares, <span className="font-medium text-gray-1000">withdraw</span> unlocked assets anytime.</p>
-          <p className="mt-1 flex items-center gap-1.5 text-gray-1000"><Step n={1} /> Households deposit</p>
+          <p>Registered smart accounts. <span className="font-semibold">deposit</span> USDC, receive shares, <span className="font-semibold">withdraw</span> unlocked assets anytime.</p>
+          <p className="flex items-center gap-2"><Step n={1} /> Households deposit</p>
         </Sketch>
         <Arrow />
         <Sketch title="AgentCover pool">
           <Dash>
-            <p className="font-medium text-gray-1000">Vault</p>
+            <p className="font-semibold">Vault</p>
             <p>assets · shares · premiums added to assets, so share value rises</p>
           </Dash>
           <Dash>
-            <p className="mt-1 font-medium text-gray-1000">Liquidity lock</p>
+            <p className="font-semibold">Liquidity lock</p>
             <p>Open cover (activeCoverage) cannot be withdrawn.</p>
           </Dash>
           {pool ? (
-            <p className="mt-1.5 font-medium text-gray-1000">Live · {pool.assets} assets · {pool.premiums} premiums</p>
+            <p className="font-semibold">Live · {pool.assets} assets · {pool.premiums} premiums</p>
           ) : (
-            <p className="mt-1.5">Illustrative households. CasaOlarte is the one on stage.</p>
+            <p>Illustrative households. CasaOlarte is the one on stage.</p>
           )}
         </Sketch>
         <Sketch title="Score and pricing" className="lg:col-start-4">
           <Dash>
             <p>Payments, on-time repayment, funding, collateral, AUM.</p>
           </Dash>
-          <p className="mt-1.5">Premium <span className="font-medium text-gray-1000">0.25%–2%</span> (25–200 bps) by score. 800+ is 0.25%. Below 250 is uninsurable.</p>
-          <p className="mt-1">Max cover = credit limit × score / 1000.</p>
+          <p>Premium <span className="font-semibold">0.25%–2%</span> (25–200 bps) by score. 800+ is 0.25%. Below 250 is uninsurable.</p>
+          <p>Max cover = credit limit × score / 1000.</p>
         </Sketch>
       </div>
 
-      <div className="mt-1.5 grid grid-cols-1 items-stretch gap-1.5 lg:grid-cols-[minmax(0,0.85fr)_40px_minmax(0,1fr)_40px_minmax(0,1.05fr)_40px_minmax(0,0.9fr)]">
+      <div className="grid h-full grid-cols-1 items-stretch gap-2.5 lg:grid-cols-[minmax(0,0.85fr)_44px_minmax(0,1fr)_44px_minmax(0,1.05fr)_44px_minmax(0,0.95fr)]">
         <Sketch title="Attester">
           <Dash>
-            <p className="font-medium text-gray-1000">setHousehold</p>
+            <p className="font-semibold">setHousehold</p>
             <p>Allows a smart account into the pool.</p>
           </Dash>
           <Dash>
-            <p className="mt-1 font-medium text-gray-1000">setAgentAccounts</p>
+            <p className="font-semibold">setAgentAccounts</p>
             <p>Links household and vault. Auto-registers the household.</p>
           </Dash>
         </Sketch>
-        <div className="hidden lg:block"><Arrow /></div>
+        <div className="hidden h-full lg:block"><Arrow /></div>
         <Sketch title="Agent · Lucho">
-          <p className="break-all font-medium text-blue-900">lucho.casaolarte.opentab.eth</p>
+          <p className="font-semibold text-[#0068d6]">lucho.casaolarte.opentab.eth</p>
           <Dash>
-            <p className="mt-1">Own collateral via <span className="font-medium text-gray-1000">depositCollateral</span>. Slashed before the pool.</p>
+            <p>Own collateral via <span className="font-semibold">depositCollateral</span>. Slashed before the pool.</p>
           </Dash>
-          <p className="mt-1.5 flex items-center gap-1.5 text-gray-1000"><Step n={2} /> Requests a tab. Cover is quoted.</p>
+          <p className="flex items-center gap-2"><Step n={2} /> Requests a tab. Cover is quoted.</p>
         </Sketch>
-        <div className="hidden lg:block"><Arrow /></div>
+        <div className="hidden h-full lg:block"><Arrow /></div>
         <Sketch title="Credit">
           <Dash>
-            <p className="font-medium text-gray-1000">drawForAgent</p>
+            <p className="font-semibold">drawForAgent</p>
             <p>Checkout only. One open tab. Amount inside the credit limit.</p>
           </Dash>
-          <p className="mt-1.5">Monthly budget is the wallet funding target.</p>
-          <p className="mt-1 flex items-center gap-1.5 text-gray-1000"><Step n={3} /> Premium in, tab opens.</p>
+          <p>Monthly budget is the wallet funding target.</p>
+          <p className="flex items-center gap-2"><Step n={3} /> Premium in, tab opens.</p>
         </Sketch>
-        <div className="hidden lg:block"><Arrow /></div>
+        <div className="hidden h-full lg:block"><Arrow /></div>
         <Sketch title="Checkout → merchant">
           <Dash>
-            <p className="font-medium text-gray-1000">payAsAgentWithItem</p>
+            <p className="font-semibold">payAsAgentWithItem</p>
             <p>Policy check, then the merchant is paid instantly.</p>
           </Dash>
-          <p className="mt-1.5">Round-up: <span className="font-medium text-gray-1000">quoteChange</span> and <span className="font-medium text-gray-1000">depositChange</span> into RoundUpVault.</p>
-          <p className="mt-1 break-all font-medium text-gray-1000">charlies.opentab.eth</p>
+          <p>Round-up: <span className="font-semibold">quoteChange</span> and <span className="font-semibold">depositChange</span> into RoundUpVault.</p>
+          <p className="font-semibold text-[#0068d6]">charlies.opentab.eth</p>
         </Sketch>
       </div>
 
-      <div className="mt-1.5 grid grid-cols-1 gap-1.5 lg:grid-cols-2">
+      <div className="grid h-full grid-cols-1 gap-2.5 lg:grid-cols-2">
         <Sketch title="Repay path">
-          <p className="flex items-center gap-1.5 text-gray-1000"><Step n={4} /> Family pays the tab.</p>
+          <p className="flex items-center gap-2"><Step n={4} /> Family pays the tab.</p>
           <Dash>
-            <p className="mt-1"><span className="font-medium text-gray-1000">Credit.repay</span> then <span className="font-medium text-gray-1000">releaseCoverage</span>. On time, the repayment score rises.</p>
+            <p><span className="font-semibold">Credit.repay</span> then <span className="font-semibold">releaseCoverage</span>. On time, the repayment score rises.</p>
           </Dash>
         </Sketch>
         <Sketch title="Default path">
-          <p className="flex items-center gap-1.5 text-gray-1000"><Step n={4} /> Or the tab is overdue.</p>
+          <p className="flex items-center gap-2"><Step n={4} /> Or the tab is overdue.</p>
           <Dash>
-            <p className="mt-1"><span className="font-medium text-gray-1000">settleDefault</span>: the agent&apos;s collateral is slashed first. The pool pays only the remainder.</p>
+            <p><span className="font-semibold">settleDefault</span>: the agent&apos;s collateral is slashed first. The pool pays only the remainder.</p>
           </Dash>
         </Sketch>
       </div>
 
-      <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-gray-900">
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[clamp(14px,1.15vw,17px)] font-medium">
         {protocolSteps.map((step) => (
-          <span key={step.n} className="inline-flex items-center gap-1">
+          <span key={step.n} className="inline-flex items-center gap-2">
             <Step n={step.n} /> {step.title}
           </span>
         ))}

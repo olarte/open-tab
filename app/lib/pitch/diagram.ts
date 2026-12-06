@@ -44,3 +44,9 @@ export const diagramNodes: DiagramNode[] = [
     detail: 'Spare change is saved. The loop starts over.',
   },
 ]
+
+/** An arrow shows with the card it points at. The arrow from 6 back to 1 waits for the last click. */
+export function diagramArrowOn(toBeat: number, beat: number, closing: boolean): boolean {
+  if (closing) return beat >= diagramNodes.length
+  return beat >= toBeat
+}

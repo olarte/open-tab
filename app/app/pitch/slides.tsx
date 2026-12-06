@@ -25,8 +25,8 @@ const rules = ['Approved stores', 'Monthly budget', 'Per-purchase cap']
 
 const stores: { name: string; kind: string; ens?: string }[] = [
   { name: "Charlie's", kind: 'Makes me a regular at the local restaurant', ens: 'charlies.opentab.eth' },
-  { name: 'Neighborhood Store', kind: 'Keeps my pantry stocked', ens: 'neighborhood.opentab.eth' },
-  { name: 'Online merchants', kind: 'Shops on the web' },
+  { name: 'Neighborhood Store', kind: 'Keeps my pantry stocked', ens: 'elparaiso.opentab.eth' },
+  { name: 'Online merchants', kind: 'Shops on the web', ens: 'adidasstore.opentab.eth' },
 ]
 
 const callouts = [
@@ -143,29 +143,172 @@ export function FronteSlide() {
   )
 }
 
+const emojiFont = "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif"
+
+/** Original line doodles. Not WhatsApp's wallpaper art. */
+function ChatWallpaper() {
+  return (
+    <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+      <defs>
+        <pattern id="pitch-wa-doodles" width="88" height="88" patternUnits="userSpaceOnUse">
+          <g fill="none" stroke="#e9edef" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" opacity="0.22">
+            <path d="M8 22h12l-1 8H9zM10 22v-4h8v4" />
+            <path d="M46 14c3 0 5 2 5 5 2-1 5 1 5 4 0 4-4 6-10 6s-10-3-10-7c0-3 3-5 6-4 1-2 3-4 4-4z" />
+            <path d="M70 18l2 4 4 .4-3 3 .8 4.2L70 28l-3.8 1.6.8-4.2-3-3 4-.4z" />
+            <circle cx="22" cy="58" r="6" />
+            <path d="M19 57c.6 1 1.6 1.6 3 1.6s2.4-.6 3-1.6" />
+            <path d="M52 48v14M46 54h12" />
+            <path d="M74 62c0-5 4-8 8-4 2 2 1 6-2 8l-6 3 1-5c-1-.6-1-1.4-1-2z" />
+            <path d="M34 78c4-6 10-6 14 0" />
+          </g>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#pitch-wa-doodles)" />
+    </svg>
+  )
+}
+
+function ChatIcon({ d, size = 16 }: { d: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden className="shrink-0 text-[#aebac1]">
+      <path d={d} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function ReadTicks() {
+  return (
+    <svg viewBox="0 0 16 11" className="h-[11px] w-4" aria-hidden>
+      <path d="M1 6.2 3.6 9 8.2 3" fill="none" stroke="#53bdeb" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M5.2 6.2 7.8 9 13.4 3" fill="none" stroke="#53bdeb" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function Stamp({ time, out }: { time: string; out?: boolean }) {
+  return (
+    <span className={`float-right ml-2 mt-1 inline-flex items-center gap-0.5 text-[9px] leading-none ${out ? 'text-[#ffffff99]' : 'text-[#ffffff80]'}`}>
+      {time}
+      {out ? <ReadTicks /> : null}
+    </span>
+  )
+}
+
+function Avatar({ letter, tone }: { letter: string; tone: string }) {
+  return (
+    <span className="mb-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-[#111b21]" style={{ background: tone }}>
+      {letter}
+    </span>
+  )
+}
+
 function WhatsApp() {
   return (
-    <div className="relative mx-auto w-[min(300px,100%)]">
-      <div className="rounded-[28px] bg-[#111] p-2 shadow-material-md">
-        <div className="mx-auto mb-1.5 mt-1 h-1.5 w-14 rounded-full bg-[#3a3a3a]" />
-        <div className="overflow-hidden rounded-[20px] bg-[#ECE5DD]">
-          <div className="bg-[#075E54] px-3 py-2.5 text-white">
-            <p className="text-label-14 text-white">CasaOlarte</p>
-            <p className="text-[11px] text-white/80">Family group</p>
-          </div>
-          <div className="space-y-2 px-3 py-4">
-            <div className="max-w-[92%] rounded-lg rounded-tl-sm bg-white px-3 py-2 shadow-sm">
-              <p className="text-[11px] font-semibold text-[#075E54]">Mom</p>
-              <p className="text-copy-14 text-[#111]">Lucho, we&apos;re out of diapers</p>
+    <div className="relative mx-auto w-[min(318px,100%)]">
+      <div className="rounded-[28px] bg-[#0e1418] p-[7px] shadow-material-md">
+        <div className="mx-auto mb-1 mt-1 h-1.5 w-16 rounded-full bg-[#2a3136]" />
+        <div className="flex flex-col overflow-hidden rounded-[20px] bg-[#0b141a] text-[#e9edef]">
+          <header className="flex items-center gap-2 bg-[#202c33] px-2 py-1.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#6e4b32] text-[15px]" style={{ fontFamily: emojiFont }} aria-hidden>
+              🏠
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-semibold leading-tight">Casa Olarte 🏠</p>
+              <p className="truncate text-[10px] leading-tight text-[#8696a0]">Mamá, Papá, Susi, Tío Jaime, Lucho</p>
             </div>
-            <div className="ml-auto max-w-[94%] rounded-lg rounded-tr-sm bg-[#DCF8C6] px-3 py-2 shadow-sm">
-              <p className="text-[11px] font-semibold text-[#075E54]">Lucho</p>
-              <p className="text-copy-14 text-[#111]">Ordered from the Neighborhood Store, put on the tab, $9.50. Pay by Friday?</p>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden className="shrink-0 text-[#aebac1]">
+              <rect x="3" y="7" width="12" height="10" rx="2" stroke="currentColor" strokeWidth="1.7" />
+              <path d="M15 10.5 21 7.5v9l-6-3z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+            </svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden className="shrink-0 text-[#aebac1]">
+              <circle cx="12" cy="5" r="1.6" fill="currentColor" />
+              <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+              <circle cx="12" cy="19" r="1.6" fill="currentColor" />
+            </svg>
+          </header>
+
+          <div className="relative">
+            <ChatWallpaper />
+            <div className="relative space-y-1.5 px-1.5 py-2">
+              <div className="flex items-end gap-1">
+                <Avatar letter="M" tone="#f07ab5" />
+                <div className="max-w-[86%] rounded-lg rounded-tl-sm bg-[#202c33] px-2 py-1">
+                  <p className="text-[11px] font-semibold leading-tight text-[#f07ab5]">Mamá</p>
+                  <p className="text-[12px] leading-snug">
+                    <Stamp time="8:14 PM" />
+                    Lucho, se acabaron los pañales 😩
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-end gap-1">
+                <Avatar letter="L" tone="#53bdeb" />
+                <div className="max-w-[86%] rounded-lg rounded-tl-sm bg-[#202c33] px-2 py-1">
+                  <p className="flex items-center gap-1 text-[11px] font-semibold leading-tight text-[#53bdeb]">
+                    Lucho
+                    <span className="rounded-full border border-[#53bdeb]/50 px-1 text-[8px] font-medium uppercase tracking-wide text-[#8fd4f5]">agent</span>
+                  </p>
+                  <p className="text-[12px] leading-snug">
+                    <Stamp time="8:14 PM" />
+                    Listo. Pedí pañales en la Tienda del Barrio, $9.50, al fiado 🚰. Se paga el viernes.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <div className="max-w-[82%] rounded-lg rounded-tr-sm bg-[#005c4b] px-2 py-1">
+                  <p className="text-[12px] leading-snug">
+                    <Stamp time="8:15 PM" out />
+                    Gracias Lucho 🙌
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-end gap-1">
+                <Avatar letter="J" tone="#f0b429" />
+                <div className="max-w-[86%] rounded-lg rounded-tl-sm bg-[#202c33] px-2 py-1">
+                  <p className="text-[11px] font-semibold leading-tight text-[#f0b429]">Tío Jaime</p>
+                  <div className="my-1 rounded bg-[#0b141a] px-1.5 py-1" style={{ borderLeft: '3px solid #53bdeb' }}>
+                    <p className="text-[10px] font-semibold text-[#53bdeb]">Lucho</p>
+                    <p className="truncate text-[10px] text-[#d1d7db]">Listo. Pedí pañales en la Tienda del Barrio…</p>
+                  </div>
+                  <p className="text-[12px] leading-snug">
+                    <Stamp time="8:16 PM" />
+                    ¿Y el mercado del sábado?
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-end gap-1 pb-3">
+                <Avatar letter="L" tone="#53bdeb" />
+                <div className="relative max-w-[86%] rounded-lg rounded-tl-sm bg-[#202c33] px-2 py-1">
+                  <p className="flex items-center gap-1 text-[11px] font-semibold leading-tight text-[#53bdeb]">
+                    Lucho
+                    <span className="rounded-full border border-[#53bdeb]/50 px-1 text-[8px] font-medium uppercase tracking-wide text-[#8fd4f5]">agent</span>
+                  </p>
+                  <p className="text-[12px] leading-snug">
+                    <Stamp time="8:16 PM" />
+                    Ya está en la lista. Charlie&apos;s también nos guarda la mesa 😉
+                  </p>
+                  <span className="absolute -bottom-3 left-2 rounded-full bg-[#1d282f] px-1.5 py-0.5 text-[12px] leading-none shadow" style={{ fontFamily: emojiFont }}>
+                    ❤️
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
+
+          <footer className="flex items-center gap-2 bg-[#202c33] px-2 py-1.5">
+            <ChatIcon d="M12 5v14M5 12h14" size={20} />
+            <div className="flex h-8 min-w-0 flex-1 items-center rounded-full bg-[#2a3942] px-3">
+              <span className="h-4 w-px bg-[#00a884]" />
+            </div>
+            <ChatIcon d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" size={20} />
+            <ChatIcon d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM8 11a4 4 0 0 0 8 0M12 15v3" size={18} />
+          </footer>
         </div>
       </div>
-      <p className="absolute -right-3 top-10 rotate-[-12deg] rounded-md border-2 border-gray-1000 bg-[#fde68a] px-2.5 py-1.5 text-label-14 shadow-material">
+      <p className="absolute -right-4 top-5 z-10 rotate-[-12deg] rounded-md border-2 border-gray-1000 bg-[#fde68a] px-2.5 py-1.5 text-label-14 shadow-material">
         Lucho lives on WhatsApp
       </p>
     </div>
@@ -277,12 +420,12 @@ export function InsureSlide() {
   }, [])
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-6xl flex-col overflow-y-auto px-3 py-3 pb-16 md:px-5">
+    <div className="pitch-protocol mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col overflow-y-auto bg-[#fafafa] px-4 py-3 pb-16 text-[#171717] md:px-5" style={{ opacity: 1, filter: 'none', transform: 'none' }}>
       <div className="flex items-baseline justify-between gap-3">
-        <h1 className="text-[clamp(22px,2.4vw,32px)] font-semibold leading-none tracking-[-0.03em]">
+        <h1 className="text-[clamp(28px,3.2vw,44px)] font-semibold leading-none tracking-[-0.03em] text-[#171717]">
           Families insure each other
         </h1>
-        <p className="text-label-12 text-gray-900">AgentCover · Credit · Checkout</p>
+        <p className="text-[15px] font-medium text-[#171717]">AgentCover · Credit · Checkout</p>
       </div>
       <ProtocolDiagram pool={pool} />
     </div>

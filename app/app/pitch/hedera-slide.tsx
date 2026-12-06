@@ -201,6 +201,15 @@ export function HederaSlide() {
             <p className="mt-2 text-copy-13 text-gray-900">
               30d {money(signal?.avg30)} · drawdown {typeof signal?.drawdown === 'number' ? `${(signal.drawdown * 100).toFixed(1)}%` : '—'}
             </p>
+            <a
+              className="mt-3 inline-flex text-[15px] font-medium text-blue-900 underline decoration-blue-900/40 underline-offset-2"
+              href="https://hashscan.io/testnet/account/0.0.11752243"
+              target="_blank"
+              rel="noopener"
+              onClick={(event) => event.stopPropagation()}
+            >
+              See Lucho&apos;s wallet live → 0.0.11752243 on HashScan
+            </a>
           </div>
           <InferencePanel inference={status?.inference} />
           <div className="flex flex-wrap gap-2">
@@ -224,17 +233,29 @@ export function HederaSlide() {
               const who = decider(entry)
               const parsed = entry.parsed
               const link = txLink(parsed?.tx)
-              return (
-                <li key={entry.sequence} className={entry.sequence === fresh ? 'pitch-arrive' : ''}>
+              const title = `#${entry.sequence} ${String(parsed?.action || 'message')}${parsed?.hbarIn !== undefined ? ` · ${String(parsed.hbarIn)} HBAR` : ''}`
+              const body = (
+                <>
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-label-14">#{entry.sequence} {String(parsed?.action || 'message')}{parsed?.hbarIn !== undefined ? ` · ${String(parsed.hbarIn)} HBAR` : ''}</p>
+                    <p className="text-label-14">{title}</p>
                     {who ? <Badge tone={who.tone}>{who.label}</Badge> : null}
                   </div>
                   {typeof parsed?.reasoning === 'string' ? <p className="mt-1 line-clamp-1 text-copy-13 text-gray-900">{parsed.reasoning}</p> : null}
-                  <p className="mt-1 flex flex-wrap gap-3">
-                    {entry.hashscan ? <a className="text-label-13 text-blue-900" href={entry.hashscan}>Message on HashScan</a> : null}
-                    {link ? <a className="text-label-13 text-blue-900" href={link}>Transaction</a> : null}
-                  </p>
+                  {link ? <p className="mt-1 text-label-13 text-blue-900">Transaction on HashScan</p> : null}
+                </>
+              )
+              return (
+                <li key={entry.sequence} className={entry.sequence === fresh ? 'pitch-arrive' : ''}>
+                  {link ? (
+                    <a className="block rounded-md outline-offset-2 hover:bg-gray-100" href={link} target="_blank" rel="noopener" onClick={(event) => event.stopPropagation()}>
+                      {body}
+                    </a>
+                  ) : body}
+                  {entry.hashscan ? (
+                    <a className="mt-1 inline-flex text-label-13 text-blue-900" href={entry.hashscan} target="_blank" rel="noopener" onClick={(event) => event.stopPropagation()}>
+                      Message on HashScan
+                    </a>
+                  ) : null}
                 </li>
               )
             })}
