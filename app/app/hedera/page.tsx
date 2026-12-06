@@ -28,6 +28,13 @@ type Status = {
   spentTodayHbar: string
   messages: HcsEntry[]
   messageError: string | null
+  inference?: {
+    online?: boolean
+    priceHbar?: string | null
+    count?: number | null
+    totalHbar?: string | null
+    latestUrl?: string | null
+  } | null
 }
 
 function Spark({ values }: { values: number[] }) {
@@ -137,6 +144,30 @@ export default function HederaPage() {
             <Badge>Per day {status.maxDayHbar} HBAR</Badge>
             <Badge>Spent today {status.spentTodayHbar}</Badge>
           </div>
+
+          <Card className="p-4">
+            <p className="text-label-14">Every decision is paid by Lucho, from his own Hedera wallet, over x402</p>
+            <p className="mt-1 text-copy-14 text-gray-900">{status.inference?.online ? 'Paid from his wallet' : 'Coming online'}</p>
+            <dl className="mt-3 grid gap-3 sm:grid-cols-3">
+              <div>
+                <dt className="text-label-12 text-gray-900">Price</dt>
+                <dd className="text-label-14">{status.inference?.online && status.inference.priceHbar ? status.inference.priceHbar : '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-label-12 text-gray-900">Paid decisions</dt>
+                <dd className="text-label-14">{status.inference?.online && typeof status.inference.count === 'number' ? status.inference.count : '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-label-12 text-gray-900">Total spent</dt>
+                <dd className="text-label-14">{status.inference?.online && status.inference.totalHbar ? status.inference.totalHbar : '—'}</dd>
+              </div>
+            </dl>
+            {status.inference?.online && status.inference.latestUrl ? (
+              <a className="text-label-14 mt-3 inline-block text-blue-900" href={status.inference.latestUrl}>Latest payment on HashScan</a>
+            ) : (
+              <p className="text-label-14 mt-3 text-gray-900">Latest payment —</p>
+            )}
+          </Card>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Card className="p-4">

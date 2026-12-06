@@ -4,6 +4,7 @@ import { createPublicClient, defineChain, http } from 'viem'
 import { approvalStillOpen, type Caps } from './guard'
 import { hederaConfig, type HederaConfig } from './config'
 import { chooseDca } from './decide'
+import { inferenceConfig, inferenceSpentToday, inferenceView } from './inference'
 import { readTopicMessages, submitDecision } from './hcs'
 import { luchoKey } from './keys'
 import { readLedger, writeLedger } from './ledger'
@@ -79,6 +80,7 @@ function shell(input: {
   modelError?: string | null
   decidedBy?: 'model' | 'baseline'
   modelName?: string | null
+  inference?: DcaRun['inference']
   signal: PublicSignal | null
   quoteOut: bigint | null
   txHash: string | null
@@ -105,6 +107,7 @@ function shell(input: {
     modelError: input.modelError ?? null,
     decidedBy: input.decidedBy ?? 'baseline',
     modelName: input.modelName ?? null,
+    inference: input.inference ?? null,
     ledgerSaved: true,
     quoteOut: input.quoteOut === null ? null : input.quoteOut.toString(),
     quoteOutDisplay: input.quoteOut === null ? null : formatTokenUnits(input.quoteOut, cfg.usdcDecimals),
@@ -164,6 +167,9 @@ export async function runSmartDca(options?: {
     caps,
     monthlyHbar: String(cfg.monthlyBudgetHbar),
     abortSignal: options?.abortSignal,
+    dry,
+    inferenceSpentToday: inferenceSpentToday(ledger),
+    spendable: savings.amount,
   })
   const viewCaps = {
     maxPerBuyHbar: formatTinybar(maxBuy),
@@ -191,6 +197,7 @@ export async function runSmartDca(options?: {
     modelError: choice.modelError,
     decidedBy: choice.decidedBy,
     modelName: choice.modelName,
+    inference: choice.inference,
     signal,
     caps: viewCaps,
   }
@@ -261,6 +268,7 @@ export async function runSmartDca(options?: {
       guard: guarded.note,
       decidedBy: choice.decidedBy,
       modelName: choice.modelName,
+      inference: choice.inference,
     }
     const run = shell({
       ...common,
@@ -318,6 +326,7 @@ function messageOf(
     modelName: choice.modelName,
     reasoning: choice.guarded.reasoning || choice.model.reasoning,
     guard,
+    inference: choice.inference,
   }
 }
 
@@ -474,6 +483,7 @@ async function approvePending(cfg: HederaConfig, dry: boolean, abortSignal?: Abo
     modelError: null,
     decidedBy: pending.decidedBy ?? (pending.model.source === 'baseline' ? 'baseline' as const : 'model' as const),
     modelName: pending.modelName ?? null,
+    inference: pending.inference ?? { status: 'unconfigured' as const, tx: null, tinybar: null, payTo: null },
   }
   const common = {
     cfg,
@@ -487,6 +497,7 @@ async function approvePending(cfg: HederaConfig, dry: boolean, abortSignal?: Abo
     guard: pending.guard,
     decidedBy: choice.decidedBy,
     modelName: choice.modelName,
+    inference: choice.inference,
     signal,
     caps: emptyCaps,
   }
@@ -552,6 +563,14 @@ export async function hederaStatus(): Promise<{
   spentTodayHbar: string
   messages: HcsEntry[]
   messageError: string | null
+  inference: {
+    online: boolean
+    priceHbar: string | null
+    count: number | null
+    totalHbar: string | null
+    latestUrl: string | null
+    payTo: string | null
+  }
 }> {
   const cfg = hederaConfig()
   const [signal, ledger, messages, balances] = await Promise.all([
@@ -595,5 +614,13 @@ export async function hederaStatus(): Promise<{
     spentTodayHbar: formatTinybar(BigInt(ledger.spentTinybar || '0')),
     messages: messages.rows,
     messageError: messages.error,
+    inference: inferenceView({
+      payTo: inferenceConfig().payTo,
+      priceTinybar: inferenceConfig().priceTinybar,
+      count: ledger.inferenceCount,
+      totalTinybar: BigInt(ledger.inferenceTotalTinybar || '0'),
+      latestTx: ledger.inferenceLatest?.tx ?? null,
+      network: cfg.network,
+    }),
   }
 }

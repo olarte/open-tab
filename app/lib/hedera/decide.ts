@@ -1,12 +1,13 @@
 import 'server-only'
 
-import { gateway, generateText } from 'ai'
-import { LUCHO_MODEL } from '../agent/persona'
-import { DECISION_TIMEOUT_MS, decisionModels, decisionPrompt, firstModelAnswer, parseDecisionText } from './ask'
+import { decisionPrompt } from './ask'
 import { guardProposal, type Caps, type Guarded } from './guard'
+import { applyPaidInference, inferenceConfig, type InferenceReceipt } from './inference'
+import { payForDecision } from './inference-client'
 import { baselineBuy, type BaselineBuy } from './math'
+import { askDecisionModel } from './model'
 import type { PublicSignal } from './types'
-import { formatTinybar, publicError } from './units'
+import { formatTinybar } from './units'
 
 export type Choice = {
   baseline: BaselineBuy
@@ -15,6 +16,7 @@ export type Choice = {
   modelError: string | null
   decidedBy: 'model' | 'baseline'
   modelName: string | null
+  inference: InferenceReceipt
 }
 
 function modelFromBaseline(baseline: BaselineBuy, note: string): Choice['model'] {
@@ -33,6 +35,11 @@ export async function chooseDca(input: {
   caps: Caps
   monthlyHbar: string
   abortSignal?: AbortSignal
+  dry?: boolean
+  /** Tinybars already paid for inference today. Separate from the swap cap. */
+  inferenceSpentToday?: bigint
+  /** HBAR left after the fee reserve. The swap cap does not apply to this. */
+  spendable?: bigint
 }): Promise<Choice> {
   const baseline = baselineBuy({
     available: input.caps.available,
@@ -58,36 +65,35 @@ export async function chooseDca(input: {
     drawdown: input.signal.drawdown,
     poolSpot: input.signal.poolSpot,
   })
-  const errors: string[] = []
-  const answered = await firstModelAnswer({
-    models: decisionModels(LUCHO_MODEL, process.env.AI_GATEWAY_FALLBACK_MODEL),
-    onError: (modelId, error) => {
-      const message = `${modelId}: ${publicError(error)}`.slice(0, 180)
-      console.error('hedera dca model failed', message)
-      errors.push(message)
-    },
-    run: async (modelId) => {
-      const timeout = AbortSignal.timeout(DECISION_TIMEOUT_MS)
-      const result = await generateText({
-        model: gateway(modelId),
-        prompt: text,
-        maxRetries: 0,
-        abortSignal: input.abortSignal ? AbortSignal.any([input.abortSignal, timeout]) : timeout,
-      })
-      return parseDecisionText(result.text || '')
-    },
+  const config = inferenceConfig()
+  const paid = await applyPaidInference({
+    dry: input.dry === true,
+    payTo: config.payTo,
+    priceTinybar: config.priceTinybar,
+    capTinybar: config.capTinybar,
+    spentToday: input.inferenceSpentToday ?? 0n,
+    spendable: input.spendable ?? input.caps.available,
+    askDirect: () => askDecisionModel(text, input.abortSignal),
+    askPaid: () => payForDecision(text, input.abortSignal),
   })
-  const model = answered
+  const note = paid.answer
+    ? paid.answer.reasoning || baseline.reason
+    : paid.inference.status === 'paid'
+      ? `The payment settled, but the model did not answer, so this is the baseline. ${baseline.reason}`
+      : paid.error
+        ? `${paid.error} This is the baseline. ${baseline.reason}`
+        : `The model was unavailable, so this is the baseline. ${baseline.reason}`
+  const model = paid.answer
     ? {
-      action: answered.value.action,
-      amount: answered.value.amount,
-      reasoning: answered.value.reasoning || baseline.reason,
+      action: paid.answer.action,
+      amount: paid.answer.amount,
+      reasoning: note,
       source: 'model' as const,
-      confidence: answered.value.confidence,
-      signalsUsed: answered.value.signalsUsed,
+      confidence: paid.answer.confidence,
+      signalsUsed: paid.answer.signalsUsed,
     }
-    : modelFromBaseline(baseline, `The model was unavailable, so this is the baseline. ${baseline.reason}`)
-  const modelError = answered ? null : errors.join(' | ').slice(0, 400) || null
+    : modelFromBaseline(baseline, note)
+  const modelError = paid.answer ? null : (paid.error || 'The model did not answer.').slice(0, 400)
   const guarded = guardProposal({
     action: model.action,
     token: 'USDC',
@@ -102,7 +108,8 @@ export async function chooseDca(input: {
     model,
     guarded,
     modelError,
-    decidedBy: answered ? 'model' : 'baseline',
-    modelName: answered?.model ?? null,
+    decidedBy: paid.decidedBy,
+    modelName: paid.answer?.modelName ?? null,
+    inference: paid.inference,
   }
 }

@@ -1,5 +1,7 @@
 /** Shapes shared by the decision, the API, and the Hedera page. */
 
+import type { InferenceReceipt } from './inference'
+
 export type PublicSignal = {
   symbol: string
   tokenId: string
@@ -46,6 +48,8 @@ export type DcaRun = {
   decidedBy: 'model' | 'baseline'
   /** Gateway model id when decidedBy is model. */
   modelName: string | null
+  /** The x402 payment for this decision, when the run went through inference. */
+  inference?: InferenceReceipt | null
   /** False when the decision finished and the ledger write did not. */
   ledgerSaved: boolean
   quoteOut: string | null
@@ -79,6 +83,7 @@ export type PendingSwap = {
   guard: string
   decidedBy?: 'model' | 'baseline'
   modelName?: string | null
+  inference?: InferenceReceipt | null
 }
 
 export type HcsEntry = {

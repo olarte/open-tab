@@ -1,5 +1,6 @@
 /** One-line HCS decision. Same keys as the smoke swap, plus the decision fields. */
 
+import type { InferenceReceipt } from './inference'
 import { hbarInMessage } from './units'
 
 export type DecisionMessage = {
@@ -22,6 +23,7 @@ export type DecisionMessage = {
   modelName: string | null
   reasoning: string
   guard: string
+  inference?: InferenceReceipt
 }
 
 function round(value: number): number {
@@ -57,6 +59,16 @@ export function buildDecisionMessage(input: DecisionMessage): string {
     },
     reasoning: input.reasoning.replace(/\s+/g, ' ').trim().slice(0, 180),
     guard: input.guard.replace(/\s+/g, ' ').trim().slice(0, 120),
+    ...(input.inference
+      ? {
+        inference: {
+          status: input.inference.status,
+          tx: input.inference.tx,
+          tinybar: input.inference.tinybar,
+          payTo: input.inference.payTo,
+        },
+      }
+      : {}),
   }
   let text = JSON.stringify(body)
   if (text.length > 1000) {
