@@ -7,6 +7,7 @@ import { config, formatUsdc, txUrl } from '@/lib/config'
 import { collectDemoLogs, collectReverts, demoSources, readDemoHeader, type DemoHeader, type DemoSource } from '@/lib/demo/load'
 import { buildStory, emptySnap, formatDemoUsdc, type DemoOrder, type DemoStep, type LiveSnap } from '@/lib/demo/story'
 import { demoFromBlock, parseBlockParam, revertFromBlock } from '@/lib/demo/window'
+import { FamilyGroupChat } from '@/components/family-group-chat'
 import { bindVisiblePoll, LIVE_POLL_MS, LiveMark } from '@/components/live'
 
 const shops = mockMerchants.filter((merchant) => merchant.id === 'lacocina' || merchant.id === 'diapershop')
@@ -75,6 +76,7 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
   })
   const generation = useRef(0)
   const running = useRef(false)
+  const refresh = useRef<() => void>(() => {})
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -178,6 +180,7 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
       }
     }
 
+    refresh.current = () => { void tick() }
     const stopPoll = bindVisiblePoll(() => void tick(), LIVE_POLL_MS)
     return () => {
       stopped = true
@@ -202,15 +205,16 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
         .demo-root { overflow-x: hidden; overflow-y: auto; }
         .demo-split { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 12px; }
         .demo-panel { min-height: 280px; }
+        .demo-agent .demo-panel { min-height: 0; }
         @media (min-width: 768px) {
           .demo-root { height: 100%; overflow: hidden; padding-left: var(--demo-inset); }
           .demo-split { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); }
           .demo-panel { min-height: 0; }
           .demo-agent { padding-left: 0 !important; }
-          .demo-agent .demo-split { display: flex; }
+          .demo-agent .demo-split { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
         }
       `}</style>
-      <div className="flex h-full min-h-dvh flex-col px-4 py-4 md:min-h-0 md:px-6">
+      <div className={`flex h-full min-h-dvh flex-col px-4 py-4 md:min-h-0 md:px-6 ${agentOnly ? 'pb-16' : ''}`}>
         <header className="flex items-start justify-between gap-4">
           <div>
             <p className="text-label-12 text-gray-900">Open Tab · Sepolia</p>
@@ -238,6 +242,7 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
           {problem ? <span className="text-amber-900">{problem}</span> : null}
         </p>
         <div className="demo-split mt-3">
+          {agentOnly ? <FamilyGroupChat variant="panel" onAction={() => refresh.current()} /> : null}
           <section className="demo-panel flex min-h-0 flex-1 flex-col rounded-lg border border-gray-400 bg-background p-4 shadow-material">
             <h2 className="text-label-14 text-gray-900">On-chain, live</h2>
             <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">

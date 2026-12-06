@@ -17,6 +17,8 @@ Lucho is a real model, not a script. The chat calls the Vercel AI Gateway. His t
 
 He confirms a purchase above the review threshold before sending it. He does not say a payment happened unless the receipt succeeded.
 
+Judges can open the pitch at `/pitch` or talk to Lucho at `/try` without WhatsApp. `/try` calls the same `runLucho` harness as `POST /api/chat` and `POST /api/agent/whatsapp`. A network or session can send 10 messages per 10 minutes, each up to 500 characters. The shared demo budget is 3 chain actions per Mexico City day. Each payment still stops at the existing testnet cap (default $5). When that daily budget is used up, Lucho still answers and points at the last real transactions. He cannot change payees, limits, or keys.
+
 Try it on a phone:
 
 1. Home. One sentence, then CasaOlarte, Lucho, a shop, and the reserve.

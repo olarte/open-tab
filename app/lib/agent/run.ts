@@ -44,6 +44,7 @@ export async function runLucho(input: RunLuchoInput): Promise<LuchoTurn> {
     sourceText: text,
     recorded: [],
     traces: [],
+    claimChainWrite: input.claimChainWrite,
   }
   const store = getMemoryStore()
   if (mode === 'listen') {
@@ -67,6 +68,7 @@ export async function runLucho(input: RunLuchoInput): Promise<LuchoTurn> {
     familySummary: summarizeFamily(memory, due),
     sender,
     userText: text,
+    budgetNote: input.budgetNote,
   })
   const tools = buildTools(ctx)
   const history = (input.history ?? []).slice(-12).filter((turn) => turn.text.trim())

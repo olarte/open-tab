@@ -58,7 +58,7 @@ export const pitchNotes: PitchNote[] = [
     slide: 8,
     title: 'Live demo',
     time: '2:00-3:00',
-    script: "Let's see it. I'll ask Lucho on WhatsApp to buy the La Cocina meal and put it on the tab. Every step is a real transaction: the policy check passes, the insurance is quoted, the premium goes into the household pool, the tab opens, the store gets paid, and the round-up goes to savings.",
+    script: "Let's see it. WhatsApp linking is blocked, so I'll ask Lucho in this family chat. I'll ask him to buy the La Cocina meal and put it on the tab. Every step is a real transaction: the policy check passes, the insurance is quoted, the premium goes into the household pool, the tab opens, the store gets paid, and the round-up goes to savings.",
   },
   {
     slide: 9,

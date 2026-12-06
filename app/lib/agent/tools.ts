@@ -47,6 +47,8 @@ export type ToolContext = {
   traces: ToolTrace[]
   /** Set once a tool hits its deadline, so a late result cannot append another trace. */
   ignoreTraces?: boolean
+  /** Public demo daily budget. Null means the write may proceed. */
+  claimChainWrite?: () => Promise<string | null>
 }
 
 type ToolOutput = {
@@ -81,6 +83,15 @@ function blocked(ctx: ToolContext, name: string): ToolOutput | null {
     summary: 'Lucho does not spend or rebalance from overheard chat. No transaction was sent.',
     confirmed: false,
   })
+}
+
+async function gateWrite(ctx: ToolContext, name: string): Promise<ToolOutput | null> {
+  const listen = blocked(ctx, name)
+  if (listen) return listen
+  if (!ctx.claimChainWrite) return null
+  const reason = await ctx.claimChainWrite()
+  if (!reason) return null
+  return trace(ctx, name, { summary: reason, confirmed: false })
 }
 
 function present(purchase: Purchase) {
@@ -140,7 +151,7 @@ export function buildTools(ctx: ToolContext) {
       description: 'Pay a merchant from the household USDC balance through Checkout.payAsAgentWithItem. Do not use this when they asked to put the purchase on the tab. Pass a category (diapers, groceries, utilities, school, health, other) and a short item description. The on-chain allowlist and the payment cap still apply.',
       inputSchema: toolSchemas.pay_merchant,
       execute: async (input) => {
-        const stop = blocked(ctx, 'pay_merchant')
+        const stop = await gateWrite(ctx, 'pay_merchant')
         if (stop) return stop
         return trace(ctx, 'pay_merchant', await payMerchant(input))
       },
@@ -149,7 +160,7 @@ export function buildTools(ctx: ToolContext) {
       description: 'Put a purchase on the tab. Sends payAsAgentWithItem with useCredit. Checkout calls Credit.drawForAgent, which quotes AgentCover, pays the premium into the household pool, and opens coverage. Same payment cap as a cash payment. Pass a category and an item.',
       inputSchema: toolSchemas.open_tab,
       execute: async (input) => {
-        const stop = blocked(ctx, 'open_tab')
+        const stop = await gateWrite(ctx, 'open_tab')
         if (stop) return stop
         return trace(ctx, 'open_tab', await openTab(input))
       },
@@ -158,7 +169,7 @@ export function buildTools(ctx: ToolContext) {
       description: 'Repay the open tab through Credit. Returns an Etherscan link when a transaction is sent.',
       inputSchema: toolSchemas.repay_tab,
       execute: async ({ loanId }) => {
-        const stop = blocked(ctx, 'repay_tab')
+        const stop = await gateWrite(ctx, 'repay_tab')
         if (stop) return stop
         return trace(ctx, 'repay_tab', await repayTab(loanId))
       },
@@ -334,7 +345,7 @@ export function buildTools(ctx: ToolContext) {
       description: 'Save a proposed basket. The household owner calls setPortfolio. Lucho does not send that transaction.',
       inputSchema: toolSchemas.set_portfolio,
       execute: async (input) => {
-        const stop = blocked(ctx, 'set_portfolio')
+        const stop = await gateWrite(ctx, 'set_portfolio')
         if (stop) return stop
         return trace(ctx, 'set_portfolio', await applyPortfolio(ctx.householdId, input))
       },
@@ -348,7 +359,7 @@ export function buildTools(ctx: ToolContext) {
       description: 'Ask the keeper to swap saved change into the basket. dca is keeper-only. No transaction when the vault or ROUNDUP_KEEPER_PRIVATE_KEY is missing.',
       inputSchema: toolSchemas.run_dca,
       execute: async () => {
-        const stop = blocked(ctx, 'run_dca')
+        const stop = await gateWrite(ctx, 'run_dca')
         if (stop) return stop
         return trace(ctx, 'run_dca', await runDca())
       },
@@ -357,7 +368,7 @@ export function buildTools(ctx: ToolContext) {
       description: 'Invest round-up savings on Hedera testnet. Sizes a USDC buy from price and volatility and swaps on SaucerSwap. Does not touch Sepolia. A dry run or a missing key sends nothing.',
       inputSchema: toolSchemas.hedera_smart_dca,
       execute: async ({ confirmed }, options) => {
-        const stop = blocked(ctx, 'hedera_smart_dca')
+        const stop = await gateWrite(ctx, 'hedera_smart_dca')
         if (stop) return stop
         const run = await runSmartDca({
           approve: confirmed === true,

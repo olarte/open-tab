@@ -29,7 +29,7 @@ function active(path: string, href: string): boolean {
 
 export function AppFrame({ children }: { children: ReactNode }) {
   const path = usePathname()
-  const bare = path === '/demo' || path === '/family/chat' || path === '/pitch'
+  const bare = path === '/demo' || path === '/family/chat' || path === '/pitch' || path === '/try'
   const [open, setOpen] = useState(false)
   const moreOn = more.some((item) => active(path, item.href))
 

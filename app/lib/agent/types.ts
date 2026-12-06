@@ -29,6 +29,9 @@ export type RunLuchoInput = {
   mode?: AgentMode
   isGroup?: boolean
   abortSignal?: AbortSignal
+  /** When set, a chain write must claim a slot. A string refuses the write. */
+  claimChainWrite?: () => Promise<string | null>
+  budgetNote?: string
 }
 
 export type LuchoTurn = {

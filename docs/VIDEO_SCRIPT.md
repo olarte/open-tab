@@ -49,7 +49,7 @@ Off the slide, if asked: CasaOlarte is the household on stage. Reyes, Navarro, D
 
 ## 8. Live demo — 2:00–3:00
 
-Let's see it. I'll ask Lucho on WhatsApp to buy the La Cocina meal and put it on the tab.
+Let's see it. WhatsApp linking is blocked, so I'll ask Lucho in this family chat. I'll ask him to buy the La Cocina meal and put it on the tab.
 
 Pause while it runs.
 
