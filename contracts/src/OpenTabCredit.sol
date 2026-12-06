@@ -5,6 +5,7 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {OpenTabInsurance} from "./OpenTabInsurance.sol";
 import {OpenTabPolicy} from "./OpenTabPolicy.sol";
+import {IAgentCover} from "./IAgentCover.sol";
 
 /**
  * @title OpenTabCredit
@@ -26,6 +27,7 @@ contract OpenTabCredit is Ownable {
         uint256 dueDate;
         bool repaid;
         bool defaulted;
+        address coveredAgent;
     }
     
     // State
@@ -80,12 +82,25 @@ contract OpenTabCredit is Ownable {
     // Authorized checkout contract
     address public checkout;
 
+    // Optional household pool. Unset keeps the legacy reserve path used by current tests.
+    IAgentCover public agentCover;
+
     /**
      * @notice Set checkout contract address (only owner)
      */
     function setCheckout(address _checkout) external onlyOwner {
         require(_checkout != address(0), "Invalid checkout address");
         checkout = _checkout;
+    }
+
+    /**
+     * @notice Point agent tabs at an AgentCover pool. The owner may call this again to replace the pool.
+     * @dev The zero address is rejected, so the pointer cannot be cleared. Checkout reads this pointer.
+     *      draw and drawWithTerm keep using the legacy reserve.
+     */
+    function setAgentCover(address cover) external onlyOwner {
+        require(cover != address(0), "Invalid cover");
+        agentCover = IAgentCover(cover);
     }
 
     /**
@@ -102,7 +117,22 @@ contract OpenTabCredit is Ownable {
      * @dev Only callable by checkout contract to prevent unauthorized loan creation
      */
     function draw(address family, uint256 amount, string memory purpose) external returns (uint256 loanId) {
-        return _draw(family, amount, purpose, loanDuration);
+        return _draw(family, amount, purpose, loanDuration, address(0));
+    }
+
+    /**
+     * @notice Open a tab for one agent and buy cover from AgentCover.
+     * @dev Checkout calls this when the household pool is set. The premium still comes from the family.
+     */
+    function drawForAgent(
+        address family,
+        address agent,
+        uint256 amount,
+        string memory purpose
+    ) external returns (uint256 loanId) {
+        require(address(agentCover) != address(0), "AgentCover not set");
+        require(agent != address(0), "Agent required");
+        return _draw(family, amount, purpose, loanDuration, agent);
     }
 
     /**
@@ -115,14 +145,15 @@ contract OpenTabCredit is Ownable {
         uint256 duration
     ) external returns (uint256 loanId) {
         require(duration >= MIN_LOAN_DURATION && duration <= MAX_LOAN_DURATION, "Invalid loan term");
-        return _draw(family, amount, purpose, duration);
+        return _draw(family, amount, purpose, duration, address(0));
     }
 
     function _draw(
         address family,
         uint256 amount,
         string memory,
-        uint256 duration
+        uint256 duration,
+        address agent
     ) internal returns (uint256 loanId) {
         require(msg.sender == checkout, "Only checkout can draw credit");
         require(family != address(0), "Invalid family address");
@@ -136,9 +167,15 @@ contract OpenTabCredit is Ownable {
         // Check pool has funds
         require(poolBalance >= amount, "Insufficient pool balance");
         
-        // Calculate insurance premium
-        uint256 premium = insurance.calculatePremium(amount);
-        require(premium > 0, "Invalid premium");
+        uint256 premium;
+        if (agent != address(0)) {
+            bool insurable;
+            (premium,,, insurable) = agentCover.quote(agent, amount);
+            require(insurable, "Uninsurable");
+        } else {
+            premium = insurance.calculatePremium(amount);
+            require(premium > 0, "Invalid premium");
+        }
         
         // Create loan
         loanId = nextLoanId++;
@@ -150,7 +187,8 @@ contract OpenTabCredit is Ownable {
             timestamp: block.timestamp,
             dueDate: block.timestamp + duration,
             repaid: false,
-            defaulted: false
+            defaulted: false,
+            coveredAgent: agent
         });
         
         activeLoanId[family] = loanId;
@@ -166,11 +204,13 @@ contract OpenTabCredit is Ownable {
             "Premium transfer failed"
         );
         
-        // Approve insurance contract to collect the premium
-        require(usdc.approve(address(insurance), premium), "Premium approval failed");
-        
-        // Insurance collects premium automatically
-        insurance.collectPremium(loanId, family, amount);
+        if (agent != address(0)) {
+            require(usdc.approve(address(agentCover), premium), "Premium approval failed");
+            agentCover.cover(loanId, agent, amount);
+        } else {
+            require(usdc.approve(address(insurance), premium), "Premium approval failed");
+            insurance.collectPremium(loanId, family, amount);
+        }
         
         emit LoanOpened(loanId, family, amount, premium);
         return loanId;
@@ -193,6 +233,9 @@ contract OpenTabCredit is Ownable {
         loan.repaid = true;
         activeLoanId[loan.family] = 0;
         poolBalance += loan.principal;
+        if (loan.coveredAgent != address(0)) {
+            agentCover.releaseCoverage(loanId, block.timestamp <= loan.dueDate);
+        }
         
         emit LoanRepaid(loanId, loan.family, loan.principal);
     }
@@ -213,8 +256,12 @@ contract OpenTabCredit is Ownable {
         
         emit LoanDefaulted(loanId, loan.family, loan.principal);
         
-        // Credit the pool for whatever the reserve actually paid, including a partial claim.
-        uint256 paid = insurance.payoutDefault(loanId, address(this), loan.principal);
+        uint256 paid;
+        if (loan.coveredAgent != address(0)) {
+            paid = agentCover.settleDefault(loanId, address(this));
+        } else {
+            paid = insurance.payoutDefault(loanId, address(this), loan.principal);
+        }
         poolBalance += paid;
 
         emit InsuranceClaim(loanId, paid, paid == loan.principal);

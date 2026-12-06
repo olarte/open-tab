@@ -30,6 +30,46 @@ export const mockMerchants: Merchant[] = [
     allowed: true,
     products: [
       {
+        id: 'small-meal',
+        name: 'La Cocina meal',
+        category: 'restaurant',
+        price: 1_900000, // $1.90, under a small demo cap
+        inStock: true,
+        description: 'One arepa with cheese, sized for a test payment',
+      },
+      {
+        id: 'rice-1kg',
+        name: 'Rice 1kg',
+        category: 'groceries',
+        price: 1_800000,
+        inStock: true,
+        description: 'A one-kilo bag',
+      },
+      {
+        id: 'arepa-flour',
+        name: 'Arepa flour',
+        category: 'groceries',
+        price: 1_400000,
+        inStock: true,
+        description: 'A small bag of precooked corn flour',
+      },
+      {
+        id: 'beans',
+        name: 'Beans',
+        category: 'groceries',
+        price: 1_600000,
+        inStock: true,
+        description: 'A small bag of beans',
+      },
+      {
+        id: 'milk',
+        name: 'Milk',
+        category: 'groceries',
+        price: 1_100000,
+        inStock: true,
+        description: 'One liter',
+      },
+      {
         id: 'usual-meal',
         name: 'The Usual (Tacos al Pastor + Agua Fresca)',
         category: 'restaurant',
@@ -46,6 +86,22 @@ export const mockMerchants: Merchant[] = [
     address: '0x0000000000000000000000000000000000000002' as `0x${string}`, // Resolved live, not used for payment
     allowed: true,
     products: [
+      {
+        id: 'diaper-sample',
+        name: 'Diaper sample travel pack',
+        category: 'diapers',
+        price: 1_500000, // $1.50, under a small demo cap
+        inStock: true,
+        description: 'A small Huggies travel pack',
+      },
+      {
+        id: 'baby-wipes',
+        name: 'Baby wipes',
+        category: 'diapers',
+        price: 1_200000,
+        inStock: true,
+        description: 'A small pack of wipes',
+      },
       {
         id: 'diapers-huggies',
         name: 'Huggies Little Snugglers (Size 3, 128 count)',

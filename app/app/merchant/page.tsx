@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useEnsAddress, usePublicClient } from 'wagmi'
 import { sepolia } from 'viem/chains'
+import { Button, Card, Entity, Input, Tabs } from '@/components/ui'
 import { config, formatUsdc } from '@/lib/config'
 import { describePreference, merchantEnsName, readPaymentPreference } from '@/lib/ens'
 import { useMerchantInfo } from '@/lib/hooks'
@@ -50,86 +51,62 @@ export default function MerchantPortal() {
   }, [client, ensName])
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-emerald-100">
-      <div className="max-w-md mx-auto px-4 py-6 space-y-4">
-        <div className="bg-white rounded-lg shadow p-4">
-          <p className="text-xs font-semibold text-green-700">Merchant</p>
-          <h1 className="text-2xl font-bold text-gray-900">Open your shop in one step</h1>
-          <p className="text-sm text-gray-600 mt-2">
-            The name is an ENS name. How you get paid is read from that name, not typed in here.
-          </p>
-        </div>
+    <div className="space-y-4">
+      <header>
+        <p className="text-label-12 text-gray-900">Shop</p>
+        <h1 className="text-heading-24">Open your shop in one step</h1>
+        <p className="text-copy-14 mt-2 text-gray-900">
+          The name is an ENS name. How you get paid is read from that name, not typed in here.
+        </p>
+      </header>
 
-        <div className="bg-white rounded-lg shadow p-4 space-y-3">
-          <label className="block text-sm text-gray-700">
-            Shop name
-            <input
-              value={shopName}
-              onChange={(event) => {
-                setShopName(event.target.value)
-                setOpened(false)
-              }}
-              className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-3 text-base text-gray-900"
-            />
-          </label>
-          <div className="flex gap-2">
-            {starters.map((shop) => (
-              <button
-                key={shop.label}
-                onClick={() => {
-                  setShopName(shop.name)
-                  setOpened(false)
-                }}
-                className="flex-1 text-sm bg-green-50 text-green-900 py-2 rounded-lg"
-              >
-                {shop.label}
-              </button>
-            ))}
-          </div>
-          <button
-            onClick={() => setOpened(true)}
-            disabled={!shopName.trim()}
-            className="w-full bg-green-600 disabled:opacity-50 text-white font-semibold py-4 px-4 rounded-lg text-base"
-          >
-            {opened ? 'Shop is live' : `Set up ${shopName.trim() || 'this shop'}`}
-          </button>
-        </div>
+      <Card className="space-y-3 p-4">
+        <label className="block text-label-14">
+          Shop name
+          <Input
+            value={shopName}
+            onChange={(event) => {
+              setShopName(event.target.value)
+              setOpened(false)
+            }}
+            className="mt-1"
+          />
+        </label>
+        <Tabs
+          value={starters.some((shop) => shop.name === shopName) ? shopName : ''}
+          onChange={(name) => {
+            setShopName(name)
+            setOpened(false)
+          }}
+          tabs={starters.map((shop) => ({ id: shop.name, label: shop.label }))}
+        />
+        <Button className="w-full" onClick={() => setOpened(true)} disabled={!shopName.trim()}>
+          {opened ? 'Shop is live' : `Set up ${shopName.trim() || 'this shop'}`}
+        </Button>
+      </Card>
 
-        {opened && ensName && (
-          <div className="bg-white rounded-lg shadow p-4 space-y-3 text-sm">
-            <div>
-              <p className="text-xs text-gray-500">Name</p>
-              <a className="font-mono text-green-800 break-all" href={`https://sepolia.app.ens.domains/${ensName}`}>
-                {ensName}
-              </a>
-            </div>
-            <div>
-              <p className="text-xs text-gray-500">Resolves to</p>
-              <p className="break-all text-gray-900">
-                {resolving ? 'Resolving…' : resolved ?? 'This name does not resolve yet'}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-gray-500">Payment preference, from ENS</p>
-              <p className="text-gray-900">{preference || 'Reading the payment preference…'}</p>
-            </div>
-            <div>
-              <p className="text-xs text-gray-500">Checkout</p>
-              <p className="text-gray-900">
-                {!resolved
-                  ? 'Waiting for the name'
-                  : !merchant
-                    ? 'Reading checkout…'
-                    : merchant.registered
-                      ? `Registered. Received ${formatUsdc(merchant.totalReceived)}.`
-                      : 'This name resolves, and checkout does not have it yet.'}
-              </p>
-            </div>
-          </div>
-        )}
+      {opened && ensName && (
+        <Card className="p-4">
+          <Entity title="Name" detail={ensName} />
+          <a className="num text-copy-13 text-blue-900 break-all" href={`https://sepolia.app.ens.domains/${ensName}`}>
+            {ensName}
+          </a>
+          <Entity title="Resolves to" detail={resolving ? 'Resolving…' : resolved ?? 'This name does not resolve yet'} />
+          <Entity title="Payment preference, from ENS" detail={preference || 'Reading the payment preference…'} />
+          <Entity
+            title="Checkout"
+            detail={!resolved
+              ? 'Waiting for the name'
+              : !merchant
+                ? 'Reading checkout…'
+                : merchant.registered
+                  ? `Registered. Received ${formatUsdc(merchant.totalReceived)}.`
+                  : 'This name resolves, and checkout does not have it yet.'}
+          />
+        </Card>
+      )}
 
-        <Link href="/" className="block text-center text-sm text-gray-500">← Home</Link>
-      </div>
+      <Link href="/" className="inline-flex min-h-11 items-center text-label-14 text-gray-900">Home</Link>
     </div>
   )
 }

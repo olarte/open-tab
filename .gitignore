@@ -20,6 +20,15 @@ node_modules/
 .next/
 dist/
 
+# Local family memory and the WhatsApp linked-device session
+app/data/family-memory.json
+app/data/rate-limit.json
+app/data/hedera-dca.json
+bridge/whatsapp/auth/
+bridge/whatsapp/node_modules/
+bridge/whatsapp/.env
+bridge/whatsapp/qr.png
+
 # System
 .DS_Store
 *.swp

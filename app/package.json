@@ -6,12 +6,19 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.195",
+    "@hashgraph/sdk": "^2.81.0",
     "@tanstack/react-query": "^5.108.4",
+    "@vercel/blob": "^2.9.0",
+    "@x402/core": "^2.32.0",
+    "@x402/hedera": "^2.32.0",
+    "@x402/next": "^2.32.0",
     "ai": "^7.1.0",
+    "geist": "^1.9.2",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -27,6 +34,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

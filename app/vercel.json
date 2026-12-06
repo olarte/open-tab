@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/dca",
+      "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/hedera/dca",
+      "schedule": "0 16 * * *"
+    }
+  ]
+}

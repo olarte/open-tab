@@ -193,6 +193,57 @@ export const insuranceAbi = [
   },
 ] as const
 
+export const agentCoverAbi = [
+  {
+    inputs: [],
+    name: 'poolView',
+    outputs: [
+      { name: 'assets', type: 'uint256' },
+      { name: 'shares', type: 'uint256' },
+      { name: 'locked', type: 'uint256' },
+      { name: 'unlocked', type: 'uint256' },
+      { name: 'premiums', type: 'uint256' },
+      { name: 'payouts', type: 'uint256' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: 'agent', type: 'address' }],
+    name: 'scoreOf',
+    outputs: [{ name: '', type: 'uint256' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: 'agent', type: 'address' }],
+    name: 'profiles',
+    outputs: [
+      { name: 'initialScore', type: 'uint256' },
+      { name: 'creditLimit', type: 'uint256' },
+      { name: 'monthlyBudget', type: 'uint256' },
+      { name: 'exists', type: 'bool' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [
+      { name: 'agent', type: 'address' },
+      { name: 'amount', type: 'uint256' },
+    ],
+    name: 'quote',
+    outputs: [
+      { name: 'premium', type: 'uint256' },
+      { name: 'rateBps', type: 'uint256' },
+      { name: 'coverage', type: 'uint256' },
+      { name: 'insurable', type: 'bool' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+] as const
+
 export const checkoutAbi = [
   {
     inputs: [{ name: 'merchant', type: 'address' }],
@@ -249,6 +300,10 @@ export const contracts = {
   insurance: {
     address: config.contracts.insurance,
     abi: insuranceAbi,
+  },
+  agentCover: {
+    address: config.contracts.agentCover,
+    abi: agentCoverAbi,
   },
   checkout: {
     address: config.contracts.checkout,

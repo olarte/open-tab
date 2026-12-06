@@ -3,8 +3,9 @@
 import Link from 'next/link'
 import { useEnsAddress } from 'wagmi'
 import { sepolia } from 'viem/chains'
+import { Card, Entity, Skeleton } from '@/components/ui'
 import { config, formatUsdc } from '@/lib/config'
-import { useActiveLoan, useInsuranceReserve, usePoolBalance } from '@/lib/hooks'
+import { useActiveLoan, useAgentAum, useAgentCoverQuote, useAgentPool, useAgentProfile, useAgentScore, useAgentScoreBreakdown, useInsuranceReserve, usePoolBalance } from '@/lib/hooks'
 
 export default function InsurancePage() {
   const { data: reserve, isLoading } = useInsuranceReserve()
@@ -13,42 +14,102 @@ export default function InsurancePage() {
   const { data: loan } = useActiveLoan(household ?? undefined)
   const active = loan && loan[1].id !== 0n ? loan[1] : null
   const rate = reserve ? Number(reserve[3]) / 100 : undefined
+  const poolDeployed = config.contracts.agentCover !== '0x0000000000000000000000000000000000000000'
+  const { data: agentPool, isLoading: poolLoading } = useAgentPool()
+  const { data: profile } = useAgentProfile(config.lucho)
+  const { data: score } = useAgentScore(config.lucho)
+  const { data: quote } = useAgentCoverQuote(config.lucho)
+  const breakdown = useAgentScoreBreakdown(config.lucho)
+  const aum = useAgentAum(config.lucho)
+  const underwritten = profile?.[3] === true
+  const parts = breakdown.data
+  const signed = (value: bigint) => (value > 0n ? `+${value.toString()}` : value.toString())
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-      <div className="max-w-md mx-auto px-4 py-6 space-y-4">
-        <div className="bg-white rounded-lg shadow p-4">
-          <p className="text-xs font-semibold text-indigo-700">Insurance</p>
-          <h1 className="text-2xl font-bold text-gray-900">The reserve covers a missed payment</h1>
-          <p className="text-sm text-gray-600 mt-2">
-            When Lucho opens a tab, a small premium goes into the reserve. If the tab is not repaid, the reserve pays the pool back.
-          </p>
-        </div>
+    <div className="space-y-4">
+      <header>
+        <p className="text-label-12 text-gray-900">Insurance</p>
+        <h1 className="text-heading-24">{poolDeployed ? 'AgentCover covers an agent tab' : 'The reserve covers a missed payment'}</h1>
+        <p className="text-copy-14 mt-2 text-gray-900">
+          {poolDeployed
+            ? 'Registered households pool USDC to insure each other\u2019s agents and earn the premiums. An agent tab pays a score-based premium into that pool.'
+            : 'A household tab still pays a small premium into the reserve. Once AgentCover is deployed, registered households pool funds to insure each other\u2019s agents and earn the premiums.'}
+        </p>
+      </header>
 
-        <div className="bg-white rounded-lg shadow p-4 space-y-2">
-          <h2 className="text-sm font-semibold text-gray-700">Live reserve</h2>
-          {isLoading || !reserve ? (
-            <p className="text-sm text-gray-500">Reading the reserve…</p>
-          ) : (
-            <>
-              <p className="text-3xl font-bold text-gray-900">{formatUsdc(reserve[0])}</p>
-              <p className="text-sm text-gray-700">Premiums collected {formatUsdc(reserve[1])}</p>
-              <p className="text-sm text-gray-700">Paid out {formatUsdc(reserve[2])}</p>
-              <p className="text-sm text-gray-700">Premium rate {rate?.toFixed(2)}%</p>
-            </>
-          )}
-          <p className="text-sm text-gray-700">
-            Credit pool {pool !== undefined ? formatUsdc(pool) : 'reading…'}
-          </p>
-          <p className="text-sm text-gray-900">
-            {active
-              ? `CasaOlarte has an open tab of ${formatUsdc(active.principal)} with premium ${formatUsdc(active.insurancePremium)}.`
-              : 'CasaOlarte has no open tab.'}
-          </p>
-        </div>
+      {!poolDeployed && <Card className="p-4">
+        <h2 className="text-heading-16">Live reserve</h2>
+        {isLoading || !reserve ? (
+          <div className="mt-3 space-y-2">
+            <Skeleton className="h-8 w-24" />
+            <p className="text-copy-14 text-gray-900">Reading the reserve…</p>
+          </div>
+        ) : (
+          <>
+            <p className="num text-heading-32 mt-2">{formatUsdc(reserve[0])}</p>
+            <Entity title="Premiums collected" value={formatUsdc(reserve[1])} />
+            <Entity title="Paid out" value={formatUsdc(reserve[2])} />
+            <Entity title="Premium rate" value={`${rate?.toFixed(2)}%`} />
+          </>
+        )}
+        <Entity title="Credit pool" value={pool !== undefined ? formatUsdc(pool) : 'reading…'} />
+        <p className="text-copy-14 text-gray-1000">
+          {active
+            ? `CasaOlarte has an open tab of ${formatUsdc(active.principal)} with premium ${formatUsdc(active.insurancePremium)}.`
+            : 'CasaOlarte has no open tab.'}
+        </p>
+      </Card>}
 
-        <Link href="/family" className="block text-center text-sm text-gray-500">← Household</Link>
-      </div>
+      <Card className="p-4">
+        <h2 className="text-heading-16">Agent pool</h2>
+        {!poolDeployed ? (
+          <p className="text-copy-14 mt-2 text-gray-900">
+            AgentCover is not on Sepolia yet. The card above is the live reserve. After the deploy script mines, set NEXT_PUBLIC_AGENT_COVER_ADDRESS.
+          </p>
+        ) : poolLoading || !agentPool ? (
+          <div className="mt-3 space-y-2">
+            <Skeleton className="h-8 w-28" />
+            <p className="text-copy-14 text-gray-900">Reading the pool…</p>
+          </div>
+        ) : (
+          <>
+            <p className="num text-heading-32 mt-2">{formatUsdc(agentPool[0])}</p>
+            <Entity title="Shares" value={agentPool[1].toString()} />
+            <Entity title="Premiums earned" value={formatUsdc(agentPool[4])} />
+            <Entity title="Paid out" value={formatUsdc(agentPool[5])} />
+            <Entity title="Locked" value={formatUsdc(agentPool[2])} />
+            <Entity title="Free to withdraw" value={formatUsdc(agentPool[3])} />
+            {parts ? (
+              <div>
+                <Entity title="Lucho's score" value={parts[6].toString()} />
+                <Entity title="Initial" value={parts[0].toString()} />
+                <Entity title="Payments" value={signed(parts[1])} />
+                <Entity title="Loans" value={signed(parts[2])} />
+                <Entity title="Funding" value={signed(parts[3])} />
+                <Entity title="Collateral" value={signed(parts[4])} />
+                <Entity title="AUM" value={`${signed(parts[5])}${aum.data !== undefined ? ` (${formatUsdc(aum.data)} of assets)` : ''}`} />
+              </div>
+            ) : breakdown.isError ? (
+              <p className="text-copy-14 text-gray-900">
+                Score breakdown is not on this deployment yet.
+                {score !== undefined ? ` Total score ${score.toString()}.` : ''}
+              </p>
+            ) : poolDeployed ? (
+              <p className="text-copy-14 text-gray-900">Reading the score…</p>
+            ) : null}
+            {underwritten && score !== undefined && quote ? (
+              <p className="text-copy-14 text-gray-1000">
+                Lucho&apos;s score is {score.toString()}. A $1 tab
+                {quote[3] ? ` costs ${formatUsdc(quote[0])} at ${(Number(quote[1]) / 100).toFixed(2)}%` : ' cannot be covered'}.
+              </p>
+            ) : (
+              <p className="text-copy-14 text-gray-1000">Lucho is not underwritten on this pool yet.</p>
+            )}
+          </>
+        )}
+      </Card>
+
+      <Link href="/family" className="inline-flex min-h-11 items-center text-label-14 text-gray-900">Household</Link>
     </div>
   )
 }

@@ -12,13 +12,15 @@ import {
   keccak256,
   toBytes,
   zeroAddress,
-  zeroHash,
 } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { sepolia } from 'viem/chains'
 import { config, formatUsdc, parseUsdc, txUrl } from '@/lib/config'
 import { searchCatalog } from '@/lib/catalog'
-import { creditAbi, insuranceAbi, policyAbi } from '@/lib/contracts'
+import { agentCoverAbi, creditAbi, insuranceAbi, policyAbi } from '@/lib/contracts'
+import { categoryBytes32, paymentCategory } from '@/lib/agent/categories'
+import { checkoutPortfolioAbi } from '@/lib/portfolio'
+import { checkPaymentUnits } from '@/lib/agent/guardrails'
 import { maxPaymentUnits } from '@/lib/limits'
 
 const rpc = process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com'
@@ -56,21 +58,13 @@ const erc20Abi = [
   },
 ] as const
 
-const checkoutWriteAbi = [
+const creditPointerAbi = [
   {
     type: 'function',
-    name: 'payAsAgent',
-    stateMutability: 'nonpayable',
-    inputs: [
-      { name: 'family', type: 'address' },
-      { name: 'agent', type: 'address' },
-      { name: 'merchant', type: 'address' },
-      { name: 'amount', type: 'uint256' },
-      { name: 'orderId', type: 'bytes32' },
-      { name: 'useCredit', type: 'bool' },
-      { name: 'category', type: 'bytes32' },
-    ],
-    outputs: [{ name: 'paymentId', type: 'uint256' }],
+    name: 'agentCover',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'address' }],
   },
 ] as const
 
@@ -108,6 +102,10 @@ function withSigner<T>(fn: () => Promise<T>): Promise<T> {
   return run
 }
 
+export function withLuchoSigner<T>(fn: () => Promise<T>): Promise<T> {
+  return withSigner(fn)
+}
+
 export function luchoAccount() {
   const key = process.env.LUCHO_PRIVATE_KEY
   if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) return null
@@ -128,6 +126,10 @@ function revertReason(error: unknown): string {
     return error.shortMessage
   }
   return error instanceof Error ? error.message : 'The call failed'
+}
+
+export function resolveHouseholdAddress(): Promise<Address | null> {
+  return resolveHousehold()
 }
 
 async function resolveHousehold(): Promise<Address | null> {
@@ -364,9 +366,10 @@ async function resolvePayee(merchant: string): Promise<{ address: Address; label
 
 async function sendContract(params: {
   address: Address
-  abi: typeof checkoutWriteAbi | typeof repayAbi | typeof erc20Abi
-  functionName: 'payAsAgent' | 'repay' | 'approve'
+  abi: readonly unknown[]
+  functionName: string
   args: readonly unknown[]
+  gas?: bigint
 }): Promise<{ hash?: Hex; confirmed: boolean; reverted: boolean; reason?: string }> {
   const account = luchoAccount()
   if (!account) {
@@ -386,9 +389,9 @@ async function sendContract(params: {
       address: params.address,
       abi: params.abi,
       functionName: params.functionName,
-      args: params.args as never,
+      args: params.args,
       account,
-    })
+    } as never)
   } catch (error) {
     predicted = revertReason(error)
   }
@@ -400,9 +403,9 @@ async function sendContract(params: {
       data: encodeFunctionData({
         abi: params.abi,
         functionName: params.functionName,
-        args: params.args as never,
-      }),
-      gas: 2_000_000n,
+        args: params.args,
+      } as never),
+      gas: params.gas ?? 2_000_000n,
     })
     const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 45_000 })
     if (receipt.status === 'reverted') {
@@ -412,6 +415,16 @@ async function sendContract(params: {
   } catch (error) {
     return { confirmed: false, reverted: Boolean(predicted), reason: predicted || revertReason(error) }
   }
+}
+
+export function sendLuchoCall(params: {
+  address: Address
+  abi: readonly unknown[]
+  functionName: string
+  args: readonly unknown[]
+  gas?: bigint
+}) {
+  return sendContract(params)
 }
 
 async function ensureAllowance(owner: Address, spender: Address, amount: bigint): Promise<string | null> {
@@ -439,10 +452,15 @@ async function ensureAllowance(owner: Address, spender: Address, amount: bigint)
   return sent.hash ? txUrl(sent.hash) : null
 }
 
-function categoryOf(category?: string): Hex {
-  const value = category?.trim().toLowerCase()
-  if (!value) return zeroHash
-  return keccak256(toBytes(value))
+function categoryWord(input: { category?: string; merchant: string; item?: string }): string {
+  if (input.category?.trim()) return paymentCategory(input.category)
+  const blob = `${input.merchant} ${input.item ?? ''}`.toLowerCase()
+  if (/diaper|pañal|panal|huggies|pampers/.test(blob)) return 'diapers'
+  if (/groc|despensa|mandado/.test(blob)) return 'groceries'
+  if (/utilit|luz|agua|internet/.test(blob)) return 'utilities'
+  if (/school|escuela|colegio/.test(blob)) return 'school'
+  if (/health|salud|farmacia|pharmacy/.test(blob)) return 'health'
+  return 'other'
 }
 
 async function pay(input: {
@@ -451,18 +469,14 @@ async function pay(input: {
   useCredit: boolean
   confirmed?: boolean
   category?: string
+  item?: string
 }): Promise<ToolResult> {
   const amount = dollars(input.amount)
   if (amount === null) {
     return { summary: 'The amount is not a positive number of dollars. No transaction was sent.', confirmed: false }
   }
-  const cap = maxPaymentUnits()
-  if (amount > cap) {
-    return {
-      summary: `This public demo caps one payment at ${formatUsdc(cap)}. No transaction was sent.`,
-      confirmed: false,
-    }
-  }
+  const capped = checkPaymentUnits(amount)
+  if (!capped.ok) return { summary: capped.summary, confirmed: false }
   if (input.useCredit && amount < 1_000000n) {
     return { summary: 'A tab starts at $1. No transaction was sent.', confirmed: false }
   }
@@ -500,16 +514,49 @@ async function pay(input: {
 
   return withSigner(async () => {
     const approvals: string[] = []
+    const orderId = keccak256(toBytes(`casaolarte-${Date.now()}-${Math.random()}`))
+    const category = categoryWord(input)
+    const description = (input.item?.trim() || category).slice(0, 96)
+    let drawForAgent = false
     try {
       if (input.useCredit) {
-        const premium = await publicClient.readContract({
-          address: config.contracts.insurance,
-          abi: insuranceAbi,
-          functionName: 'calculatePremium',
-          args: [amount],
-        })
-        const approval = await ensureAllowance(family, config.contracts.credit, premium)
-        if (approval) approvals.push(approval)
+        let pointer: Address = zeroAddress
+        try {
+          pointer = await publicClient.readContract({
+            address: config.contracts.credit,
+            abi: creditPointerAbi,
+            functionName: 'agentCover',
+          })
+        } catch {
+          pointer = zeroAddress
+        }
+        if (pointer !== zeroAddress) {
+          drawForAgent = true
+          const quoted = await publicClient.readContract({
+            address: pointer,
+            abi: agentCoverAbi,
+            functionName: 'quote',
+            args: [account.address, amount],
+          })
+          if (!quoted[3]) {
+            return {
+              summary: 'AgentCover will not cover this tab. No transaction was sent.',
+              confirmed: false,
+              approvals,
+            }
+          }
+          const approval = await ensureAllowance(family, config.contracts.credit, quoted[0])
+          if (approval) approvals.push(approval)
+        } else {
+          const premium = await publicClient.readContract({
+            address: config.contracts.insurance,
+            abi: insuranceAbi,
+            functionName: 'calculatePremium',
+            args: [amount],
+          })
+          const approval = await ensureAllowance(family, config.contracts.credit, premium)
+          if (approval) approvals.push(approval)
+        }
       } else {
         const approval = await ensureAllowance(family, config.contracts.checkout, amount)
         if (approval) approvals.push(approval)
@@ -518,20 +565,34 @@ async function pay(input: {
       return { summary: revertReason(error), confirmed: false, approvals }
     }
 
-    const orderId = keccak256(toBytes(`casaolarte-${Date.now()}-${Math.random()}`))
-    // Direct payAsAgent from Lucho. He pays gas. Checkout pulls USDC from the household.
-    // Do not call Checkout.pay: the BasicAccount agent role no longer has that function.
+    // payAsAgentWithItem from Lucho. He pays gas. Checkout pulls USDC from the household.
+    // useCredit makes Checkout call Credit.drawForAgent when that contract points at AgentCover.
     const sent = await sendContract({
       address: config.contracts.checkout,
-      abi: checkoutWriteAbi,
-      functionName: 'payAsAgent',
-      args: [family, account.address, payee.address, amount, orderId, input.useCredit, categoryOf(input.category)],
+      abi: checkoutPortfolioAbi,
+      functionName: 'payAsAgentWithItem',
+      args: [
+        family,
+        account.address,
+        payee.address,
+        amount,
+        orderId,
+        input.useCredit,
+        categoryBytes32(category),
+        description,
+      ],
     })
     const link = sent.hash ? txUrl(sent.hash) : undefined
     if (sent.confirmed) {
-      const how = input.useCredit ? 'on a tab' : 'from the household balance'
+      const how = input.useCredit
+        ? drawForAgent
+          ? 'on a tab through Credit.drawForAgent'
+          : config.contracts.agentCover !== zeroAddress
+            ? 'on a tab. Credit is not pointed at AgentCover yet, so this uses the reserve'
+            : 'on a tab'
+        : 'from the household balance'
       return {
-        summary: `Confirmed. Lucho sent payAsAgent for ${formatUsdc(amount)} to ${payee.label} ${how}. USDC came from the household account. Lucho paid the gas.`,
+        summary: `Confirmed. Lucho sent payAsAgentWithItem for ${formatUsdc(amount)} to ${payee.label} (${category}: ${description}) ${how}. USDC came from the household account. Lucho paid the gas.`,
         confirmed: true,
         etherscan: link,
         approvals,
@@ -555,6 +616,7 @@ export function payMerchant(input: {
   amount: number
   confirmed?: boolean
   category?: string
+  item?: string
 }) {
   return pay({ ...input, useCredit: false })
 }
@@ -564,6 +626,7 @@ export function openTab(input: {
   amount: number
   confirmed?: boolean
   category?: string
+  item?: string
 }) {
   return pay({ ...input, useCredit: true })
 }

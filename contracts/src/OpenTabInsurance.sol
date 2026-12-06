@@ -6,8 +6,10 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 
 /**
  * @title OpenTabInsurance
- * @notice Flash micro-insurance reserve for short-term loans
- * @dev Collects premiums and pays out on defaults. This is a prototype, not a regulated insurance product.
+ * @notice Legacy flash reserve for short-term loans.
+ * @dev New agent tabs use AgentCover. This contract stays so the current
+ *      deployment and the existing tests still run. It is a prototype, not a
+ *      regulated insurance product.
  */
 contract OpenTabInsurance is Ownable {
     IERC20 public immutable usdc;

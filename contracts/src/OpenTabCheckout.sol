@@ -5,6 +5,7 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {OpenTabPolicy} from "./OpenTabPolicy.sol";
 import {OpenTabCredit} from "./OpenTabCredit.sol";
+import {IRoundUp} from "./IRoundUp.sol";
 
 /**
  * @title OpenTabCheckout
@@ -15,6 +16,7 @@ contract OpenTabCheckout is Ownable {
     IERC20 public immutable usdc;
     OpenTabPolicy public policy;
     OpenTabCredit public credit;
+    IRoundUp public roundUp;
     
     // Fee configuration (in basis points)
     uint256 public interchangeBps = 200; // 2% total
@@ -52,6 +54,8 @@ contract OpenTabCheckout is Ownable {
         uint256 loanId;
         uint256 timestamp;
         bool completed;
+        bytes32 category;
+        string description;
     }
     
     uint256 public nextPaymentId = 1;
@@ -62,14 +66,17 @@ contract OpenTabCheckout is Ownable {
     event MerchantRegistered(address indexed merchant, string ensName, address payoutAddress);
     event OnboardingRoleUpdated(address indexed role);
     event FeeConfigUpdated(uint256 interchangeBps, uint256 protocolBps, uint256 merchantBps, uint256 agentBps);
+    event RoundUpVaultSet(address indexed vault);
     event PaymentProcessed(
-        uint256 indexed paymentId,
+        uint256 paymentId,
         bytes32 indexed orderId,
         address indexed family,
         address merchant,
         uint256 amount,
         uint256 fees,
-        uint256 loanId
+        uint256 loanId,
+        bytes32 indexed category,
+        string description
     );
     event FeeSplit(
         uint256 indexed paymentId,
@@ -101,6 +108,12 @@ contract OpenTabCheckout is Ownable {
     function setCredit(address _credit) external onlyOwner {
         require(_credit != address(0), "Invalid credit address");
         credit = OpenTabCredit(_credit);
+    }
+
+    /// @notice Round-up savings. The zero address turns it off.
+    function setRoundUpVault(address vault) external onlyOwner {
+        roundUp = IRoundUp(vault);
+        emit RoundUpVaultSet(vault);
     }
 
     /**
@@ -271,7 +284,7 @@ contract OpenTabCheckout is Ownable {
                 "Only family or authorized agent"
             );
         }
-        paymentId = _collect(family, merchant, amount, orderId, useCredit);
+        paymentId = _collect(family, merchant, amount, orderId, useCredit, actingAgent, bytes32(0), "");
         if (actingAgent != address(0)) {
             policy.recordAgentSpend(actingAgent, amount);
         }
@@ -290,6 +303,37 @@ contract OpenTabCheckout is Ownable {
         bool useCredit,
         bytes32 category
     ) external returns (uint256 paymentId) {
+        paymentId = _payAsAgent(family, agent, merchant, amount, orderId, useCredit, category, "");
+    }
+
+    /**
+     * @notice Same as payAsAgent, plus an item description stored on the payment log.
+     * @dev `category` is the same bytes32 the policy already enforces, for example bytes32("diapers").
+     */
+    function payAsAgentWithItem(
+        address family,
+        address agent,
+        address merchant,
+        uint256 amount,
+        bytes32 orderId,
+        bool useCredit,
+        bytes32 category,
+        string calldata description
+    ) external returns (uint256 paymentId) {
+        require(bytes(description).length <= 96, "Description too long");
+        paymentId = _payAsAgent(family, agent, merchant, amount, orderId, useCredit, category, description);
+    }
+
+    function _payAsAgent(
+        address family,
+        address agent,
+        address merchant,
+        uint256 amount,
+        bytes32 orderId,
+        bool useCredit,
+        bytes32 category,
+        string memory description
+    ) internal returns (uint256 paymentId) {
         require(agent != address(0), "Agent required");
         require(
             msg.sender == agent ||
@@ -299,7 +343,7 @@ contract OpenTabCheckout is Ownable {
             "Not authorized for agent"
         );
         _enforceAgent(agent, family, merchant, amount, category, useCredit);
-        paymentId = _collect(family, merchant, amount, orderId, useCredit);
+        paymentId = _collect(family, merchant, amount, orderId, useCredit, agent, category, description);
         policy.recordAgentSpend(agent, amount);
     }
 
@@ -315,86 +359,98 @@ contract OpenTabCheckout is Ownable {
         require(ok, reason);
     }
 
+    struct Settlement {
+        uint256 totalFee;
+        uint256 protocolFee;
+        uint256 merchantBonus;
+        uint256 agentBonus;
+        uint256 loanId;
+    }
+
     function _collect(
         address family,
         address merchant,
         uint256 amount,
         bytes32 orderId,
-        bool useCredit
+        bool useCredit,
+        address agent,
+        bytes32 category,
+        string memory description
     ) internal returns (uint256 paymentId) {
         require(merchants[merchant].registered, "Merchant not registered");
-        
-        // Check policy
-        (bool canProceed, bool needsApproval, string memory reason) = 
-            policy.checkOrder(family, merchant, amount, orderId);
-        
+        (bool canProceed, bool needsApproval, string memory reason) = policy.checkOrder(family, merchant, amount, orderId);
         require(canProceed, reason);
         require(!needsApproval, "Order requires approval");
-        
-        // Calculate fees
-        (uint256 totalFee, uint256 protocolFee, uint256 merchantBonus, uint256 agentBonus) = 
-            calculateFees(amount);
-        
-        uint256 loanId = 0;
-        
-        if (useCredit) {
-            // Draw from credit pool (amount only - fees taken from that)
-            require(address(credit) != address(0), "Credit not configured");
-            loanId = credit.draw(family, amount, "Purchase");
-            
-            // Credit contract sends USDC to this contract
-        } else {
-            // Direct payment from family account (amount only - fees taken from that)
-            // Always pull from family, not msg.sender (which could be agent/broadcaster)
-            require(
-                usdc.transferFrom(family, address(this), amount),
-                "Payment transfer failed"
-            );
-        }
-        
-        // Merchant keeps its bonus plus any rounding dust. Fees that round to
-        // zero are skipped so a token that rejects a zero transfer cannot revert.
-        uint256 merchantNet = amount - protocolFee - agentBonus;
 
-        if (merchantNet > 0) {
-            require(usdc.transfer(merchant, merchantNet), "Merchant payment failed");
-        }
-        if (protocolFee > 0) {
-            require(usdc.transfer(protocolTreasury, protocolFee), "Protocol fee failed");
-        }
-        if (agentBonus > 0) {
-            require(usdc.transfer(agentWallet, agentBonus), "Agent bonus failed");
-        }
-
-        // merchantNet + protocolFee + agentBonus == amount for every amount, including 1 unit.
-        assert(merchantNet + protocolFee + agentBonus == amount);
-        
-        // Update merchant stats
-        merchants[merchant].totalReceived += merchantNet;
-        merchants[merchant].bonusEarned += merchantBonus;
-        
-        // Record payment
+        Settlement memory settlement = _settle(family, merchant, amount, useCredit, agent);
         paymentId = nextPaymentId++;
         payments[paymentId] = Payment({
             orderId: orderId,
             family: family,
             merchant: merchant,
             amount: amount,
-            fees: totalFee,
-            loanId: loanId,
+            fees: settlement.totalFee,
+            loanId: settlement.loanId,
             timestamp: block.timestamp,
-            completed: true
+            completed: true,
+            category: category,
+            description: description
         });
-        
         orderToPayment[orderId] = paymentId;
-        
-        // Record spend in policy and mark order as used
         policy.recordSpend(amount, orderId);
-        
-        emit PaymentProcessed(paymentId, orderId, family, merchant, amount, totalFee, loanId);
-        emit FeeSplit(paymentId, protocolFee, merchantBonus, agentBonus);
-        
-        return paymentId;
+        _roundUp(family, agent, amount);
+        emit PaymentProcessed(
+            paymentId, orderId, family, merchant, amount, settlement.totalFee, settlement.loanId, category, description
+        );
+        emit FeeSplit(paymentId, settlement.protocolFee, settlement.merchantBonus, settlement.agentBonus);
+    }
+
+    function _settle(
+        address family,
+        address merchant,
+        uint256 amount,
+        bool useCredit,
+        address agent
+    ) internal returns (Settlement memory settlement) {
+        (settlement.totalFee, settlement.protocolFee, settlement.merchantBonus, settlement.agentBonus) = calculateFees(amount);
+
+        if (useCredit) {
+            require(address(credit) != address(0), "Credit not configured");
+            if (agent != address(0) && address(credit.agentCover()) != address(0)) {
+                settlement.loanId = credit.drawForAgent(family, agent, amount, "Purchase");
+                if (credit.agentCover().isReporter(address(this))) {
+                    credit.agentCover().reportPayment(agent, amount);
+                }
+            } else {
+                settlement.loanId = credit.draw(family, amount, "Purchase");
+            }
+        } else {
+            require(usdc.transferFrom(family, address(this), amount), "Payment transfer failed");
+        }
+
+        uint256 merchantNet = amount - settlement.protocolFee - settlement.agentBonus;
+        if (merchantNet > 0) {
+            require(usdc.transfer(merchant, merchantNet), "Merchant payment failed");
+        }
+        if (settlement.protocolFee > 0) {
+            require(usdc.transfer(protocolTreasury, settlement.protocolFee), "Protocol fee failed");
+        }
+        if (settlement.agentBonus > 0) {
+            require(usdc.transfer(agentWallet, settlement.agentBonus), "Agent bonus failed");
+        }
+        assert(merchantNet + settlement.protocolFee + settlement.agentBonus == amount);
+
+        merchants[merchant].totalReceived += merchantNet;
+        merchants[merchant].bonusEarned += settlement.merchantBonus;
+    }
+
+    /// @dev Change comes from the household's own USDC. It is not part of the loan or the premium.
+    function _roundUp(address family, address agent, uint256 amount) internal {
+        if (agent == address(0) || address(roundUp) == address(0)) return;
+        uint256 change = roundUp.quoteChange(family, amount);
+        if (change == 0) return;
+        require(usdc.transferFrom(family, address(roundUp), change), "Round-up transfer failed");
+        roundUp.depositChange(family, amount, change);
     }
 
     /**

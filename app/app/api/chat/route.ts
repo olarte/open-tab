@@ -1,8 +1,10 @@
-import { createAgentUIStreamResponse } from 'ai'
-import { allowMessage, clientIp } from '@/lib/limits'
-import { lucho } from '@/lib/lucho/agent'
+import { clientIp } from '@/lib/limits'
+import { allowRequest } from '@/lib/rate-limit'
+import { readThread } from '@/lib/agent/messages'
+import { runLucho } from '@/lib/agent/run'
 
-export const maxDuration = 60
+// Stay under the platform's 60s cutoff. The agent stops itself at 36s.
+export const maxDuration = 45
 
 function publicError(error: unknown): string {
   const message = error instanceof Error ? error.message : ''
@@ -19,28 +21,38 @@ function publicError(error: unknown): string {
 }
 
 export async function POST(request: Request) {
-  let messages: unknown
+  let body: unknown
   try {
-    const body = await request.json()
-    messages = body.messages
+    body = await request.json()
   } catch {
     return new Response('Send a chat message.', { status: 400 })
   }
-  if (!Array.isArray(messages) || messages.length === 0) {
-    return new Response('Send a chat message.', { status: 400 })
-  }
+  const thread = readThread(body)
+  if (!thread) return new Response('Send a chat message.', { status: 400 })
 
-  if (!allowMessage(clientIp(request))) {
+  if (!(await allowRequest(clientIp(request)))) {
     return new Response(
       'Too many messages from this network. Wait a few minutes and try again.',
       { status: 429 },
     )
   }
 
-  return createAgentUIStreamResponse({
-    agent: lucho,
-    uiMessages: messages,
-    abortSignal: request.signal,
-    onError: publicError,
-  })
+  const latest = thread[thread.length - 1]
+  try {
+    const turn = await runLucho({
+      channel: 'web',
+      householdId: 'casaolarte',
+      sender: 'family',
+      text: latest.text,
+      history: thread.slice(0, -1),
+      abortSignal: request.signal,
+    })
+    return Response.json({
+      reply: turn.reply ?? '',
+      tools: turn.tools,
+      recorded: turn.recorded,
+    })
+  } catch (error) {
+    return new Response(publicError(error), { status: 502 })
+  }
 }

@@ -23,7 +23,16 @@ export const config = {
     credit: (process.env.NEXT_PUBLIC_CREDIT_ADDRESS || v3.credit) as `0x${string}`,
     insurance: (process.env.NEXT_PUBLIC_INSURANCE_ADDRESS || v3.insurance) as `0x${string}`,
     checkout: (process.env.NEXT_PUBLIC_CHECKOUT_ADDRESS || v3.checkout) as `0x${string}`,
+    // Zero until DeployAgentCover.s.sol is broadcast. The live v3 stack has no AgentCover.
+    agentCover: (process.env.NEXT_PUBLIC_AGENT_COVER_ADDRESS ||
+      '0x0000000000000000000000000000000000000000') as `0x${string}`,
+    // Zero until the round-up vault is deployed. Tools and the savings page stay empty.
+    roundupVault: (process.env.NEXT_PUBLIC_ROUNDUP_VAULT_ADDRESS ||
+      '0x0000000000000000000000000000000000000000') as `0x${string}`,
   },
+
+  // "oAAPL:0x…,oNVDA:0x…,oTSLA:0x…,oSPY:0x…" once the TESTNET MOCK stocks are deployed.
+  stockTokens: process.env.NEXT_PUBLIC_STOCK_TOKENS || '',
   
   // Tokens
   tokens: {
@@ -58,7 +67,7 @@ export const config = {
     unlistedShop: '0x8B4951C71FbED7FA0d70A0e7fCbCCdC4B90195fd' as `0x${string}`,
   },
 
-  // Public demo cap. The server enforces this. Override with MAX_PAYMENT_USDC.
+  // Fallback shown before /api/limits answers. The server reads MAX_PAYMENT_USDC.
   limits: {
     maxPaymentUsdc: 5,
   },
