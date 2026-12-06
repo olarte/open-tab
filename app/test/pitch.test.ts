@@ -5,7 +5,7 @@ import { poolArrows, poolCaption, poolCollateral, poolNodes, poolPayout, poolTit
 import { actualSplit, targetPortfolio } from '../lib/pitch/portfolio'
 import { formatBps, premiumBps, quotePolicy, scoreAfterOneOnTimeRepayment, usdcUnits } from '../lib/pitch/cover'
 import { protocolSteps } from '../lib/pitch/protocol'
-import { DIAGRAM_BEATS, DIAGRAM_SLIDE, INSURE_SLIDE, advancePitch, inputFromKey, slideFromHash, SLIDE_COUNT, type PitchState } from '../lib/pitch/nav'
+import { DIAGRAM_BEATS, DIAGRAM_SLIDE, INSURE_SLIDE, advancePitch, inputFromKey, slideFromHash, SLIDE_COUNT, typingBlocksPitchKeys, type PitchState } from '../lib/pitch/nav'
 import { scoreFromCounts } from '../lib/agent/score'
 import { noteSeconds, notesTotalSeconds, pitchNotes } from '../lib/pitch/script'
 import { balancesFromAccount } from '../lib/hedera/units'
@@ -28,6 +28,16 @@ test('hash 1 to 10 selects a slide and anything else does not', () => {
   assert.equal(slideFromHash('#0'), null)
   assert.equal(slideFromHash('#11'), null)
   assert.equal(slideFromHash('#01'), null)
+})
+
+test('typing in a field blocks pitch shortcuts', () => {
+  assert.equal(typingBlocksPitchKeys({ tagName: 'INPUT' }), true)
+  assert.equal(typingBlocksPitchKeys({ tagName: 'textarea' }), true)
+  assert.equal(typingBlocksPitchKeys({ tagName: 'SELECT' }), true)
+  assert.equal(typingBlocksPitchKeys({ tagName: 'DIV', isContentEditable: true }), true)
+  assert.equal(typingBlocksPitchKeys({ tagName: 'BUTTON' }), false)
+  assert.equal(typingBlocksPitchKeys({ tagName: 'DIV' }), false)
+  assert.equal(typingBlocksPitchKeys(null), false)
 })
 
 test('arrow right, space, and arrow left map to next and back', () => {
