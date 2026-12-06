@@ -2,7 +2,7 @@
 
 export const TRY_MESSAGE_LIMIT = 10
 export const TRY_MAX_CHARS = 500
-export const TRY_DAILY_ACTIONS = 3
+export const TRY_DAILY_ACTIONS = 10
 
 export const TRY_SENDERS = ['Dani', 'Mom', 'Dad', 'Susi'] as const
 
