@@ -13,6 +13,7 @@ import { executeSwap } from './swap'
 import type { DecisionMessage } from './message'
 import type { DcaRun, HcsEntry, PendingSwap, PublicSignal, ReferenceQuote, SideDecision } from './types'
 import {
+  balancesFromAccount,
   formatTinybar,
   formatTokenUnits,
   hbarToTinybar,
@@ -512,6 +513,20 @@ async function approvePending(cfg: HederaConfig, dry: boolean, abortSignal?: Abo
   return sendBuy({ cfg, dry: false, amount, slippage: pending.maxSlippageBps, common, choice, signal, abortSignal })
 }
 
+async function readPublicBalances(cfg: HederaConfig): Promise<{ hbar: string; usdc: string } | null> {
+  try {
+    const response = await fetch(`${cfg.mirrorUrl}/api/v1/accounts/${cfg.accountId}`, {
+      signal: AbortSignal.timeout(8_000),
+      cache: 'no-store',
+    })
+    if (!response.ok) return null
+    return balancesFromAccount(await response.json(), cfg.usdcTokenId, cfg.usdcDecimals)
+  } catch (error) {
+    console.error('hedera balance read failed', publicError(error))
+    return null
+  }
+}
+
 export async function hederaStatus(): Promise<{
   network: string
   accountId: string
@@ -528,6 +543,8 @@ export async function hederaStatus(): Promise<{
   maxDayHbar: string
   monthlyBudgetHbar: string
   maxSlippageBps: number
+  feeReserveHbar: string
+  balances: { hbar: string; usdc: string } | null
   signal: PublicSignal
   reference: ReferenceQuote
   last: DcaRun | null
@@ -537,13 +554,14 @@ export async function hederaStatus(): Promise<{
   messageError: string | null
 }> {
   const cfg = hederaConfig()
-  const [signal, ledger, messages] = await Promise.all([
+  const [signal, ledger, messages, balances] = await Promise.all([
     loadSignal(),
     readLedger(),
     readTopicMessages().then(
       (rows) => ({ rows, error: null as string | null }),
       (error: unknown) => ({ rows: [] as HcsEntry[], error: publicError(error) }),
     ),
+    readPublicBalances(cfg),
   ])
   let reference: ReferenceQuote = { hbarIn: '1.0000', usdcOut: null, raw: null, error: null }
   try {
@@ -568,6 +586,8 @@ export async function hederaStatus(): Promise<{
     maxDayHbar: formatTinybar(hbarToTinybar(cfg.maxDayHbar)),
     monthlyBudgetHbar: cfg.monthlyBudgetHbar.toString(),
     maxSlippageBps: cfg.maxSlippageBps,
+    feeReserveHbar: formatTinybar(hbarToTinybar(cfg.feeReserveHbar)),
+    balances,
     signal,
     reference,
     last: ledger.last,

@@ -2,12 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { DemoScreen } from '@/app/demo/screen'
-import { advancePitch, inputFromKey, slideFromHash, SLIDE_COUNT, type PitchState } from '@/lib/pitch/nav'
-import { FronteSlide, SystemSlide, TitleSlide } from './slides'
+import { advancePitch, inputFromKey, slideFromHash, SLIDE_COUNT, type PitchState, type SlideNumber } from '@/lib/pitch/nav'
+import { HederaSlide } from './hedera-slide'
+import { Notes } from './notes'
+import { CloseSlide, FiadoSlide, FronteSlide, InsureSlide, LuchoSlide, MerchantSlide, TabSlide, TitleSlide } from './slides'
 
 const motion = `
 @keyframes pitch-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .pitch-in { animation: pitch-in 480ms cubic-bezier(.16,.84,.32,1) both; }
+.pitch-arrive { animation: pitch-in 480ms cubic-bezier(.16,.84,.32,1) both; }
 .pitch-node { opacity: 0; transform: translateY(8px); }
 .pitch-node.on { opacity: 1; transform: none; transition: opacity 420ms cubic-bezier(.16,.84,.32,1), transform 420ms cubic-bezier(.16,.84,.32,1); }
 .pitch-arrow { opacity: 0; }
@@ -15,20 +18,25 @@ const motion = `
 .pitch-arrow.on path { stroke-dasharray: 64; stroke-dashoffset: 64; animation: pitch-draw 460ms cubic-bezier(.16,.84,.32,1) forwards; }
 @keyframes pitch-draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .pitch-in { animation: none; }
+  .pitch-in, .pitch-arrive { animation: none; }
   .pitch-node, .pitch-node.on, .pitch-arrow, .pitch-arrow.on { transition: none; }
   .pitch-arrow.on path { animation: none; stroke-dashoffset: 0; }
 }
 `
 
+const slides = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const
+
 export function Deck() {
   const [ready, setReady] = useState(false)
+  const [notes, setNotes] = useState(false)
   const [state, setState] = useState<PitchState>({ slide: 1, beat: 0 })
   const origin = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       const slide = slideFromHash(window.location.hash) ?? 1
+      const params = new URLSearchParams(window.location.search)
+      setNotes(params.get('notes') === '1')
       setState({ slide, beat: 0 })
       setReady(true)
     })
@@ -62,6 +70,11 @@ export function Deck() {
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return
         if ((event.key === ' ' || event.key === 'Enter') && target.closest('a, button')) return
       }
+      if (event.key === 'n' || event.key === 'N') {
+        event.preventDefault()
+        setNotes((open) => !open)
+        return
+      }
       const input = inputFromKey(event.key)
       if (!input) return
       event.preventDefault()
@@ -77,37 +90,46 @@ export function Deck() {
 
   const slide = ready ? state.slide : 1
   const beat = ready ? state.beat : 0
+  const demo = slide === 8
 
   return (
     <div
-      className={`relative flex min-h-0 flex-1 flex-col bg-background-200 text-gray-1000 ${slide === 4 ? '' : 'cursor-pointer select-none'}`}
+      className={`relative flex min-h-0 flex-1 flex-col bg-background-200 text-gray-1000 ${demo ? '' : 'cursor-pointer select-none'}`}
       data-slide={slide}
       data-beat={beat}
+      data-notes={notes ? 'open' : 'closed'}
       onPointerDown={(event) => {
         origin.current = { x: event.clientX, y: event.clientY }
       }}
       onClick={(event) => {
-        if (slide === 4) return
+        if (demo) return
         const start = origin.current
         if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) return
-        if (event.target instanceof Element && event.target.closest('a, button, input')) return
+        if (event.target instanceof Element && event.target.closest('a, button, input, aside')) return
         go('next')
       }}
     >
       <style>{motion}</style>
       <p className="sr-only" aria-live="polite">Slide {slide} of {SLIDE_COUNT}</p>
       <div className="flex min-h-0 flex-1 flex-col">
-        {slide === 4 ? <DemoScreen /> : (
+        {demo ? <DemoScreen /> : (
           <div key={`${slide}-${beat === 0 ? 'open' : 'built'}`} className="pitch-in flex min-h-0 flex-1 flex-col">
             {slide === 1 ? <TitleSlide /> : null}
-            {slide === 2 ? <FronteSlide /> : null}
-            {slide === 3 ? <SystemSlide beat={beat} /> : null}
+            {slide === 2 ? <FiadoSlide /> : null}
+            {slide === 3 ? <FronteSlide /> : null}
+            {slide === 4 ? <LuchoSlide /> : null}
+            {slide === 5 ? <MerchantSlide /> : null}
+            {slide === 6 ? <TabSlide beat={beat} /> : null}
+            {slide === 7 ? <InsureSlide /> : null}
+            {slide === 9 ? <HederaSlide /> : null}
+            {slide === 10 ? <CloseSlide /> : null}
           </div>
         )}
       </div>
+      <Notes slide={slide as SlideNumber} open={notes} corner={demo} onClose={() => setNotes(false)} />
       <nav className="pointer-events-none absolute inset-x-0 bottom-1 z-40 flex justify-center" aria-label="Slides">
         <div className="pointer-events-auto flex items-center rounded-full border border-gray-400 bg-background/90 px-1 shadow-material">
-          {([1, 2, 3, 4] as const).map((number) => (
+          {slides.map((number) => (
             <button
               key={number}
               type="button"
@@ -117,7 +139,7 @@ export function Deck() {
                 event.stopPropagation()
                 go(number)
               }}
-              className="flex h-11 w-9 items-center justify-center"
+              className="flex h-11 w-7 items-center justify-center sm:w-8"
             >
               <span className={`h-1.5 rounded-full ${number === slide ? 'w-5 bg-gray-1000' : 'w-1.5 bg-gray-500'}`} />
             </button>

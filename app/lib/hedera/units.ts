@@ -40,6 +40,28 @@ export function formatTinybar(value: bigint): string {
   return `${sign}${whole.toString()}.${frac}`
 }
 
+/** HBAR and USDC from a public mirror-node account body. No key is involved. */
+export function balancesFromAccount(
+  body: unknown,
+  usdcTokenId: string,
+  decimals: number,
+): { hbar: string; usdc: string } | null {
+  if (!body || typeof body !== 'object') return null
+  const balance = (body as { balance?: { balance?: unknown; tokens?: unknown } }).balance
+  const tiny = Number(balance?.balance)
+  if (!Number.isFinite(tiny) || tiny < 0) return null
+  const tokens = Array.isArray(balance?.tokens) ? balance.tokens : []
+  const match = tokens.find((row) => {
+    if (!row || typeof row !== 'object') return false
+    return (row as { token_id?: unknown }).token_id === usdcTokenId
+  }) as { balance?: unknown } | undefined
+  const raw = Number(match?.balance ?? 0)
+  return {
+    hbar: formatTinybar(BigInt(Math.floor(tiny))),
+    usdc: formatTokenUnits(BigInt(Math.floor(Number.isFinite(raw) && raw > 0 ? raw : 0)), decimals),
+  }
+}
+
 export function formatTokenUnits(amount: bigint, decimals: number): string {
   const scale = 10n ** BigInt(Math.max(0, Math.min(18, decimals)))
   const whole = amount / scale
