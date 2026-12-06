@@ -16,6 +16,7 @@ export const pitchNotes: PitchNote[] = [
     title: 'Title',
     time: '0:00-0:10',
     script: 'This is Open Tab: agentic buy-now-pay-later for migrant families.',
+    aside: 'The slide is only the name, Agentic Buy-Now-Pay-Later, and ETHGlobal Agentic Markets. Say the migrant-families line here.',
   },
   {
     slide: 2,

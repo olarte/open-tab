@@ -68,21 +68,15 @@ function Frame({ children, className = '' }: { children: ReactNode; className?: 
 export function TitleSlide() {
   return (
     <Frame className="items-center text-center">
-      <h1 className="max-w-5xl text-balance text-[clamp(40px,5vw,68px)] font-semibold leading-[0.98] tracking-[-0.045em]">
-        Agentic buy-now-pay-later
+      <h1 className="flex items-center justify-center gap-[0.28em] text-[clamp(48px,6vw,84px)] font-semibold leading-none tracking-[-0.045em]">
+        <span aria-hidden className="leading-none">🚰</span>
+        <span>Open Tab</span>
       </h1>
-      <p className="mt-6 flex items-center justify-center gap-[0.35em] text-[clamp(18px,2vw,28px)] font-medium tracking-[-0.02em] text-gray-900">
-        <span
-          aria-hidden
-          className="inline-block leading-none"
-          style={{
-            fontFamily: "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif",
-            fontSize: 'clamp(64px, 6.4vw, 96px)',
-          }}
-        >
-          🚰
-        </span>
-        <span>Open Tab · ETHGlobal Agentic Markets</span>
+      <p className="mt-5 text-[clamp(22px,2.6vw,36px)] font-medium tracking-[-0.02em]">
+        Agentic Buy-Now-Pay-Later
+      </p>
+      <p className="mt-3 text-[clamp(14px,1.5vw,20px)] text-gray-900">
+        ETHGlobal Agentic Markets
       </p>
     </Frame>
   )
@@ -404,10 +398,10 @@ export function CloseSlide() {
       <p className="mt-5 max-w-3xl text-[clamp(20px,2.2vw,32px)] leading-snug tracking-[-0.02em] text-gray-900">
         We gave that trust to their agent, and let the families earn from it.
       </p>
-      <p className="mt-8 text-[clamp(28px,3vw,40px)] font-semibold tracking-[-0.03em]">Open Tab 🚰</p>
-      <a href="/try" className="mt-6 inline-flex min-h-12 items-center rounded-full bg-gray-1000 px-5 text-[18px] font-semibold text-background">
-        Try Lucho
-      </a>
+      <p className="mt-8 flex items-center justify-center gap-[0.28em] text-[clamp(28px,3vw,40px)] font-semibold tracking-[-0.03em]">
+        <span aria-hidden>🚰</span>
+        <span>Open Tab</span>
+      </p>
     </Frame>
   )
 }
