@@ -1,7 +1,7 @@
 'use client'
 
 import { useLayoutEffect, useRef, useState } from 'react'
-import { diagramNodes, type DiagramNode } from '@/lib/pitch/diagram'
+import { type DiagramNode } from '@/lib/pitch/diagram'
 
 function Node({ item, on }: { item: DiagramNode; on: boolean }) {
   return (
@@ -16,8 +16,10 @@ function Node({ item, on }: { item: DiagramNode; on: boolean }) {
   )
 }
 
-function place(index: number, radiusX = 38, radiusY = 36): { left: string; top: string } {
-  const angle = (-90 + index * 60) * (Math.PI / 180)
+function place(index: number, count: number): { left: string; top: string } {
+  const radiusX = count <= 4 ? 34 : 38
+  const radiusY = count <= 4 ? 36 : 36
+  const angle = (-90 + index * (360 / count)) * (Math.PI / 180)
   return {
     left: `${50 + radiusX * Math.cos(angle)}%`,
     top: `${50 + radiusY * Math.sin(angle)}%`,
@@ -89,16 +91,19 @@ function loopArrow(fromBox: DOMRect, toBox: DOMRect, origin: DOMRect): { line: s
   }
 }
 
-export function Diagram() {
+const TAB_FRAME = 'relative mx-auto hidden h-[min(540px,calc(100dvh-8.5rem))] w-full max-w-[920px] md:block'
+
+export function Diagram({ nodes, frameClassName = TAB_FRAME }: { nodes: DiagramNode[]; frameClassName?: string }) {
   const frame = useRef<HTMLDivElement>(null)
   const [arrows, setArrows] = useState<ArrowPath[]>([])
+  const cardClass = nodes.length <= 4 ? 'absolute w-[min(220px,40%)]' : 'absolute w-[min(230px,26%)]'
 
   useLayoutEffect(() => {
     function measure() {
       const root = frame.current
       if (!root) return
       const cards = [...root.querySelectorAll('article')]
-      if (cards.length !== diagramNodes.length) return
+      if (cards.length !== nodes.length) return
       const origin = root.getBoundingClientRect()
       const boxes = cards.map((card) => card.getBoundingClientRect())
       const next: ArrowPath[] = []
@@ -121,11 +126,11 @@ export function Diagram() {
     const observer = new ResizeObserver(measure)
     observer.observe(root)
     return () => observer.disconnect()
-  }, [])
+  }, [nodes])
 
   return (
     <div className="w-full">
-      <div ref={frame} className="relative mx-auto hidden h-[min(540px,calc(100dvh-8.5rem))] w-full max-w-[920px] md:block">
+      <div ref={frame} className={frameClassName}>
         <svg className="pointer-events-none absolute inset-0 h-full w-full text-gray-1000" aria-hidden>
           {arrows.map((arrow) => (
             <g key={arrow.key} className={`pitch-arrow ${arrow.on ? 'on' : ''}`}>
@@ -134,12 +139,12 @@ export function Diagram() {
             </g>
           ))}
         </svg>
-        {diagramNodes.map((item, index) => {
-          const spot = place(index)
+        {nodes.map((item, index) => {
+          const spot = place(index, nodes.length)
           return (
             <div
               key={item.beat}
-              className="absolute w-[min(230px,26%)]"
+              className={cardClass}
               style={{ left: spot.left, top: spot.top, transform: 'translate(-50%, -50%)' }}
             >
               <Node item={item} on />
@@ -148,7 +153,7 @@ export function Diagram() {
         })}
       </div>
       <div className="flex flex-col gap-2 md:hidden">
-        {diagramNodes.map((item) => (
+        {nodes.map((item) => (
           <Node key={item.beat} item={item} on />
         ))}
         <p className="text-center text-label-14 text-gray-900">Back to the start.</p>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { diagramArrowOn, diagramNodes } from '../lib/pitch/diagram'
+import { diagramArrowOn, diagramNodes, insureNodes } from '../lib/pitch/diagram'
 import { actualSplit, targetPortfolio } from '../lib/pitch/portfolio'
 import { formatBps, premiumBps, quotePolicy, scoreAfterOneOnTimeRepayment, usdcUnits } from '../lib/pitch/cover'
 import { protocolSteps } from '../lib/pitch/protocol'
@@ -138,6 +138,20 @@ test('the diagram has six cards and closes as a loop', () => {
   assert.equal(diagramArrowOn(6, 6, false), true)
   assert.equal(diagramArrowOn(1, 5, true), false)
   assert.equal(diagramArrowOn(1, 6, true), true)
+})
+
+test('the insurance cycle is four cards and returns to the pool', () => {
+  assert.deepEqual(insureNodes.map((node) => node.beat), [1, 2, 3, 4])
+  assert.match(insureNodes[0].title, /🫙/)
+  assert.match(insureNodes[0].detail, /shared pool/)
+  assert.match(insureNodes[1].title, /💯/)
+  assert.match(insureNodes[1].detail, /0\.25%/)
+  assert.match(insureNodes[1].detail, /Under 250/)
+  assert.match(insureNodes[2].title, /✅/)
+  assert.match(insureNodes[2].title, /\+20/)
+  assert.match(insureNodes[3].title, /🛟/)
+  assert.match(insureNodes[3].title, /merchant/)
+  assert.match(insureNodes[3].detail, /unpaid/)
 })
 
 test('the target mix is 100 percent and live assets split by the HBAR price', () => {

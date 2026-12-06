@@ -4,7 +4,9 @@ import Image from 'next/image'
 import { type ReactNode } from 'react'
 import { Badge } from '@/components/ui'
 import { Diagram } from './diagram'
+import { diagramNodes } from '@/lib/pitch/diagram'
 import { ProtocolDiagram } from './protocol'
+
 const features = [
   'US money-in',
   'Colombia money-in and money-out',
@@ -368,18 +370,14 @@ export function TabSlide() {
     <div className="flex h-full min-h-0 flex-col overflow-y-auto px-4 py-5 pb-20 md:px-8 md:py-4">
       <h1 className="text-[clamp(26px,3vw,36px)] font-semibold tracking-[-0.03em]">How a tab works</h1>
       <div className="py-4 lg:flex lg:min-h-0 lg:flex-1 lg:items-center">
-        <Diagram />
+        <Diagram nodes={diagramNodes} />
       </div>
     </div>
   )
 }
 
 export function InsureSlide() {
-  return (
-    <div className="pitch-protocol flex h-full min-h-0 w-full flex-col overflow-y-auto bg-[#fafafa] text-[#171717]" style={{ opacity: 1, filter: 'none', transform: 'none' }}>
-      <ProtocolDiagram />
-    </div>
-  )
+  return <ProtocolDiagram />
 }
 
 export function CloseSlide() {
