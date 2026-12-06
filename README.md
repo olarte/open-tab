@@ -17,7 +17,7 @@ Lucho is a real model, not a script. The chat calls the Vercel AI Gateway. His t
 
 He confirms a purchase above the review threshold before sending it. He does not say a payment happened unless the receipt succeeded.
 
-The public site is the pitch. `/` and `/pitch` open it on slide 1. Slide 8 is the live demo: the family chat is on the left and the Sepolia feed is on the right. That chat calls `POST /api/try`, the same `runLucho` harness as `POST /api/chat` and `POST /api/agent/whatsapp`. A network or session can send 10 messages per 10 minutes, each up to 500 characters. The shared demo budget is 3 chain actions per Mexico City day. Each payment still stops at the existing testnet cap (default $5). When that daily budget is used up, Lucho still answers and points at the last real transactions. He cannot change payees, limits, or keys. `/try`, `/demo`, `/family`, `/merchant`, and `/hedera` redirect to the pitch. The API routes stay.
+The public site is the pitch. `/` and `/pitch` open it on slide 1. Slide 8 is the live demo: the family chat is on the left and the Sepolia feed is on the right. That chat calls `POST /api/try`, the same `runLucho` harness as `POST /api/chat` and `POST /api/agent/whatsapp`. A network or session can send 10 messages per 10 minutes, each up to 500 characters. The shared demo budget is 10 chain actions per Mexico City day. Each payment still stops at the existing testnet cap (default $5). When that daily budget is used up, Lucho still answers and points at the last real transactions. He cannot change payees, limits, or keys. `/try`, `/demo`, `/family`, `/merchant`, and `/hedera` redirect to the pitch. The API routes stay.
 
 ## Architecture
 
