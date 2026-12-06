@@ -357,7 +357,7 @@ async function resolvePayee(merchant: string): Promise<{ address: Address; label
   }
 }
 
-const RECEIPT_WAIT_MS = 30_000
+const RECEIPT_WAIT_MS = 45_000
 const PENDING_REASON = 'Sent to Sepolia, still confirming. Do not send it again.'
 
 function notConfirmedSummary(sent: { hash?: Hex; pending?: boolean; reason?: string }, what: string): string {
@@ -399,6 +399,7 @@ async function sendContract(params: {
   try {
     // An explicit gas limit skips estimation, so a call the node would reject
     // still gets mined and the chat can show the reverted transaction.
+    // A tab (quote then cover) uses about 4.74M gas, and a cash payment about 2.02M.
     const hash = await wallet.sendTransaction({
       to: params.address,
       data: encodeFunctionData({
@@ -406,7 +407,7 @@ async function sendContract(params: {
         functionName: params.functionName,
         args: params.args,
       } as never),
-      gas: params.gas ?? 2_000_000n,
+      gas: params.gas ?? 6_000_000n,
     })
     let receipt
     try {
