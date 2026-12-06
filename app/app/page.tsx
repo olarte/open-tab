@@ -22,6 +22,14 @@ export default function Home() {
         <p className="text-copy-16 mt-3 text-gray-900">
           CasaOlarte has one agent, Lucho. He speaks with the family and spends only where the chain allows.
         </p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <Link href="/pitch" className="flex min-h-16 items-center justify-center rounded-xl bg-gray-1000 px-4 text-center text-heading-20 text-background">
+            Watch the pitch
+          </Link>
+          <Link href="/try" className="flex min-h-16 items-center justify-center rounded-xl border-2 border-gray-1000 px-4 text-center text-heading-20">
+            Try Lucho
+          </Link>
+        </div>
       </header>
       <Card className="divide-y divide-gray-400">
         {steps.map((step) => (

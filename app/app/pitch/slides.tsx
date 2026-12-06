@@ -405,6 +405,9 @@ export function CloseSlide() {
         We gave that trust to their agent, and let the families earn from it.
       </p>
       <p className="mt-8 text-[clamp(28px,3vw,40px)] font-semibold tracking-[-0.03em]">Open Tab 🚰</p>
+      <a href="/try" className="mt-6 inline-flex min-h-12 items-center rounded-full bg-gray-1000 px-5 text-[18px] font-semibold text-background">
+        Try Lucho
+      </a>
     </Frame>
   )
 }

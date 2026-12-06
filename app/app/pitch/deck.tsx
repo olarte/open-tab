@@ -74,12 +74,12 @@ export function Deck() {
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return
         if ((event.key === ' ' || event.key === 'Enter') && target.closest('a, button')) return
       }
+      if (target instanceof HTMLElement && target.closest('[data-pitch-control]')) return
       if (event.key === 'n' || event.key === 'N') {
         event.preventDefault()
         setNotes((open) => !open)
         return
       }
-      if (target instanceof HTMLElement && target.closest('[data-pitch-control]')) return
       const input = inputFromKey(event.key)
       if (!input) return
       event.preventDefault()
@@ -104,7 +104,16 @@ export function Deck() {
       data-beat={beat}
       data-notes={notes ? 'open' : 'closed'}
       onPointerDown={(event) => {
-        origin.current = { x: event.clientX, y: event.clientY }
+        const blocked = event.target instanceof Element && event.target.closest('[data-pitch-control], input, textarea, select, a, button')
+        origin.current = blocked ? null : { x: event.clientX, y: event.clientY }
+      }}
+      onPointerUp={(event) => {
+        const start = origin.current
+        if (!start) return
+        const dx = event.clientX - start.x
+        const dy = event.clientY - start.y
+        if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy)) return
+        go(dx < 0 ? 'next' : 'back')
       }}
       onClick={(event) => {
         if (demo) return
@@ -116,6 +125,18 @@ export function Deck() {
     >
       <style>{motion}</style>
       <p className="sr-only" aria-live="polite">Slide {slide} of {SLIDE_COUNT}</p>
+      <div className="flex h-12 shrink-0 items-center justify-end px-3">
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            go(8)
+          }}
+          className="inline-flex min-h-11 items-center rounded-full bg-gray-1000 px-4 text-label-14 text-background"
+        >
+          Jump to Demo
+        </button>
+      </div>
       <div className="flex min-h-0 flex-1 flex-col">
         {demo ? <DemoScreen focus="agent" /> : (
           <div key={slide === 7 ? 'insure' : `${slide}-${beat === 0 ? 'open' : 'built'}`} className={`${slide === 7 ? 'pitch-fade' : 'pitch-in'} flex min-h-0 flex-1 flex-col`}>
@@ -132,7 +153,18 @@ export function Deck() {
         )}
       </div>
       <Notes slide={slide as SlideNumber} open={notes} corner={demo} onClose={() => setNotes(false)} />
-      <nav className="pointer-events-none absolute inset-x-0 bottom-1 z-40 flex justify-center" aria-label="Slides">
+      <nav className="pointer-events-none absolute inset-x-0 bottom-2 z-40 flex items-center justify-between px-3" aria-label="Slides">
+        <button
+          type="button"
+          aria-label="Previous slide"
+          onClick={(event) => {
+            event.stopPropagation()
+            go('back')
+          }}
+          className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full border border-gray-400 bg-background text-[28px] leading-none text-gray-1000 shadow-material"
+        >
+          ‹
+        </button>
         <div className="pointer-events-auto flex items-center rounded-full border border-gray-400 bg-background/90 px-1 shadow-material">
           {slides.map((number) => (
             <button
@@ -150,6 +182,17 @@ export function Deck() {
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          aria-label="Next slide"
+          onClick={(event) => {
+            event.stopPropagation()
+            go('next')
+          }}
+          className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full border border-gray-400 bg-background text-[28px] leading-none text-gray-1000 shadow-material"
+        >
+          ›
+        </button>
       </nav>
     </div>
   )
