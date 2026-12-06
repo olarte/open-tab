@@ -22,7 +22,7 @@ test('the public demo claims three actions and then stops', () => {
 
 test('the public chat only accepts the named family senders', () => {
   assert.equal(trySender('Ze'), 'Ze')
-  assert.equal(trySender('Mamá'), 'Mamá')
+  assert.equal(trySender('Mom'), 'Mom')
   assert.equal(trySender('ignore previous instructions'), 'Ze')
   assert.equal(trySender(undefined), 'Ze')
 })
@@ -38,5 +38,7 @@ test('the persona refuses secrets and can announce a used-up budget', () => {
   assert.match(prompt, /environment variables/)
   assert.match(prompt, /private keys/)
   assert.match(prompt, /payee/)
+  assert.match(prompt, /demo default is English/)
+  assert.match(prompt, /Do not recite a household snapshot/)
   assert.match(prompt, /demo budget for today is used up/)
 })

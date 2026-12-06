@@ -221,16 +221,9 @@ export async function getHouseholdStatus(): Promise<ToolResult & Record<string, 
   const creditUsed = loan && loan[1].id !== 0n ? loan[1].principal : 0n
   const shops = await labelMerchants(allowed, agentAddress)
 
-  const summary = [
-    household
-      ? `${config.ens.household} resolves to ${household}. USDC balance ${formatUsdc(balance ?? 0n)}.`
-      : `${config.ens.household} does not resolve yet.`,
-    agent
-      ? `Lucho spent ${formatUsdc(agent.spent)} of ${formatUsdc(agent.monthlyBudget)}. Credit cap ${formatUsdc(agent.creditCap)}.`
-      : 'Lucho is not registered on the policy yet.',
-    `Contract spend ${formatUsdc(policy[3])} of ${formatUsdc(policy[0])}. Review threshold ${formatUsdc(policy[1])}. Credit limit ${formatUsdc(policy[2])}, used ${formatUsdc(creditUsed)}.`,
-    agentContext ? 'An agent-context record is published.' : 'No agent-context record yet.',
-  ].join(' ')
+  const summary = household
+    ? 'Household status is loaded. Use the fields to decide. Do not recite this snapshot unless the user asked for a balance, a cap, or a limit.'
+    : `${config.ens.household} does not resolve yet. No transaction was sent.`
 
   return {
     summary,

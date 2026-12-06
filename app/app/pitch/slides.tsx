@@ -210,7 +210,7 @@ function WhatsApp() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-semibold leading-tight">Casa Olarte 🏠</p>
-              <p className="truncate text-[10px] leading-tight text-[#8696a0]">Mamá, Papá, Susi, Tío Jaime, Lucho</p>
+              <p className="truncate text-[10px] leading-tight text-[#8696a0]">Mom, Dad, Susi, Uncle Jaime, Lucho</p>
             </div>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden className="shrink-0 text-[#aebac1]">
               <rect x="3" y="7" width="12" height="10" rx="2" stroke="currentColor" strokeWidth="1.7" />
@@ -229,7 +229,7 @@ function WhatsApp() {
               <div className="flex items-end gap-1">
                 <Avatar letter="M" tone="#f07ab5" />
                 <div className="max-w-[86%] rounded-lg rounded-tl-sm bg-[#202c33] px-2 py-1">
-                  <p className="text-[11px] font-semibold leading-tight text-[#f07ab5]">Mamá</p>
+                  <p className="text-[11px] font-semibold leading-tight text-[#f07ab5]">Mom</p>
                   <p className="text-[12px] leading-snug">
                     <Stamp time="8:14 PM" />
                     Lucho, we&apos;re out of diapers 😩
@@ -263,7 +263,7 @@ function WhatsApp() {
               <div className="flex items-end gap-1">
                 <Avatar letter="J" tone="#f0b429" />
                 <div className="max-w-[86%] rounded-lg rounded-tl-sm bg-[#202c33] px-2 py-1">
-                  <p className="text-[11px] font-semibold leading-tight text-[#f0b429]">Tío Jaime</p>
+                  <p className="text-[11px] font-semibold leading-tight text-[#f0b429]">Uncle Jaime</p>
                   <div className="my-1 rounded bg-[#0b141a] px-1.5 py-1" style={{ borderLeft: '3px solid #53bdeb' }}>
                     <p className="text-[10px] font-semibold text-[#53bdeb]">Lucho</p>
                     <p className="truncate text-[10px] text-[#d1d7db]">Done. Ordered diapers at the neighborhood store…</p>

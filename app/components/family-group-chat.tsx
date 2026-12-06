@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { TRY_SENDERS } from '@/lib/agent/try-budget'
 
 export const TRY_PROMPTS = [
-  { label: 'Diapers', text: "We're out of diapers, can you get them from El Paraíso?" },
+  { label: 'Diapers', text: "We're out of diapers. Can you get them from the diaper shop?" },
   { label: 'Our tab', text: "What's our tab?" },
   { label: 'Pay it back', text: 'Pay it back' },
 ]

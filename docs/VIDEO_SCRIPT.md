@@ -17,7 +17,7 @@ This is Open Tab: agentic buy-now-pay-later for migrant families.
 
 ## 2. Fiado, the problem — 0:10–0:30
 
-In Latin America, the corner store lets families it trusts buy now and pay later. We call it fiado. The money usually arrives from a son or daughter working abroad, and the tab carries the family until it does.
+In Latin America, the corner store lets families it trusts buy now and pay later. We call it a tab. The money usually arrives from a son or daughter working abroad, and the tab carries the family until it does.
 
 ## 3. Fronte — 0:30–0:50
 
