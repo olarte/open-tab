@@ -10,6 +10,7 @@ import {
   LUCHO,
   buildStory,
   communityPoolUrl,
+  newestFirst,
   decodeDemoLog,
   formatDemoUsdc,
   matchStoreItem,
@@ -18,6 +19,7 @@ import {
   shortHash,
   underwritingSetEvent,
   type DemoEvent,
+  type DemoStep,
 } from '../lib/demo/story'
 import { checkoutPortfolioAbi } from '../lib/portfolio'
 import { coveredEvent } from '../lib/demo/story'
@@ -121,6 +123,41 @@ test('a tab purchase becomes policy, quote, premium, tab, payment, and round-up'
   assert.equal(story.orders[0].via, 'tab')
   assert.equal(story.orders[0].productId, 'small-meal')
   assert.equal(story.orders[0].store, 'La Cocina')
+})
+
+test('the scanner shows the newest transaction first and reverses rows inside it', () => {
+  const older = `0x${'11'.repeat(32)}` as Hex
+  const newer = `0x${'22'.repeat(32)}` as Hex
+  const row = (txHash: Hex, kind: string, blockNumber: bigint): DemoStep => ({
+    id: `${txHash}:${kind}`,
+    txHash,
+    blockNumber,
+    kind,
+    title: kind,
+    detail: kind,
+    amount: null,
+    party: null,
+    timestamp: null,
+    tone: 'ok',
+    order: 0,
+    href: null,
+  })
+  const shown = newestFirst([
+    row(older, 'policy', 10n),
+    row(older, 'paid', 10n),
+    row(older, 'roundup', 10n),
+    row(newer, 'policy', 20n),
+    row(newer, 'paid', 20n),
+    row(newer, 'roundup', 20n),
+  ])
+  assert.deepEqual(shown.map((step) => `${step.txHash}:${step.kind}`), [
+    `${newer}:roundup`,
+    `${newer}:paid`,
+    `${newer}:policy`,
+    `${older}:roundup`,
+    `${older}:paid`,
+    `${older}:policy`,
+  ])
 })
 
 test('a policy rejection is a red card and a cash payment is not a tab', () => {
