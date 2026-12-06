@@ -139,86 +139,88 @@ export function FamilyGroupChat({
       onKeyUp={hold}
       onPointerDown={hold}
       onClick={hold}
-      className={`flex min-h-0 flex-1 flex-col overflow-hidden bg-[#0b141a] text-[#e9edef] ${page ? 'h-full' : 'min-h-[220px] rounded-xl border border-[#2a3942]'}`}
+      className={`flex min-h-0 flex-1 flex-col overflow-hidden bg-background text-gray-1000 ${page ? 'h-full' : 'min-h-[220px] rounded-lg border border-gray-400 shadow-material'}`}
     >
-      <header className="flex items-center gap-2 bg-[#202c33] px-3 py-2">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#6e4b32] text-[14px]" aria-hidden>🏠</span>
+      <header className="flex items-center gap-2 border-b border-gray-400 px-3 py-2">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-semibold leading-tight">Casa Olarte</p>
-          <p className="truncate text-[11px] leading-tight text-[#8696a0]">Family group · Lucho</p>
+          <p className="truncate text-label-14">Casa Olarte</p>
+          <p className="truncate text-label-12 text-gray-900">Family group · Lucho</p>
         </div>
-        <label className="shrink-0 text-[11px] text-[#8696a0]">
+        <label className="shrink-0">
           <span className="sr-only">Speaking as</span>
           <select
             value={sender}
             onChange={(event) => setSender(event.target.value as (typeof TRY_SENDERS)[number])}
-            className="min-h-11 rounded-md bg-[#2a3942] px-2 text-[13px] text-[#e9edef]"
+            className="min-h-11 rounded-md border border-gray-400 bg-background px-2 text-label-14 text-gray-1000"
           >
             {TRY_SENDERS.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </label>
         {page ? null : (
-          <a href="/try" className="shrink-0 text-[12px] font-semibold text-[#53bdeb]">Open</a>
+          <a href="/try" className="shrink-0 text-label-13 text-blue-900">Open</a>
         )}
       </header>
       {page ? (
-        <p className="bg-[#111b21] px-3 py-2 text-[14px] leading-snug text-[#e9edef]">
+        <p className="border-b border-gray-400 px-3 py-2 text-copy-14 text-gray-900">
           You&apos;re in the Olarte family group. Ask Lucho to buy something on the tab.
         </p>
       ) : null}
-      <div className="flex gap-1.5 overflow-x-auto bg-[#111b21] px-2 py-1.5">
+      <div className="flex gap-2 overflow-x-auto border-b border-gray-400 px-3 py-2">
         {TRY_PROMPTS.map((prompt) => (
           <button
             key={prompt.label}
             type="button"
             disabled={busy}
             onClick={() => void send(prompt.text)}
-            className="min-h-11 shrink-0 rounded-full border border-[#2a3942] bg-[#202c33] px-3 text-[12px] text-[#e9edef] disabled:opacity-50"
+            className="min-h-11 shrink-0 rounded-md border border-gray-400 bg-gray-100 px-3 text-label-14 text-gray-1000 disabled:opacity-50"
           >
             {prompt.label}
           </button>
         ))}
       </div>
-      <div ref={listRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 py-2">
-        {messages.map((message) => (
-          <div key={message.id} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[92%] rounded-lg px-2.5 py-1.5 text-[13px] leading-snug ${message.role === 'user' ? 'rounded-tr-sm bg-[#005c4b]' : 'rounded-tl-sm bg-[#202c33]'}`}>
-              {message.role === 'user' ? <p className="text-[11px] font-semibold text-[#8fd4f5]">{message.sender}</p> : (
-                <p className="text-[11px] font-semibold text-[#53bdeb]">Lucho</p>
-              )}
-              <p className="whitespace-pre-wrap">{message.text}</p>
-              {message.tools?.map((tool, index) => (
-                <div key={`${message.id}-${index}`} className="mt-1 text-[12px] text-[#d1d7db]">
-                  {tool.summary ? <p>{tool.summary}</p> : null}
-                  {tool.etherscan ? (
-                    <a href={tool.etherscan} target="_blank" rel="noreferrer" className="mt-0.5 inline-flex min-h-11 items-center text-[#53bdeb]">
-                      {linkLabel(tool.etherscan)}
-                    </a>
-                  ) : null}
-                </div>
-              ))}
-              {message.budgetLine ? <p className="mt-1 text-[12px] text-[#ffd279]">{message.budgetLine}</p> : null}
-              {message.recent && message.recent.length > 0 ? (
-                <ul className="mt-1 space-y-0.5 text-[12px]">
-                  {message.recent.map((item) => (
-                    <li key={item.href}>
-                      <a href={item.href} target="_blank" rel="noreferrer" className="text-[#53bdeb]">{item.label}</a>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+      <div ref={listRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-3">
+        {messages.map((message) => {
+          const mine = message.role === 'user'
+          return (
+            <div key={message.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+              <div className={`max-w-[92%] rounded-lg px-3 py-2 ${mine ? 'bg-gray-1000 text-background' : 'border border-gray-400 bg-background text-gray-1000'}`}>
+                <p className={`text-label-12 ${mine ? 'text-background/70' : 'text-gray-900'}`}>{mine ? message.sender : 'Lucho'}</p>
+                <p className="whitespace-pre-wrap text-copy-14">{message.text}</p>
+                {message.tools?.map((tool, index) => (
+                  <div key={`${message.id}-${index}`} className="mt-2 rounded-md border border-gray-400 bg-background px-2 py-1.5 text-copy-13 text-gray-1000">
+                    {tool.summary ? <p>{tool.summary}</p> : null}
+                    {tool.etherscan ? (
+                      <a href={tool.etherscan} target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-11 items-center text-label-13 text-blue-900">
+                        {linkLabel(tool.etherscan)}
+                      </a>
+                    ) : null}
+                  </div>
+                ))}
+                {message.budgetLine ? <p className="mt-1 text-copy-13 text-amber-900">{message.budgetLine}</p> : null}
+                {message.recent && message.recent.length > 0 ? (
+                  <ul className="mt-1 space-y-1 text-copy-13">
+                    {message.recent.map((item) => (
+                      <li key={item.href}>
+                        <a href={item.href} target="_blank" rel="noreferrer" className="text-blue-900">{item.label}</a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
         {busy ? (
           <div className="flex justify-start">
-            <p className="rounded-lg rounded-tl-sm bg-[#202c33] px-2.5 py-1.5 text-[13px] text-[#8696a0]">Lucho is typing…</p>
+            <p className="rounded-lg border border-gray-400 bg-background px-3 py-2 text-copy-14 text-gray-900">Lucho is typing…</p>
           </div>
         ) : null}
       </div>
-      {error ? <p className="px-3 pb-1 text-[12px] text-[#ffd279]">{error}</p> : null}
+      {error ? (
+        <p className="mx-3 mb-2 rounded-md border border-red-700/40 bg-red-100 px-3 py-2 text-copy-13 text-red-1000">{error}</p>
+      ) : null}
       <form
-        className="flex items-center gap-2 bg-[#202c33] px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        className="flex items-center gap-2 border-t border-gray-400 bg-background px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
         onSubmit={(event) => {
           event.preventDefault()
           void send(input)
@@ -230,12 +232,12 @@ export function FamilyGroupChat({
           maxLength={500}
           placeholder="Message"
           disabled={busy}
-          className="min-h-11 min-w-0 flex-1 rounded-full bg-[#2a3942] px-3 text-[16px] text-[#e9edef] outline-none placeholder:text-[#8696a0]"
+          className="min-h-11 min-w-0 flex-1 rounded-md border border-gray-400 bg-background px-3 text-copy-16 text-gray-1000 outline-none placeholder:text-gray-700"
         />
         <button
           type="submit"
           disabled={busy || !input.trim()}
-          className="min-h-11 rounded-full bg-[#00a884] px-3 text-[13px] font-semibold text-[#111b21] disabled:opacity-50"
+          className="min-h-11 rounded-md bg-gray-1000 px-3 text-label-14 text-background disabled:opacity-50"
         >
           Send
         </button>

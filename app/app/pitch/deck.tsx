@@ -130,11 +130,11 @@ export function Deck() {
           type="button"
           onClick={(event) => {
             event.stopPropagation()
-            go(8)
+            go(demo ? 1 : 8)
           }}
           className="inline-flex min-h-11 items-center rounded-full bg-gray-1000 px-4 text-label-14 text-background"
         >
-          Jump to Demo
+          {demo ? 'Jump to 1st Page' : 'Jump to Demo'}
         </button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col">
