@@ -37,7 +37,7 @@ export const pitchNotes: PitchNote[] = [
     slide: 5,
     title: 'The merchant network',
     time: '1:05-1:25',
-    script: "On the other side are the stores. Corner shops and online merchants join the Open Tab network and accept Lucho directly. They don't need a card terminal, they skip card fees, and they get paid instantly in digital dollars, even when the family is paying later. That's what lets a family's agent replace the card as the way they pay.",
+    script: "On the other side are the stores. Charlie's and the Neighborhood Store join the Open Tab network and accept Lucho directly. They don't need a card terminal, they skip card fees, and they get paid instantly in digital dollars, even when the family is paying later. That's what lets a family's agent replace the card as the way they pay.",
   },
   {
     slide: 6,
@@ -55,13 +55,13 @@ export const pitchNotes: PitchNote[] = [
     slide: 8,
     title: 'Live demo',
     time: '2:00-3:00',
-    script: "Let's see it. I'll ask Lucho on WhatsApp to buy the La Cocina meal and put it on the tab. On the left, every step is a real transaction: the policy check passes, the insurance is quoted, the premium goes into the household pool, the tab opens, the store gets paid, and the round-up goes to savings. On the right, the store sees the order, paid.",
+    script: "Let's see it. I'll ask Lucho on WhatsApp to buy the La Cocina meal and put it on the tab. Every step is a real transaction: the policy check passes, the insurance is quoted, the premium goes into the household pool, the tab opens, the store gets paid, and the round-up goes to savings.",
   },
   {
     slide: 9,
     title: 'Lucho invests on Hedera',
     time: '3:00-3:35',
-    script: 'Savings shouldn\'t just sit there. On Hedera, Lucho runs a smart DCA. He reads the HBAR price, its 30-day average and how far it is from its high, then decides whether to buy and how much. A fixed guard caps every buy, and every decision, with its reasoning, is posted to a public Hedera topic. Here is his last decision, made by the model and executed on SaucerSwap.',
+    script: "Savings shouldn't just sit there. The target mix is USDC, SPY, NVDA, AAPL, TSLA, and HBAR. On testnet he holds HBAR and USDC. He even pays for his own thinking: every decision costs a fraction of a cent, paid from his wallet over x402, and it shows up on Hedera next to his trades.",
   },
   {
     slide: 10,

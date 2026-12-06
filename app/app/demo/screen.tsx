@@ -54,7 +54,8 @@ function Icon({ kind }: { kind: string }) {
   )
 }
 
-export function DemoScreen() {
+export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}) {
+  const agentOnly = focus === 'agent'
   const [inset, setInset] = useState(380)
   const [steps, setSteps] = useState<DemoStep[]>([])
   const [orders, setOrders] = useState<DemoOrder[]>([])
@@ -77,7 +78,7 @@ export function DemoScreen() {
     const params = new URLSearchParams(window.location.search)
     since.current = parseBlockParam(params.get('since'))
     const raw = params.get('inset')
-    if (raw && /^\d+$/.test(raw)) setInset(Math.min(800, Number(raw)))
+    if (!agentOnly && raw && /^\d+$/.test(raw)) setInset(Math.min(800, Number(raw)))
 
     const sources = demoSources()
     const household = config.bloxchain.basicAccount
@@ -181,7 +182,7 @@ export function DemoScreen() {
       stopped = true
       window.clearInterval(timer)
     }
-  }, [])
+  }, [agentOnly])
 
   function resetView() {
     generation.current += 1
@@ -191,7 +192,7 @@ export function DemoScreen() {
   }
 
   return (
-    <div className="demo-root min-h-0 flex-1 bg-background-200 text-gray-1000" style={{ ['--demo-inset' as string]: `${inset}px` }}>
+    <div className={`demo-root min-h-0 flex-1 bg-background-200 text-gray-1000 ${agentOnly ? 'demo-agent' : ''}`} style={agentOnly ? undefined : { ['--demo-inset' as string]: `${inset}px` }}>
       <style>{`
         @keyframes demo-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
         @keyframes demo-stamp { 0% { opacity: 0; transform: rotate(-18deg) scale(1.4); } 100% { opacity: 1; transform: rotate(-8deg) scale(1); } }
@@ -204,6 +205,8 @@ export function DemoScreen() {
           .demo-root { height: 100%; overflow: hidden; padding-left: var(--demo-inset); }
           .demo-split { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); }
           .demo-panel { min-height: 0; }
+          .demo-agent { padding-left: 0 !important; }
+          .demo-agent .demo-split { display: flex; }
         }
       `}</style>
       <div className="flex h-full min-h-dvh flex-col px-4 py-4 md:min-h-0 md:px-6">
@@ -221,12 +224,12 @@ export function DemoScreen() {
             Reset view
           </button>
         </header>
-        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-          <Counter label="Lucho score" value={header.score === null ? '—' : header.score.toString()} />
-          <Counter label="Household pool" value={money(header.poolAssets)} />
-          <Counter label="Premiums earned" value={money(header.premiums)} />
-          <Counter label="Open tab" value={money(header.tab)} />
-          <Counter label="Round-up savings" value={money(header.saved)} />
+        <div className={`mt-3 grid grid-cols-2 gap-3 ${agentOnly ? 'md:grid-cols-4' : 'md:grid-cols-3 xl:grid-cols-5'}`}>
+          <Counter label="Lucho score" value={header.score === null ? '—' : header.score.toString()} large={agentOnly} />
+          <Counter label="Household pool" value={money(header.poolAssets)} large={agentOnly} />
+          {agentOnly ? null : <Counter label="Premiums earned" value={money(header.premiums)} />}
+          <Counter label="Open tab" value={money(header.tab)} large={agentOnly} />
+          <Counter label="Round-up savings" value={money(header.saved)} large={agentOnly} />
         </div>
         <p className="mt-2 flex flex-wrap items-center gap-2 text-copy-13 text-gray-900">
           <span className="inline-block h-2 w-2 rounded-full bg-green-700" />
@@ -234,23 +237,23 @@ export function DemoScreen() {
           {problem ? <span className="text-amber-900">{problem}</span> : null}
         </p>
         <div className="demo-split mt-3">
-          <section className="demo-panel flex min-h-0 flex-col rounded-lg border border-gray-400 bg-background p-4 shadow-material">
+          <section className="demo-panel flex min-h-0 flex-1 flex-col rounded-lg border border-gray-400 bg-background p-4 shadow-material">
             <h2 className="text-label-14 text-gray-900">On-chain, live</h2>
             <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
               {steps.length === 0 ? (
-                <p className="text-copy-16 pt-8 text-gray-900">
+                <p className={`${agentOnly ? 'text-heading-20' : 'text-copy-16'} pt-8 text-gray-900`}>
                   Waiting for Lucho. A tab purchase shows the policy check, the quote, the premium, and the payment as they land.
                 </p>
               ) : steps.map((step, index) => (
-                <article
+                  <article
                   key={step.id}
-                  className={`demo-card flex gap-3 rounded-lg border p-4 ${step.tone === 'bad' ? 'border-red-700/40 bg-red-100' : 'border-gray-400 bg-background'}`}
+                  className={`demo-card flex gap-3 rounded-lg border ${agentOnly ? 'p-5' : 'p-4'} ${step.tone === 'bad' ? 'border-red-700/40 bg-red-100' : 'border-gray-400 bg-background'}`}
                   style={{ animationDelay: `${delayWithinGroup(steps, index) * 80}ms` }}
                 >
                   <Icon kind={step.kind} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-3">
-                      <h3 className="text-heading-16 leading-tight">{step.title}</h3>
+                      <h3 className={`${agentOnly ? 'text-heading-20' : 'text-heading-16'} leading-tight`}>{step.title}</h3>
                       {step.amount ? <p className="num text-heading-20">{step.amount}</p> : null}
                     </div>
                     <p className="mt-1 text-copy-14 text-gray-900">{step.detail}</p>
@@ -262,6 +265,7 @@ export function DemoScreen() {
               ))}
             </div>
           </section>
+          {agentOnly ? null : (
           <section className="demo-panel flex min-h-0 flex-col rounded-lg border border-gray-400 bg-background p-4 shadow-material">
             <h2 className="text-label-14 text-gray-900">Marketplace</h2>
             <div className="mt-3 min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
@@ -307,6 +311,7 @@ export function DemoScreen() {
               ))}
             </div>
           </section>
+          )}
         </div>
       </div>
     </div>
@@ -329,11 +334,11 @@ function delayWithinGroup(steps: DemoStep[], index: number): number {
   return Math.min(6, index - cursor)
 }
 
-function Counter({ label, value }: { label: string; value: string }) {
+function Counter({ label, value, large = false }: { label: string; value: string; large?: boolean }) {
   return (
     <div className="rounded-lg border border-gray-400 bg-background px-3 py-2 shadow-material">
       <p className="text-label-12 text-gray-900">{label}</p>
-      <p className="num text-heading-24 leading-tight">{value}</p>
+      <p className={`num leading-tight ${large ? 'text-heading-32' : 'text-heading-24'}`}>{value}</p>
     </div>
   )
 }

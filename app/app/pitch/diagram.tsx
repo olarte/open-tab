@@ -1,64 +1,74 @@
-import { Badge } from '@/components/ui'
 import { diagramNodes, type DiagramNode } from '@/lib/pitch/diagram'
+import { DIAGRAM_BEATS } from '@/lib/pitch/nav'
 
-function Box({ item, on }: { item: DiagramNode; on: boolean }) {
+function Node({ item, on }: { item: DiagramNode; on: boolean }) {
   return (
     <article
       aria-hidden={!on}
-      className={`pitch-node flex min-w-0 flex-1 flex-col rounded-lg border bg-background p-3 shadow-material ${on ? 'on border-gray-400' : 'border-transparent shadow-none'}`}
+      className={`pitch-node w-full rounded-2xl border bg-background px-3 py-2.5 shadow-material ${on ? 'on border-gray-400' : 'border-transparent shadow-none'}`}
     >
-      <p className="text-label-12 text-gray-900">{item.kicker}</p>
-      <h2 className="text-heading-16">{item.title}</h2>
-      {item.ens ? (
-        <p className="num mt-1 break-all text-label-12 text-blue-900">{item.ens}</p>
-      ) : null}
+      <p className="text-label-12 text-gray-900">{item.beat}. {item.kicker}</p>
+      <h2 className="text-[15px] font-semibold leading-tight tracking-[-0.02em] md:text-[17px]">{item.title}</h2>
       <p className="mt-1 text-copy-13 text-gray-900">{item.detail}</p>
-      {item.mark ? <div className="mt-2"><Badge>{item.mark}</Badge></div> : null}
     </article>
   )
 }
 
-function Arrow({ on, direction }: { on: boolean; direction: 'right' | 'down' }) {
-  const path = direction === 'right' ? 'M2 12h18M14 6l6 6-6 6' : 'M12 4v22M6 20l6 8 6-8'
-  const horizontal = direction === 'right'
-  return (
-    <svg viewBox={horizontal ? '0 0 24 24' : '0 0 24 32'} className={`pitch-arrow shrink-0 text-gray-800 ${on ? 'on' : ''} ${horizontal ? 'h-5 w-6' : 'h-6 w-5'}`} aria-hidden>
-      <path d={path} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function Row({ items, beat }: { items: DiagramNode[]; beat: number }) {
-  return (
-    <div className="flex items-stretch gap-1">
-      {items.map((item, index) => (
-        <div key={item.beat} className="flex min-w-0 flex-1 items-center gap-1">
-          {index > 0 ? <Arrow on={beat >= item.beat} direction="right" /> : null}
-          <Box item={item} on={beat >= item.beat} />
-        </div>
-      ))}
-    </div>
-  )
+function place(index: number, radiusX = 38, radiusY = 36): { left: string; top: string; angle: number } {
+  const angle = (-90 + index * 60) * (Math.PI / 180)
+  return {
+    left: `${50 + radiusX * Math.cos(angle)}%`,
+    top: `${50 + radiusY * Math.sin(angle)}%`,
+    angle,
+  }
 }
 
 export function Diagram({ beat }: { beat: number }) {
-  const first = diagramNodes.slice(0, 3)
-  const second = diagramNodes.slice(3)
-
+  const closed = beat >= DIAGRAM_BEATS
   return (
     <div className="w-full">
-      <div className="flex flex-col gap-1 lg:hidden">
-        {diagramNodes.map((item, index) => (
-          <div key={item.beat}>
-            {index > 0 ? <div className="flex justify-center py-1"><Arrow on={beat >= item.beat} direction="down" /></div> : null}
-            <Box item={item} on={beat >= item.beat} />
-          </div>
-        ))}
+      <div className="relative mx-auto hidden h-[min(540px,calc(100dvh-8.5rem))] w-full max-w-[920px] md:block">
+        <svg className="pointer-events-none absolute left-1/2 top-1/2 h-[58%] w-[46%] -translate-x-1/2 -translate-y-1/2 text-gray-800" viewBox="0 0 100 100" aria-hidden>
+          <defs>
+            <marker id="pitch-cycle-head" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0 0 L6 3 L0 6" fill="none" stroke="currentColor" strokeWidth="1.2" />
+            </marker>
+          </defs>
+          <circle
+            className={`pitch-cycle ${closed ? 'on' : ''}`}
+            cx="50"
+            cy="50"
+            r="42"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            markerEnd={closed ? 'url(#pitch-cycle-head)' : undefined}
+          />
+        </svg>
+        {closed ? (
+          <p className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-label-14 text-gray-900">
+            Again
+          </p>
+        ) : null}
+        {diagramNodes.map((item, index) => {
+          const spot = place(index)
+          return (
+            <div
+              key={item.beat}
+              className="absolute w-[min(230px,26%)]"
+              style={{ left: spot.left, top: spot.top, transform: 'translate(-50%, -50%)' }}
+            >
+              <Node item={item} on={beat >= item.beat} />
+            </div>
+          )
+        })}
       </div>
-      <div className="hidden flex-col gap-3 lg:flex">
-        <Row items={first} beat={beat} />
-        <div className="flex justify-center"><Arrow on={beat >= 4} direction="down" /></div>
-        <Row items={second} beat={beat} />
+      <div className="flex flex-col gap-2 md:hidden">
+        {diagramNodes.map((item) => (
+          <Node key={item.beat} item={item} on={beat >= item.beat} />
+        ))}
+        {closed ? <p className="text-center text-label-14 text-gray-900">Back to the start.</p> : null}
       </div>
     </div>
   )

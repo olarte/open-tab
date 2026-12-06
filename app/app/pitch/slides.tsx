@@ -8,6 +8,7 @@ import { config } from '@/lib/config'
 import { demoSources, readDemoHeader } from '@/lib/demo/load'
 import { formatDemoUsdc } from '@/lib/demo/story'
 import { Diagram } from './diagram'
+import { ProtocolDiagram } from './protocol'
 import { DIAGRAM_BEATS } from '@/lib/pitch/nav'
 
 const features = [
@@ -20,21 +21,11 @@ const features = [
   'Small credit for due bills, underwritten on remittance behavior',
 ]
 
-const sponsors = 'ENS · Uniswap · Bloxchain · Hedera'
-
-const households = [
-  { name: 'CasaOlarte', note: 'On stage', example: false },
-  { name: 'Reyes', note: 'Example', example: true },
-  { name: 'Navarro', note: 'Example', example: true },
-  { name: 'Duarte', note: 'Example', example: true },
-  { name: 'Salas', note: 'Example', example: true },
-]
-
 const rules = ['Approved stores', 'Monthly budget', 'Per-purchase cap']
 
-const stores = [
-  { name: 'La Cocina', kind: 'Corner shop' },
-  { name: 'Diaper shop', kind: 'Neighborhood store' },
+const stores: { name: string; kind: string; ens?: string }[] = [
+  { name: "Charlie's", kind: 'Makes me a regular at the local restaurant', ens: 'charlies.opentab.eth' },
+  { name: 'Neighborhood Store', kind: 'Keeps my pantry stocked', ens: 'neighborhood.opentab.eth' },
   { name: 'Online merchants', kind: 'Shops on the web' },
 ]
 
@@ -43,13 +34,6 @@ const callouts = [
   'No card fees',
   'Paid instantly in digital dollars',
   'Even when the family pays later',
-]
-
-const coverNotes = [
-  'Only registered households can join',
-  "Premium 0.25%–2%, priced by the agent's score",
-  "Agent's own collateral is slashed first",
-  'Households earn the premiums',
 ]
 
 function FronteLogo({ className, label }: { className: string; label?: string }) {
@@ -92,15 +76,14 @@ export function TitleSlide() {
         Agentic buy-now-pay-later
       </h1>
       <p className="mt-6 text-[clamp(18px,2vw,28px)] font-medium tracking-[-0.02em] text-gray-900">
-        Open Tab · ETHGlobal Agentic Markets
+        Open Tab 🚰 · ETHGlobal Agentic Markets
       </p>
-      <p className="mt-8 text-label-16">{sponsors}</p>
     </Frame>
   )
 }
 
 export function FiadoSlide() {
-  const lines = ['Arroz', 'Pañales', 'Aceite', '… paga el viernes']
+  const lines = ['Rice', 'Diapers', 'Cooking oil', '… pay on Friday']
   return (
     <Frame>
       <div className="grid items-center gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
@@ -108,7 +91,7 @@ export function FiadoSlide() {
           className="rotate-[-1.5deg] rounded-md border border-gray-400 bg-background px-5 py-4 shadow-material"
           style={{ backgroundImage: 'repeating-linear-gradient(to bottom, transparent, transparent 31px, var(--ds-gray-300) 32px)' }}
         >
-          <p className="text-label-12 text-gray-900">Fiado · La esquina</p>
+          <p className="text-label-12 text-gray-900">Open Tab</p>
           <ul className="mt-3 space-y-2">
             {lines.map((line) => (
               <li key={line} className="border-b border-gray-400 pb-1 text-[clamp(22px,2.4vw,32px)] leading-8 tracking-[-0.02em]">
@@ -150,21 +133,55 @@ export function FronteSlide() {
   )
 }
 
+function WhatsApp() {
+  return (
+    <div className="relative mx-auto w-[min(300px,100%)]">
+      <div className="rounded-[28px] bg-[#111] p-2 shadow-material-md">
+        <div className="mx-auto mb-1.5 mt-1 h-1.5 w-14 rounded-full bg-[#3a3a3a]" />
+        <div className="overflow-hidden rounded-[20px] bg-[#ECE5DD]">
+          <div className="bg-[#075E54] px-3 py-2.5 text-white">
+            <p className="text-label-14 text-white">CasaOlarte</p>
+            <p className="text-[11px] text-white/80">Family group</p>
+          </div>
+          <div className="space-y-2 px-3 py-4">
+            <div className="max-w-[92%] rounded-lg rounded-tl-sm bg-white px-3 py-2 shadow-sm">
+              <p className="text-[11px] font-semibold text-[#075E54]">Mom</p>
+              <p className="text-copy-14 text-[#111]">Lucho, we&apos;re out of diapers</p>
+            </div>
+            <div className="ml-auto max-w-[94%] rounded-lg rounded-tr-sm bg-[#DCF8C6] px-3 py-2 shadow-sm">
+              <p className="text-[11px] font-semibold text-[#075E54]">Lucho</p>
+              <p className="text-copy-14 text-[#111]">Ordered from the Neighborhood Store, put on the tab, $9.50. Pay by Friday?</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p className="absolute -right-3 top-10 rotate-[-12deg] rounded-md border-2 border-gray-1000 bg-[#fde68a] px-2.5 py-1.5 text-label-14 shadow-material">
+        Lucho lives on WhatsApp
+      </p>
+    </div>
+  )
+}
+
 export function LuchoSlide() {
   return (
     <Frame>
-      <p className="text-label-14 text-gray-900">The family agent</p>
-      <h1 className="mt-2 text-[clamp(32px,4vw,52px)] font-semibold leading-none tracking-[-0.03em]">Meet Lucho</h1>
-      <div className="mt-6 max-w-xl rounded-2xl rounded-tl-sm border border-gray-400 bg-background px-4 py-3 shadow-material">
-        <p className="text-label-14">Lucho</p>
-        <p className="num mt-1 break-all text-copy-14 text-blue-900">lucho.casaolarte.opentab.eth</p>
-        <p className="mt-3 text-copy-16">I can restock the house. I only buy where you said I can.</p>
-      </div>
-      <p className="mt-5 text-copy-16">
-        Household smart account <span className="font-medium">CasaOlarte</span> <Badge>Bloxchain</Badge>
-      </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {rules.map((rule) => <Badge key={rule} tone="blue">{rule}</Badge>)}
+      <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]">
+        <div>
+          <p className="text-label-14 text-gray-900">The family agent</p>
+          <h1 className="mt-2 text-[clamp(32px,4vw,52px)] font-semibold leading-none tracking-[-0.03em]">Meet Lucho</h1>
+          <div className="mt-5 max-w-xl rounded-2xl rounded-tl-sm border border-gray-400 bg-background px-4 py-3 shadow-material">
+            <p className="text-label-14">Lucho</p>
+            <p className="num mt-1 break-all text-copy-14 text-blue-900">lucho.casaolarte.opentab.eth</p>
+            <p className="mt-3 text-copy-16">I can restock the house. I only buy where you said I can.</p>
+          </div>
+          <p className="mt-4 text-copy-16">
+            Household smart account <span className="font-medium">CasaOlarte</span> <Badge>Bloxchain</Badge>
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {rules.map((rule) => <Badge key={rule} tone="blue">{rule}</Badge>)}
+          </div>
+        </div>
+        <WhatsApp />
       </div>
     </Frame>
   )
@@ -193,6 +210,7 @@ export function MerchantSlide() {
             <div key={store.name} className="rounded-lg border border-gray-400 bg-background px-4 py-2">
               <p className="text-label-14">{store.name}</p>
               <p className="text-copy-13 text-gray-900">{store.kind}</p>
+              {store.ens ? <p className="num text-label-12 text-blue-900">{store.ens}</p> : null}
             </div>
           ))}
         </div>
@@ -249,46 +267,15 @@ export function InsureSlide() {
   }, [])
 
   return (
-    <Frame>
-      <p className="text-label-14 text-gray-900">AgentCover</p>
-      <h1 className="mt-2 text-[clamp(28px,3.4vw,48px)] font-semibold leading-[1.02] tracking-[-0.03em]">
-        Families insure each other
-      </h1>
-      <div className="mt-5 grid gap-3 md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-        <div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {households.map((home) => (
-              <div key={home.name} className="rounded-lg border border-gray-400 bg-background px-3 py-2">
-                <p className="text-label-14">{home.name}</p>
-                <p className="text-copy-13 text-gray-900">{home.example ? 'Example household' : 'This household'}</p>
-              </div>
-            ))}
-          </div>
-          <p className="pitch-arrow on mt-3 text-center text-label-12 text-gray-900">Premiums flow back as yield</p>
-          <div className="mt-2 rounded-lg border border-gray-400 bg-blue-100 px-4 py-3 text-center">
-            <p className="text-label-12 text-blue-900">AgentCover pool</p>
-            <p className="text-heading-20 text-blue-1000">Households pool USDC</p>
-            {pool ? (
-              <p className="mt-1 text-copy-14 text-blue-900">
-                Live on Sepolia · {pool.assets} in the pool · {pool.premiums} premiums earned
-              </p>
-            ) : (
-              <p className="mt-1 text-copy-13 text-blue-900">Illustrative households. CasaOlarte is the one on stage.</p>
-            )}
-          </div>
-          <p className="mt-3 text-center text-label-12 text-gray-900">↓ An agent&apos;s tab draws cover</p>
-          <div className="mx-auto mt-2 max-w-sm rounded-lg border border-gray-400 bg-background px-4 py-2 text-center">
-            <p className="text-label-14">Lucho&apos;s tab</p>
-            <p className="text-copy-13 text-gray-900">Cover comes out of the pool. His collateral is first in line.</p>
-          </div>
-        </div>
-        <ul className="space-y-2">
-          {coverNotes.map((note) => (
-            <li key={note} className="rounded-lg border border-gray-400 bg-background px-3 py-2 text-copy-14">{note}</li>
-          ))}
-        </ul>
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-6xl flex-col overflow-y-auto px-3 py-3 pb-16 md:px-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="text-[clamp(22px,2.4vw,32px)] font-semibold leading-none tracking-[-0.03em]">
+          Families insure each other
+        </h1>
+        <p className="text-label-12 text-gray-900">AgentCover · Credit · Checkout</p>
       </div>
-    </Frame>
+      <ProtocolDiagram pool={pool} />
+    </div>
   )
 }
 
@@ -301,8 +288,7 @@ export function CloseSlide() {
       <p className="mt-5 max-w-3xl text-[clamp(20px,2.2vw,32px)] leading-snug tracking-[-0.02em] text-gray-900">
         We gave that trust to their agent, and let the families earn from it.
       </p>
-      <p className="mt-8 text-[clamp(28px,3vw,40px)] font-semibold tracking-[-0.03em]">Open Tab</p>
-      <p className="mt-3 text-label-16">{sponsors}</p>
+      <p className="mt-8 text-[clamp(28px,3vw,40px)] font-semibold tracking-[-0.03em]">Open Tab 🚰</p>
     </Frame>
   )
 }

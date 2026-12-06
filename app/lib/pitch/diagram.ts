@@ -3,48 +3,44 @@ export type DiagramNode = {
   kicker: string
   title: string
   detail: string
-  mark?: string
-  ens?: string
 }
 
-/** One box per click on the “how a tab works” slide. */
+/** One node per click. The last click closes the loop. */
 export const diagramNodes: DiagramNode[] = [
   {
     beat: 1,
     kicker: 'Ask',
-    title: 'Lucho puts it on the tab',
-    detail: 'The family agent asks to buy now and pay later.',
-    ens: 'lucho.casaolarte.opentab.eth',
+    title: 'Lucho asks to put it on the tab',
+    detail: 'The family agent buys now and pays later.',
   },
   {
     beat: 2,
     kicker: 'Rules',
     title: 'Policy check',
-    detail: 'The store is approved, and the amount fits the budget and the cap.',
+    detail: 'Approved store, inside the budget and the cap.',
   },
   {
     beat: 3,
-    kicker: 'Cover',
-    title: 'The tab is insured',
-    detail: 'AgentCover. Households pool USDC. The premium follows the score.',
-    mark: 'AgentCover',
+    kicker: 'Pay',
+    title: 'Store paid instantly',
+    detail: 'Checkout sends digital dollars to the merchant.',
   },
   {
     beat: 4,
-    kicker: 'Credit',
-    title: 'The store is paid now',
-    detail: 'Credit opens the tab. The merchant is paid instantly.',
+    kicker: 'Cover',
+    title: 'Tab insured by households',
+    detail: 'AgentCover prices the premium from the score.',
   },
   {
     beat: 5,
     kicker: 'Repay',
-    title: 'The family pays back',
-    detail: 'The tab closes, and the score goes up.',
+    title: 'Family repays, score up',
+    detail: 'The tab closes and the track record improves.',
   },
   {
     beat: 6,
-    kicker: 'Change',
-    title: 'Round-up savings',
-    detail: 'The spare change from the purchase is saved.',
+    kicker: 'Again',
+    title: 'Bigger limit / round-up savings',
+    detail: 'Spare change is saved. The loop starts over.',
   },
 ]

@@ -17,10 +17,15 @@ const motion = `
 .pitch-arrow.on { opacity: 1; transition: opacity 280ms ease; }
 .pitch-arrow.on path { stroke-dasharray: 64; stroke-dashoffset: 64; animation: pitch-draw 460ms cubic-bezier(.16,.84,.32,1) forwards; }
 @keyframes pitch-draw { to { stroke-dashoffset: 0; } }
+.pitch-cycle { stroke-dasharray: 264; stroke-dashoffset: 264; opacity: 0; }
+.pitch-cycle.on { opacity: 1; animation: pitch-orbit 1.15s cubic-bezier(.16,.84,.32,1) forwards; }
+@keyframes pitch-orbit { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .pitch-in, .pitch-arrive { animation: none; }
   .pitch-node, .pitch-node.on, .pitch-arrow, .pitch-arrow.on { transition: none; }
   .pitch-arrow.on path { animation: none; stroke-dashoffset: 0; }
+  .pitch-cycle, .pitch-cycle.on { animation: none; }
+  .pitch-cycle.on { stroke-dashoffset: 0; opacity: 1; }
 }
 `
 
@@ -112,7 +117,7 @@ export function Deck() {
       <style>{motion}</style>
       <p className="sr-only" aria-live="polite">Slide {slide} of {SLIDE_COUNT}</p>
       <div className="flex min-h-0 flex-1 flex-col">
-        {demo ? <DemoScreen /> : (
+        {demo ? <DemoScreen focus="agent" /> : (
           <div key={`${slide}-${beat === 0 ? 'open' : 'built'}`} className="pitch-in flex min-h-0 flex-1 flex-col">
             {slide === 1 ? <TitleSlide /> : null}
             {slide === 2 ? <FiadoSlide /> : null}

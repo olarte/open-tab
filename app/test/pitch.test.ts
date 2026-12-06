@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { diagramNodes } from '../lib/pitch/diagram'
+import { actualSplit, targetPortfolio } from '../lib/pitch/portfolio'
+import { protocolSteps } from '../lib/pitch/protocol'
 import { DIAGRAM_BEATS, DIAGRAM_SLIDE, advancePitch, inputFromKey, slideFromHash, SLIDE_COUNT, type PitchState } from '../lib/pitch/nav'
 import { noteSeconds, notesTotalSeconds, pitchNotes } from '../lib/pitch/script'
 import { balancesFromAccount } from '../lib/hedera/units'
@@ -65,9 +67,26 @@ test('number keys jump, and the same number does not reset the diagram', () => {
   assert.deepEqual(advancePitch({ slide: 10, beat: 0 }, DIAGRAM_SLIDE), { slide: DIAGRAM_SLIDE, beat: 0 })
 })
 
-test('the diagram has one box per click', () => {
+test('the diagram has one box per click and closes as a loop', () => {
   assert.equal(diagramNodes.length, DIAGRAM_BEATS)
   assert.deepEqual(diagramNodes.map((node) => node.beat), [1, 2, 3, 4, 5, 6])
+  assert.match(diagramNodes[0].title, /Lucho asks/)
+  assert.match(diagramNodes[5].title, /round-up savings/)
+})
+
+test('the target mix is 100 percent and live assets split by the HBAR price', () => {
+  assert.equal(targetPortfolio.reduce((sum, slice) => sum + slice.pct, 0), 100)
+  const split = actualSplit(5, 5, 0.1)
+  assert.ok(split)
+  assert.equal(split.hbarPct + split.usdcPct, 100)
+  assert.equal(Math.round(split.hbarPct), 9)
+  assert.equal(actualSplit(1, 1, 0), null)
+})
+
+test('the protocol steps name deposit, quote, open, and settle', () => {
+  assert.deepEqual(protocolSteps.map((step) => step.n), [1, 2, 3, 4])
+  assert.match(protocolSteps.map((step) => step.detail).join(' '), /drawForAgent/)
+  assert.match(protocolSteps.map((step) => step.detail).join(' '), /settleDefault/)
 })
 
 test('the voiceover is ten slides and stays under four minutes', () => {
@@ -79,6 +98,8 @@ test('the voiceover is ten slides and stays under four minutes', () => {
   assert.ok(notesTotalSeconds() < 4 * 60)
   assert.match(pitchNotes[0].script, /agentic buy-now-pay-later/)
   assert.equal(pitchNotes[0].script.toLowerCase().includes('fronte'), false)
+  assert.match(pitchNotes[8].script, /pays for his own thinking/)
+  assert.match(pitchNotes[8].script, /x402/)
 })
 
 test('a mirror account body becomes HBAR and USDC', () => {
