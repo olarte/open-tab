@@ -102,7 +102,11 @@ Say “buy the meal and put it on the tab” in WhatsApp. Lucho calls `open_tab`
 
 ## Opening the video on `/pitch`
 
-`/pitch` is four slides, then the same live demo. Arrow right, space, or a click advances. Arrow left goes back. Keys 1 to 4 jump, and the hash (`#1` to `#4`) keeps the slide on refresh. Slide 3 builds the system one click at a time. Slide 4 is the `/demo` screen, so `/pitch?inset=380` still leaves room for the phone. The phone on slide 2 is the Fronte home screen, `app/public/pitch/fronte-home.webp`. The navy wordmark on that slide is `fronte-logo.svg`. In dark mode that mark is inverted so it stays readable.
+`/pitch` is ten slides for the ETHGlobal video. The script, the timings, and the recording checklist are in [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md). The whole voiceover is 3:50.
+
+Arrow right, space, or a click advances. Arrow left goes back. Keys 1 to 9 jump, and 0 jumps to slide 10. The hash (`#1` to `#10`) keeps the slide on refresh. Slide 6 builds the tab one click at a time. Slide 8 is the `/demo` screen, so `/pitch?inset=380` still leaves room for the phone. Slide 9 reads the same public Hedera status as `/hedera`. Press N, or open `?notes=1`, for the voiceover of the current slide. Notes stay hidden until then. On the demo they sit in the top-right corner.
+
+The title slide has no Fronte mark. The phone on slide 3 is the Fronte home screen, `app/public/pitch/fronte-home.webp`. The navy wordmark on that slide is `fronte-logo.svg`. In dark mode that mark is inverted so it stays readable.
 
 ## Hedera: Smart DCA agent
 

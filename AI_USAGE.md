@@ -29,6 +29,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Hedera Smart DCA: price and volatility sizing, SaucerSwap V1 swap, HCS decision log, /hedera page |
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Hedera ledger retry on a fresh Blob etag, model error in the decision, and HBAR/USD from the mirror node as the size |
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Hedera decision waits 25 seconds, retries the fallback model once, and records who decided on the page and on HCS |
+| Grok 4.7 (Cursor Cloud Agent) | Sun Dec 6, 2026 - Ten-slide /pitch for the ETHGlobal video, with presenter notes, the live demo, and Hedera decisions |
 
 ## Files with substantial AI-written code
 
@@ -114,10 +115,11 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | app/components/ui.tsx | Local Button, Badge, Card, Input, Tabs, Note, Status dot, Spinner, Skeleton, and Entity rows | Pending Ze review |
 | app/components/shell.tsx | Desktop top nav and a phone bottom bar. Chat and the demo stay full screen | Pending Ze review |
 | docs/screenshots/ | Chat, demo, insurance, and shop at a phone width and a desktop width | Pending Ze review |
-| app/lib/pitch/nav.ts | Slide and diagram steps for arrows, space, click, and keys 1 to 4. The hash keeps the slide | Pending Ze review |
-| app/app/pitch/deck.tsx | Full-screen pitch. The last slide is the existing live demo, including the inset | Pending Ze review |
-| app/app/pitch/diagram.tsx | System diagram that appears one box per click | Pending Ze review |
-| docs/screenshots/pitch-*.png | Desktop frames of the four slides, with the diagram fully built | Pending Ze review |
+| app/lib/pitch/nav.ts | Slide and diagram steps for arrows, space, click, and keys 1 to 9 plus 0. The hash keeps the slide | Pending Ze review |
+| app/lib/pitch/script.ts | Voiceover text and timings for the ten slides | Pending Ze review |
+| app/app/pitch/deck.tsx | Full-screen pitch. Slide 8 is the existing live demo, including the inset. N shows notes | Pending Ze review |
+| app/app/pitch/diagram.tsx | Tab diagram that appears one box per click | Pending Ze review |
+| docs/screenshots/pitch-*.png | Desktop frames of the ten slides, the diagram fully built, Hedera with live decisions, and presenter notes open | Pending Ze review |
 | app/public/pitch/ | Fronte home screen and the navy wordmark used on the opening slides | Pending Ze review |
 | app/lib/hedera/ | Testnet config, mirror HBAR/USD sizing, spending guard, SaucerSwap V1 quote and swap, HCS log | Pending Ze review |
 | app/app/api/hedera/ | Cron-protected DCA run and a public status read | Pending Ze review |
