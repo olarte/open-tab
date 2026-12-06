@@ -5,7 +5,7 @@ export type DiagramNode = {
   detail: string
 }
 
-/** One node per click. The last click closes the loop. */
+/** The six steps of a tab, shown together. The last step closes the loop. */
 export const diagramNodes: DiagramNode[] = [
   {
     beat: 1,
@@ -45,7 +45,35 @@ export const diagramNodes: DiagramNode[] = [
   },
 ]
 
-/** An arrow shows with the card it points at. The arrow from 6 back to 1 waits for the last click. */
+/** Four insurance steps, shown together. The last step closes the loop. */
+export const insureNodes: DiagramNode[] = [
+  {
+    beat: 1,
+    kicker: 'Pool',
+    title: '🫙 Families pay a small fee',
+    detail: 'Into a shared pool.',
+  },
+  {
+    beat: 2,
+    kicker: 'Score',
+    title: '💯 Score sets the fee',
+    detail: '0–1000. 800+ pays 0.25%. Under 250, no cover.',
+  },
+  {
+    beat: 3,
+    kicker: 'Repay',
+    title: '✅ On time, score +20',
+    detail: 'The fee drops.',
+  },
+  {
+    beat: 4,
+    kicker: 'Claim',
+    title: '🛟 Pool pays the merchant',
+    detail: 'If a tab goes unpaid.',
+  },
+]
+
+/** Every arrow is on once the diagram is showing, including the arrow from the last card back to 1. */
 export function diagramArrowOn(toBeat: number, beat: number, closing: boolean): boolean {
   if (closing) return beat >= diagramNodes.length
   return beat >= toBeat

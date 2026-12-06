@@ -7,7 +7,7 @@ import { runLucho } from '@/lib/agent/run'
 import { claimDemoAction, demoActionsUsed } from '@/lib/agent/try-actions'
 import { TRY_BUDGET_NOTE, TRY_DAILY_ACTIONS, TRY_MAX_CHARS, TRY_MESSAGE_LIMIT, trySender } from '@/lib/agent/try-budget'
 
-export const maxDuration = 45
+export const maxDuration = 90
 
 const BUDGET_LINE = 'The demo budget for today is used up. I can still talk, but I will not send another transaction until tomorrow.'
 

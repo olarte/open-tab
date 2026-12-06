@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { TRY_SENDERS } from '@/lib/agent/try-budget'
 
 export const TRY_PROMPTS = [
-  { label: 'Diapers', text: "We're out of diapers, can you get them from El Paraíso?" },
+  { label: 'Diapers', text: "We're out of diapers. Can you get them from the diaper shop?" },
   { label: 'Our tab', text: "What's our tab?" },
   { label: 'Pay it back', text: 'Pay it back' },
 ]
@@ -57,7 +57,7 @@ export function FamilyGroupChat({
   variant: 'panel' | 'page'
   onAction?: () => void
 }) {
-  const [sender, setSender] = useState<(typeof TRY_SENDERS)[number]>('Ze')
+  const [sender, setSender] = useState<(typeof TRY_SENDERS)[number]>('Dani')
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
   const [error, setError] = useState('')
@@ -156,9 +156,6 @@ export function FamilyGroupChat({
             {TRY_SENDERS.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </label>
-        {page ? null : (
-          <a href="/try" className="shrink-0 text-label-13 text-blue-900">Open</a>
-        )}
       </header>
       {page ? (
         <p className="border-b border-gray-400 px-3 py-2 text-copy-14 text-gray-900">

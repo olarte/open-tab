@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { zeroAddress } from 'viem'
 import { mockMerchants } from '@/lib/catalog'
 import { config, formatUsdc, txUrl } from '@/lib/config'
-import { collectDemoLogs, collectReverts, demoSources, readDemoHeader, type DemoHeader, type DemoSource } from '@/lib/demo/load'
-import { buildStory, emptySnap, formatDemoUsdc, type DemoOrder, type DemoStep, type LiveSnap } from '@/lib/demo/story'
+import { Badge } from '@/components/ui'
+import { collectDemoLogs, collectReverts, demoSources, readDemoHeader, stampEvents, type DemoHeader, type DemoSource } from '@/lib/demo/load'
+import { buildStory, emptySnap, formatDemoUsdc, relativeAge, scannerBadge, shortHash, type DemoOrder, type DemoStep, type LiveSnap } from '@/lib/demo/story'
 import { demoFromBlock, parseBlockParam, revertFromBlock } from '@/lib/demo/window'
 import { FamilyGroupChat } from '@/components/family-group-chat'
 import { bindVisiblePoll, LIVE_POLL_MS, LiveMark } from '@/components/live'
@@ -141,6 +142,7 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
           seen.current.add(key)
           return true
         })
+        await stampEvents(sources, fresh)
         if (fresh.length > 0) {
           const snap: LiveSnap = {
             ...emptySnap,
@@ -211,7 +213,7 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
           .demo-split { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); }
           .demo-panel { min-height: 0; }
           .demo-agent { padding-left: 0 !important; }
-          .demo-agent .demo-split { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+          .demo-agent .demo-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
         }
       `}</style>
       <div className={`flex h-full min-h-dvh flex-col px-4 py-4 md:min-h-0 md:px-6 ${agentOnly ? 'pb-16' : ''}`}>
@@ -219,7 +221,7 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
           <div>
             <p className="text-label-12 text-gray-900">Open Tab · Sepolia</p>
             <h1 className="text-heading-32">CasaOlarte</h1>
-            <a href="/hedera" className="text-label-13 text-gray-900">Hedera Smart DCA</a>
+            <a href="#9" className="text-label-13 text-gray-900">Hedera Smart DCA</a>
           </div>
           <button
             type="button"
@@ -245,12 +247,16 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
           {agentOnly ? <FamilyGroupChat variant="panel" onAction={() => refresh.current()} /> : null}
           <section className="demo-panel flex min-h-0 flex-1 flex-col rounded-lg border border-gray-400 bg-background p-4 shadow-material">
             <h2 className="text-label-14 text-gray-900">On-chain, live</h2>
-            <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+            <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
               {steps.length === 0 ? (
-                <p className={`${agentOnly ? 'text-heading-20' : 'text-copy-16'} pt-8 text-gray-900`}>
-                  Waiting for Lucho. A tab purchase shows the policy check, the quote, the premium, and the payment as they land.
+                <p className={`${agentOnly ? 'text-copy-14' : 'text-copy-16'} pt-8 text-gray-900`}>
+                  Waiting for Lucho. A tab purchase shows the policy check, the insurance policy, the premium, and the payment as they land.
                 </p>
-              ) : steps.map((step, index) => (
+              ) : agentOnly ? (
+                <ChainScanner steps={steps} />
+              ) : (
+              <div className="space-y-3">
+              {steps.map((step, index) => (
                   <article
                   key={step.id}
                   className={`demo-card flex gap-3 rounded-lg border ${agentOnly ? 'p-5' : 'p-4'} ${step.tone === 'bad' ? 'border-red-700/40 bg-red-100' : 'border-gray-400 bg-background'}`}
@@ -269,6 +275,8 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
                   </div>
                 </article>
               ))}
+              </div>
+              )}
             </div>
           </section>
           {agentOnly ? null : (
@@ -338,6 +346,53 @@ function delayWithinGroup(steps: DemoStep[], index: number): number {
   let cursor = index
   while (cursor > 0 && steps[cursor - 1].txHash === steps[index].txHash) cursor -= 1
   return Math.min(6, index - cursor)
+}
+
+function badgeTone(step: DemoStep): 'gray' | 'blue' | 'green' | 'red' {
+  if (step.tone === 'bad') return 'red'
+  if (step.kind === 'paid' || step.kind === 'roundup') return 'green'
+  if (step.kind === 'premium' || step.kind === 'cover' || step.kind === 'claim' || step.kind === 'released' || step.kind === 'quote') return 'blue'
+  return 'gray'
+}
+
+function ChainScanner({ steps }: { steps: DemoStep[] }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[560px] border-collapse text-left">
+        <thead className="sticky top-0 bg-background text-label-12 text-gray-900">
+          <tr className="border-b border-gray-400">
+            <th className="py-2 pr-3 font-medium">Event</th>
+            <th className="py-2 pr-3 font-medium">Tx</th>
+            <th className="py-2 pr-3 font-medium">Party</th>
+            <th className="py-2 pr-3 font-medium">Amount</th>
+            <th className="py-2 pr-3 font-medium">Block</th>
+            <th className="py-2 font-medium">Age</th>
+          </tr>
+        </thead>
+        <tbody>
+          {steps.map((step) => (
+            <tr key={step.id} className="border-b border-gray-300 align-middle">
+              <td className="py-2 pr-3"><Badge tone={badgeTone(step)}>{scannerBadge(step.kind)}</Badge></td>
+              <td className="py-2 pr-3">
+                <a className="num text-label-13 text-blue-900" href={txUrl(step.txHash)} target="_blank" rel="noreferrer">
+                  {shortHash(step.txHash)}
+                </a>
+              </td>
+              <td className="py-2 pr-3 text-copy-13">{step.party ?? '—'}</td>
+              <td className="num py-2 pr-3 text-copy-13">{step.amount ?? '—'}</td>
+              <td className="num py-2 pr-3 text-copy-13">{step.blockNumber > 0n ? step.blockNumber.toString() : '—'}</td>
+              <td className="py-2 text-copy-13 text-gray-900">{relativeAge(step.timestamp, now)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
 }
 
 function Counter({ label, value, large = false }: { label: string; value: string; large?: boolean }) {

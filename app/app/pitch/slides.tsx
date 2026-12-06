@@ -4,8 +4,8 @@ import Image from 'next/image'
 import { type ReactNode } from 'react'
 import { Badge } from '@/components/ui'
 import { Diagram } from './diagram'
+import { diagramNodes } from '@/lib/pitch/diagram'
 import { ProtocolDiagram } from './protocol'
-import { DIAGRAM_BEATS } from '@/lib/pitch/nav'
 
 const features = [
   'US money-in',
@@ -68,21 +68,15 @@ function Frame({ children, className = '' }: { children: ReactNode; className?: 
 export function TitleSlide() {
   return (
     <Frame className="items-center text-center">
-      <h1 className="max-w-5xl text-balance text-[clamp(40px,5vw,68px)] font-semibold leading-[0.98] tracking-[-0.045em]">
-        Agentic buy-now-pay-later
+      <h1 className="flex items-center justify-center gap-[0.28em] text-[clamp(48px,6vw,84px)] font-semibold leading-none tracking-[-0.045em]">
+        <span aria-hidden className="leading-none">🚰</span>
+        <span>Open Tab</span>
       </h1>
-      <p className="mt-6 flex items-center justify-center gap-[0.35em] text-[clamp(18px,2vw,28px)] font-medium tracking-[-0.02em] text-gray-900">
-        <span
-          aria-hidden
-          className="inline-block leading-none"
-          style={{
-            fontFamily: "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif",
-            fontSize: 'clamp(64px, 6.4vw, 96px)',
-          }}
-        >
-          🚰
-        </span>
-        <span>Open Tab · ETHGlobal Agentic Markets</span>
+      <p className="mt-5 text-[clamp(22px,2.6vw,36px)] font-medium tracking-[-0.02em]">
+        Agentic Buy-Now-Pay-Later
+      </p>
+      <p className="mt-3 text-[clamp(14px,1.5vw,20px)] text-gray-900">
+        ETHGlobal Agentic Markets
       </p>
     </Frame>
   )
@@ -210,7 +204,7 @@ function WhatsApp() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-semibold leading-tight">Casa Olarte 🏠</p>
-              <p className="truncate text-[10px] leading-tight text-[#8696a0]">Mamá, Papá, Susi, Tío Jaime, Lucho</p>
+              <p className="truncate text-[10px] leading-tight text-[#8696a0]">Mom, Dad, Susi, Uncle Jaime, Lucho</p>
             </div>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden className="shrink-0 text-[#aebac1]">
               <rect x="3" y="7" width="12" height="10" rx="2" stroke="currentColor" strokeWidth="1.7" />
@@ -229,7 +223,7 @@ function WhatsApp() {
               <div className="flex items-end gap-1">
                 <Avatar letter="M" tone="#f07ab5" />
                 <div className="max-w-[86%] rounded-lg rounded-tl-sm bg-[#202c33] px-2 py-1">
-                  <p className="text-[11px] font-semibold leading-tight text-[#f07ab5]">Mamá</p>
+                  <p className="text-[11px] font-semibold leading-tight text-[#f07ab5]">Mom</p>
                   <p className="text-[12px] leading-snug">
                     <Stamp time="8:14 PM" />
                     Lucho, we&apos;re out of diapers 😩
@@ -263,7 +257,7 @@ function WhatsApp() {
               <div className="flex items-end gap-1">
                 <Avatar letter="J" tone="#f0b429" />
                 <div className="max-w-[86%] rounded-lg rounded-tl-sm bg-[#202c33] px-2 py-1">
-                  <p className="text-[11px] font-semibold leading-tight text-[#f0b429]">Tío Jaime</p>
+                  <p className="text-[11px] font-semibold leading-tight text-[#f0b429]">Uncle Jaime</p>
                   <div className="my-1 rounded bg-[#0b141a] px-1.5 py-1" style={{ borderLeft: '3px solid #53bdeb' }}>
                     <p className="text-[10px] font-semibold text-[#53bdeb]">Lucho</p>
                     <p className="truncate text-[10px] text-[#d1d7db]">Done. Ordered diapers at the neighborhood store…</p>
@@ -371,28 +365,19 @@ export function MerchantSlide() {
   )
 }
 
-export function TabSlide({ beat }: { beat: number }) {
+export function TabSlide() {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto px-4 py-5 pb-20 md:px-8 md:py-4">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-        <h1 className="text-[clamp(26px,3vw,36px)] font-semibold tracking-[-0.03em]">How a tab works</h1>
-        <p className="text-label-14 text-gray-900">
-          {beat >= DIAGRAM_BEATS ? 'Next, who insures it.' : beat === 0 ? 'Click to build it.' : `${beat} of ${DIAGRAM_BEATS}`}
-        </p>
-      </div>
+      <h1 className="text-[clamp(26px,3vw,36px)] font-semibold tracking-[-0.03em]">How a tab works</h1>
       <div className="py-4 lg:flex lg:min-h-0 lg:flex-1 lg:items-center">
-        <Diagram beat={beat} />
+        <Diagram nodes={diagramNodes} />
       </div>
     </div>
   )
 }
 
-export function InsureSlide({ beat }: { beat: number }) {
-  return (
-    <div className="pitch-protocol flex h-full min-h-0 w-full flex-col overflow-y-auto bg-[#fafafa] text-[#171717]" style={{ opacity: 1, filter: 'none', transform: 'none' }}>
-      <ProtocolDiagram beat={beat} />
-    </div>
-  )
+export function InsureSlide() {
+  return <ProtocolDiagram />
 }
 
 export function CloseSlide() {
@@ -404,10 +389,10 @@ export function CloseSlide() {
       <p className="mt-5 max-w-3xl text-[clamp(20px,2.2vw,32px)] leading-snug tracking-[-0.02em] text-gray-900">
         We gave that trust to their agent, and let the families earn from it.
       </p>
-      <p className="mt-8 text-[clamp(28px,3vw,40px)] font-semibold tracking-[-0.03em]">Open Tab 🚰</p>
-      <a href="/try" className="mt-6 inline-flex min-h-12 items-center rounded-full bg-gray-1000 px-5 text-[18px] font-semibold text-background">
-        Try Lucho
-      </a>
+      <p className="mt-8 flex items-center justify-center gap-[0.28em] text-[clamp(28px,3vw,40px)] font-semibold tracking-[-0.03em]">
+        <span aria-hidden>🚰</span>
+        <span>Open Tab</span>
+      </p>
     </Frame>
   )
 }

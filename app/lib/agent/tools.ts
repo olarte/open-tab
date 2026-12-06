@@ -36,7 +36,7 @@ import { toolSchemas } from './schemas'
 import type { ToolTrace } from './types'
 import { runSmartDca } from '../hedera/run'
 import { applyPortfolio, portfolioView, proposePortfolio, roundupStatus, runDca } from './vault'
-import { TOOL_DEADLINE_MS, withDeadline } from './deadline'
+import { TOOL_DEADLINE_MS, WRITE_TOOL_DEADLINE_MS, withDeadline } from './deadline'
 import type { AgentMode } from './types'
 
 export type ToolContext = {
@@ -110,6 +110,8 @@ function present(purchase: Purchase) {
   }
 }
 
+const WRITE_TOOLS = new Set(['pay_merchant', 'open_tab', 'repay_tab', 'run_dca'])
+const WRITE_TIMEOUT = 'The transaction was sent but Sepolia has not confirmed it yet. It may still land. Do not send it again. Tell the family it is confirming and to ask for the last purchase in a minute.'
 const TOOL_TIMEOUT = 'That check timed out after 12 seconds. Nothing was confirmed. Do not repeat a payment until a status check shows whether it landed.'
 
 function withToolDeadline(ctx: ToolContext, name: string, work: () => Promise<unknown>, ms = TOOL_DEADLINE_MS): Promise<unknown> {
@@ -121,7 +123,9 @@ function withToolDeadline(ctx: ToolContext, name: string, work: () => Promise<un
       const output = {
         summary: name === 'hedera_smart_dca'
           ? 'The Hedera decision timed out. Check /hedera before running it again, so a swap is not sent twice.'
-          : TOOL_TIMEOUT,
+          : WRITE_TOOLS.has(name)
+            ? WRITE_TIMEOUT
+            : TOOL_TIMEOUT,
         confirmed: false,
       }
       ctx.traces.push({ name, summary: output.summary, confirmed: false })
@@ -388,7 +392,7 @@ export function buildTools(ctx: ToolContext) {
   for (const name of Object.keys(record)) {
     const execute = record[name].execute
     if (!execute) continue
-    const limit = name === 'hedera_smart_dca' ? 55_000 : TOOL_DEADLINE_MS
+    const limit = name === 'hedera_smart_dca' ? 55_000 : WRITE_TOOLS.has(name) ? WRITE_TOOL_DEADLINE_MS : TOOL_DEADLINE_MS
     record[name].execute = ((...args: never[]) => withToolDeadline(ctx, name, () => execute(...args), limit)) as typeof execute
   }
   return tools
