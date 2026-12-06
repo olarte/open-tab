@@ -34,7 +34,7 @@ export const pitchNotes: PitchNote[] = [
     slide: 4,
     title: 'Meet Lucho',
     time: '0:50-1:05',
-    script: "Meet Lucho, the family's agent. He lives in the family WhatsApp group and has his own name on ENS. He remembers what the house needs, but he can only buy from stores the family approved, inside a budget they set, through the household's smart account.",
+    script: "Meet Lucho, the family's agent. He lives in the family WhatsApp group and has his own name on ENS. He remembers what the house needs, but he can only buy from stores the family approved, inside a budget they set, through the household's smart account. He saves the change.",
   },
   {
     slide: 5,

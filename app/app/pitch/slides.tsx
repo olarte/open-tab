@@ -17,7 +17,7 @@ const features = [
   'Small credit for due bills, underwritten on remittance behavior',
 ]
 
-const rules = ['Approved stores', 'Monthly budget', 'Per-purchase cap']
+const rules = ['Approved stores', 'Monthly budget', 'Per-purchase cap', 'Round-up savings']
 
 const stores: { name: string; kind: string; ens?: string }[] = [
   { name: "Charlie's", kind: 'Makes me a regular at the local restaurant', ens: 'charlies.opentab.eth' },

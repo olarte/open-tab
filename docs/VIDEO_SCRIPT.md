@@ -25,7 +25,7 @@ I'm Daniel, cofounder of Fronte. We're building the financial operating system f
 
 ## 4. Meet Lucho — 0:50–1:05
 
-Meet Lucho, the family's agent. He lives in the family WhatsApp group and has his own name on ENS. He remembers what the house needs, but he can only buy from stores the family approved, inside a budget they set, through the household's smart account.
+Meet Lucho, the family's agent. He lives in the family WhatsApp group and has his own name on ENS. He remembers what the house needs, but he can only buy from stores the family approved, inside a budget they set, through the household's smart account. He saves the change.
 
 ## 5. The merchant network — 1:05–1:25
 
