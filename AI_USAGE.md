@@ -31,6 +31,7 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | Grok 4.7 (Cursor Cloud Agent) | Sat Dec 5, 2026 - Hedera decision waits 25 seconds, retries the fallback model once, and records who decided on the page and on HCS |
 | Grok 4.7 (Cursor Cloud Agent) | Sun Dec 6, 2026 - Ten-slide /pitch for the ETHGlobal video, with presenter notes, the live demo, and Hedera decisions |
 | Grok 4.7 (Cursor Cloud Agent) | Sun Dec 6, 2026 - Pitch review: flywheel, protocol diagram, agent-only demo, target portfolio, and an x402 coming-online panel |
+| Grok 4.7 (Cursor Cloud Agent) | Sun Dec 6, 2026 - x402-paid Hedera inference for the Smart DCA, with a daily cap and the payment on HCS |
 
 ## Files with substantial AI-written code
 
@@ -121,6 +122,9 @@ for the submission. Assistants did not run unsupervised against mainnet or real 
 | app/app/pitch/deck.tsx | Full-screen pitch. Slide 8 is the agent timeline only. N shows notes | Pending Ze review |
 | app/app/pitch/diagram.tsx | Six-node tab flywheel that appears one node per click | Pending Ze review |
 | docs/screenshots/pitch-*.png | Desktop frames of the ten slides, the diagram fully built, Hedera with live decisions, and presenter notes open | Pending Ze review |
+| app/lib/hedera/inference.ts | x402 price, daily cap, fee-reserve check, and the paid-or-baseline decision | Pending Ze review |
+| app/lib/hedera/inference-route.ts | x402 resource server: 402, settle, then the Gateway model | Pending Ze review |
+| app/app/api/hedera/inference/route.ts | POST /api/hedera/inference | Pending Ze review |
 | app/public/pitch/ | Fronte home screen and the navy wordmark used on the opening slides | Pending Ze review |
 | app/lib/hedera/ | Testnet config, mirror HBAR/USD sizing, spending guard, SaucerSwap V1 quote and swap, HCS log | Pending Ze review |
 | app/app/api/hedera/ | Cron-protected DCA run and a public status read | Pending Ze review |
