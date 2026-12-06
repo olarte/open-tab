@@ -188,6 +188,7 @@ test('the voiceover is ten slides and stays under four minutes', () => {
   assert.equal(notesTotalSeconds(), 230)
   assert.ok(notesTotalSeconds() < 4 * 60)
   assert.match(pitchNotes[0].script, /agentic buy-now-pay-later/)
+  assert.match(pitchNotes[3].script, /saves the change/)
   assert.equal(pitchNotes[0].script.toLowerCase().includes('fronte'), false)
   assert.match(pitchNotes[8].script, /pays for his own thinking/)
   assert.match(pitchNotes[8].script, /x402/)
