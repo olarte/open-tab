@@ -389,10 +389,7 @@ export function TabSlide({ beat }: { beat: number }) {
 
 export function InsureSlide() {
   return (
-    <div className="pitch-protocol mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col overflow-y-auto bg-[#fafafa] px-4 py-3 pb-16 text-[#171717] md:px-5" style={{ opacity: 1, filter: 'none', transform: 'none' }}>
-      <h1 className="text-[clamp(28px,3.2vw,44px)] font-semibold leading-none tracking-[-0.03em] text-[#171717]">
-        Families insure each other
-      </h1>
+    <div className="pitch-protocol flex h-full min-h-0 w-full flex-col overflow-y-auto bg-[#fafafa] pb-16 text-[#171717]" style={{ opacity: 1, filter: 'none', transform: 'none' }}>
       <ProtocolDiagram />
     </div>
   )

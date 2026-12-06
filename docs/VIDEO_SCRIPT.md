@@ -37,9 +37,11 @@ Click once per box.
 
 When money runs short, Lucho puts it on the tab. The store is paid right away, the tab is insured, and when the family pays back, his score goes up. The change from every purchase goes into savings.
 
-## 7. Families insure each other — 1:40–2:00
+## 7. Families back each other's tabs — 1:40–2:00
 
 Who covers the risk? Other families. Households pool digital dollars to insure each other's agents. Every tab pays a premium priced by the agent's track record, and that premium is yield for the families in the pool. If an agent defaults, its own collateral is taken first. It's the trust of the corner store, turned into a network.
+
+The slide is a picture: families drop savings into a pool, Lucho's tab fee flows in, and an example share ticks up. The 0.25%–2% line is the real fee range. A live Sepolia pool and fees line appears only when the contract read succeeds.
 
 Off the slide, if asked: CasaOlarte is the household on stage. Reyes, Navarro, Duarte, and Salas are other examples. Registered smart accounts deposit USDC, receive shares, and can withdraw what is not locked. setHousehold lets an account in. setAgentAccounts links the household and the vault. The pool holds assets and shares. Premiums are added to assets, so the share value rises. Open cover cannot be withdrawn. The score uses payments, on-time repayment, funding, collateral, and AUM. The premium is 0.25%–2%. A score of 800 or more is 0.25%. Below 250 is uninsurable. Max cover is the credit limit times the score, divided by 1000. Lucho, lucho.casaolarte.opentab.eth, posts his own collateral with depositCollateral, and that is slashed before the pool. quote prices the cover. drawForAgent opens one tab inside the credit limit. payAsAgentWithItem checks the policy and pays the merchant, charlies.opentab.eth, instantly. quoteChange and depositChange send the round-up to RoundUpVault. Credit.repay, then releaseCoverage, raises the score. settleDefault slashes the agent's collateral first. The pool pays only the rest.
 

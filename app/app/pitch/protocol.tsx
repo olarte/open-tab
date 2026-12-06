@@ -1,58 +1,153 @@
-import type { ReactNode } from 'react'
-import { protocolSteps } from '@/lib/pitch/protocol'
+'use client'
 
-function Step({ n }: { n: number }) {
+import { useEffect, useState } from 'react'
+import { zeroAddress } from 'viem'
+import { config } from '@/lib/config'
+import { demoSources, readDemoHeader } from '@/lib/demo/load'
+import { formatDemoUsdc } from '@/lib/demo/story'
+
+const motion = `
+@keyframes pitch-fee-in {
+  0% { transform: translateX(0); opacity: 0; }
+  18% { opacity: 1; }
+  100% { transform: translateX(var(--pitch-fee-x)); opacity: 0; }
+}
+.pitch-fee { animation: pitch-fee-in 1.7s ease-in infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .pitch-fee { animation: none; opacity: 0; }
+}
+`
+
+function Person() {
   return (
-    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0f766e] text-[18px] font-semibold text-white">
-      {n}
-    </span>
+    <svg viewBox="0 0 48 48" className="h-12 w-12" aria-hidden>
+      <circle cx="24" cy="16" r="8" fill="#fff" stroke="#171717" strokeWidth="2.4" />
+      <path d="M8 44c2.2-11 8-16 16-16s13.8 5 16 16" fill="#fff" stroke="#171717" strokeWidth="2.4" />
+    </svg>
   )
 }
 
-function Sketch({ title, children }: { title: string; children: ReactNode }) {
+function Flow({ toward }: { toward: 'right' | 'left' }) {
+  const flip = toward === 'left' ? 'scaleX(-1)' : undefined
   return (
-    <section className="flex h-full flex-col justify-center rounded-2xl border-2 border-[#171717] bg-white px-4 py-4 text-[#171717]">
-      <h2 className="text-[clamp(18px,1.5vw,26px)] font-semibold leading-tight tracking-[-0.02em]">{title}</h2>
-      <div className="mt-2 text-[clamp(16px,1.25vw,20px)] leading-snug">{children}</div>
-    </section>
+    <svg viewBox="0 0 72 16" className="h-4 w-16 text-[#171717]" style={{ transform: flip }} aria-hidden>
+      <line x1="2" y1="8" x2="54" y2="8" stroke="currentColor" strokeWidth="2.4" />
+      <path d="M50 2.5 66 8 50 13.5" fill="currentColor" />
+    </svg>
   )
 }
 
-function Arrow() {
+function Coin({ side, delay, top }: { side: 'left' | 'right'; delay: string; top: string }) {
+  const travel = side === 'left' ? '64px' : '-64px'
   return (
-    <div className="flex h-full items-center justify-center text-[#171717]" aria-hidden>
-      <svg viewBox="0 0 48 16" className="h-7 w-10">
-        <line x1="2" y1="8" x2="32" y2="8" stroke="currentColor" strokeWidth="2.6" />
-        <path d="M30 2 L46 8 L30 14" fill="currentColor" />
-      </svg>
-    </div>
+    <span
+      className="pitch-fee absolute h-3.5 w-3.5 rounded-full border-2 border-[#0f766e] bg-white"
+      style={{
+        [side]: '-3.25rem',
+        top,
+        animationDelay: delay,
+        ['--pitch-fee-x' as string]: travel,
+      }}
+      aria-hidden
+    />
   )
+}
+
+function Jar() {
+  return (
+    <svg viewBox="0 0 140 168" className="h-40 w-[8.5rem]" aria-hidden>
+      <path d="M50 34h40M46 34v-8h48v8" fill="none" stroke="#171717" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M34 42h72c4 0 8 4 8 8v6H26v-6c0-4 4-8 8-8z" fill="#fff" stroke="#171717" strokeWidth="2.6" />
+      <path d="M30 62h80v70c0 18-16 30-40 30S30 150 30 132V62z" fill="#fff" stroke="#171717" strokeWidth="2.6" />
+      <ellipse cx="58" cy="104" rx="11" ry="6.5" fill="none" stroke="#0f766e" strokeWidth="2.4" />
+      <ellipse cx="80" cy="116" rx="11" ry="6.5" fill="none" stroke="#0f766e" strokeWidth="2.4" />
+      <ellipse cx="64" cy="128" rx="11" ry="6.5" fill="none" stroke="#171717" strokeWidth="2.4" />
+    </svg>
+  )
+}
+
+function shareText(cents: number): string {
+  const whole = Math.floor(cents / 100)
+  const frac = String(cents % 100).padStart(2, '0')
+  return `$${whole}.${frac}`
 }
 
 export function ProtocolDiagram() {
+  const [cents, setCents] = useState(100)
+  const [live, setLive] = useState<string | null>(null)
+
+  useEffect(() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduce) {
+      setCents(108)
+      return
+    }
+    const timer = window.setInterval(() => {
+      setCents((current) => (current >= 124 ? current : current + 1))
+    }, 800)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    const cover = config.contracts.agentCover
+    if (!cover || cover === zeroAddress) return
+    const vault = config.contracts.roundupVault === zeroAddress ? null : config.contracts.roundupVault
+    let stop = false
+    readDemoHeader(demoSources(), {
+      cover,
+      credit: config.contracts.credit,
+      vault,
+      household: config.bloxchain.basicAccount,
+      agent: config.lucho,
+    }).then((header) => {
+      if (stop || header.poolAssets === null) return
+      const pool = formatDemoUsdc(header.poolAssets)
+      const fees = header.premiums === null ? null : formatDemoUsdc(header.premiums)
+      setLive(fees ? `Live on Sepolia · pool ${pool} · fees earned ${fees}` : `Live on Sepolia · pool ${pool}`)
+    }).catch(() => {
+      // No live line unless the pool read succeeds.
+    })
+    return () => {
+      stop = true
+    }
+  }, [])
+
   return (
-    <div className="pitch-protocol mt-4 grid min-h-0 flex-1 grid-rows-[minmax(min-content,1.35fr)_minmax(min-content,1fr)_auto] gap-4 text-[#171717]">
-      <div className="grid h-full grid-cols-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_40px_minmax(0,1fr)_40px_minmax(0,1fr)_40px_minmax(0,1fr)_40px_minmax(0,1fr)]">
-        <Sketch title="Households">Deposit into the pool.</Sketch>
-        <div className="hidden h-full lg:block"><Arrow /></div>
-        <Sketch title="AgentCover pool">Premiums raise the share value.</Sketch>
-        <div className="hidden h-full lg:block"><Arrow /></div>
-        <Sketch title="Agent · Lucho">Asks for a quote.</Sketch>
-        <div className="hidden h-full lg:block"><Arrow /></div>
-        <Sketch title="Credit">Opens the tab.</Sketch>
-        <div className="hidden h-full lg:block"><Arrow /></div>
-        <Sketch title="Merchant">Paid instantly.</Sketch>
+    <div className="pitch-protocol flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center text-[#171717]">
+      <style>{motion}</style>
+      <h1 className="max-w-4xl text-[clamp(36px,4.4vw,60px)] font-semibold leading-[1.05] tracking-[-0.03em]">
+        Families back each other&apos;s tabs and earn from it
+      </h1>
+      <div className="mt-14 flex flex-wrap items-center justify-center gap-x-8 gap-y-8">
+        <div className="flex flex-col items-center gap-3">
+          <div className="flex gap-3">
+            <Person />
+            <Person />
+            <Person />
+          </div>
+          <p className="text-[clamp(22px,2vw,28px)] font-semibold tracking-[-0.02em]">savings</p>
+        </div>
+        <Flow toward="right" />
+        <div className="relative">
+          <Coin side="left" delay="0s" top="34%" />
+          <Coin side="left" delay="0.55s" top="58%" />
+          <Coin side="right" delay="0.2s" top="40%" />
+          <Coin side="right" delay="0.85s" top="64%" />
+          <Jar />
+        </div>
+        <Flow toward="left" />
+        <div className="flex max-w-[18rem] flex-col items-center gap-2">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#171717] bg-white text-[22px] font-semibold">L</span>
+          <p className="text-[clamp(22px,2vw,28px)] font-semibold tracking-[-0.02em]">Lucho</p>
+          <p className="text-[clamp(18px,1.5vw,22px)] leading-snug">tab fee 0.25–2% based on score</p>
+        </div>
       </div>
-      <div className="grid h-full grid-cols-1 gap-4 lg:grid-cols-2">
-        <Sketch title="Repay">The family pays. The score rises.</Sketch>
-        <Sketch title="Default">Collateral is slashed first.</Sketch>
-      </div>
-      <p className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[clamp(16px,1.3vw,20px)] font-medium">
-        {protocolSteps.map((step) => (
-          <span key={step.n} className="inline-flex items-center gap-2">
-            <Step n={step.n} /> {step.title}
-          </span>
-        ))}
+      <p className="num mt-8 text-[clamp(40px,4vw,56px)] font-semibold leading-none tracking-[-0.03em]">{shareText(cents)}</p>
+      <p className="mt-2 text-[clamp(20px,1.8vw,26px)] font-medium tracking-[-0.02em]">your share grows</p>
+      <p className="mt-1 text-[15px] font-semibold text-[#0f766e]">example</p>
+      {live ? <p className="mt-3 text-[15px] font-medium">{live}</p> : null}
+      <p className="mt-12 max-w-3xl text-[clamp(16px,1.4vw,20px)] leading-snug">
+        If an agent doesn&apos;t repay, its own deposit is taken first. The pool covers the rest.
       </p>
     </div>
   )
