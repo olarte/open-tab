@@ -13,6 +13,16 @@ export function slideFromHash(hash: string): SlideNumber | null {
   return Number(match[1]) as SlideNumber
 }
 
+const TYPING_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
+
+/** True when a pitch shortcut must not run because the user is typing. */
+export function typingBlocksPitchKeys(node: { tagName?: string; isContentEditable?: boolean } | null | undefined): boolean {
+  if (!node) return false
+  if (node.isContentEditable) return true
+  const tag = node.tagName?.toUpperCase()
+  return Boolean(tag && TYPING_TAGS.has(tag))
+}
+
 export function inputFromKey(key: string): PitchInput | null {
   if (key === 'ArrowRight' || key === ' ' || key === 'Spacebar') return 'next'
   if (key === 'ArrowLeft') return 'back'

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { DemoScreen } from '@/app/demo/screen'
-import { advancePitch, inputFromKey, slideFromHash, SLIDE_COUNT, type PitchState, type SlideNumber } from '@/lib/pitch/nav'
+import { advancePitch, inputFromKey, slideFromHash, SLIDE_COUNT, typingBlocksPitchKeys, type PitchState, type SlideNumber } from '@/lib/pitch/nav'
 import { HederaSlide } from './hedera-slide'
 import { Notes } from './notes'
 import { CloseSlide, FiadoSlide, FronteSlide, InsureSlide, LuchoSlide, MerchantSlide, TabSlide, TitleSlide } from './slides'
@@ -68,13 +68,12 @@ export function Deck() {
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.metaKey || event.ctrlKey || event.altKey) return
-      const target = event.target
-      if (target instanceof HTMLElement) {
-        const tag = target.tagName
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return
-        if ((event.key === ' ' || event.key === 'Enter') && target.closest('a, button')) return
-      }
-      if (target instanceof HTMLElement && target.closest('[data-pitch-control]')) return
+      const target = event.target instanceof HTMLElement ? event.target : null
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      if (typingBlocksPitchKeys(target) || typingBlocksPitchKeys(active)) return
+      if (target?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return
+      if ((event.key === ' ' || event.key === 'Enter') && target?.closest('a, button')) return
+      if (target?.closest('[data-pitch-control]')) return
       if (event.key === 'n' || event.key === 'N') {
         event.preventDefault()
         setNotes((open) => !open)
@@ -98,7 +97,7 @@ export function Deck() {
 
   return (
     <div
-      className={`relative flex min-h-0 flex-1 flex-col bg-background-200 text-gray-1000 ${demo ? '' : 'cursor-pointer select-none'}`}
+      className={`relative flex min-h-0 flex-1 flex-col bg-background-200 text-gray-1000 ${demo ? '' : 'select-none'}`}
       data-slide={slide}
       data-notes={notes ? 'open' : 'closed'}
       onPointerDown={(event) => {
@@ -112,13 +111,6 @@ export function Deck() {
         const dy = event.clientY - start.y
         if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy)) return
         go(dx < 0 ? 'next' : 'back')
-      }}
-      onClick={(event) => {
-        if (demo) return
-        const start = origin.current
-        if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) return
-        if (event.target instanceof Element && event.target.closest('a, button, input, aside, [data-pitch-control]')) return
-        go('next')
       }}
     >
       <style>{motion}</style>
