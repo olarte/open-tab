@@ -1,194 +1,160 @@
 'use client'
 
-import { useLayoutEffect, useRef, useState } from 'react'
-import { poolCaption, poolFair, poolFamilies, poolFlows, poolStore } from '@/lib/pitch/pool'
+import { poolAvatars, poolBenefits, poolClaim, poolPool, poolReturn, poolRingLabel, poolSteps } from '@/lib/pitch/pool'
 
-type Point = { x: number; y: number }
-type Drawn = { key: string; line: string; head: string; label: string; labelAt: Point }
-
-function borderPoint(box: DOMRect, origin: DOMRect, toward: Point, pad: number): Point {
-  const cx = box.left - origin.left + box.width / 2
-  const cy = box.top - origin.top + box.height / 2
-  const dx = toward.x - cx
-  const dy = toward.y - cy
-  const hw = box.width / 2
-  const hh = box.height / 2
-  const tx = Math.abs(dx) < 0.01 ? Infinity : hw / Math.abs(dx)
-  const ty = Math.abs(dy) < 0.01 ? Infinity : hh / Math.abs(dy)
-  const dist = Math.hypot(dx, dy) || 1
-  const t = Math.min(tx, ty) + pad / dist
-  return { x: cx + dx * t, y: cy + dy * t }
-}
-
-function pull(from: Point, tip: Point, distance: number): Point {
-  const dx = tip.x - from.x
-  const dy = tip.y - from.y
-  const len = Math.hypot(dx, dy) || 1
-  return { x: tip.x - (dx / len) * distance, y: tip.y - (dy / len) * distance }
-}
-
-function headPath(tip: Point, from: Point, size: number): string {
-  const dx = tip.x - from.x
-  const dy = tip.y - from.y
-  const len = Math.hypot(dx, dy) || 1
-  const ux = dx / len
-  const uy = dy / len
-  const base = { x: tip.x - ux * size, y: tip.y - uy * size }
-  const wing = size * 0.48
-  return `M ${tip.x.toFixed(1)} ${tip.y.toFixed(1)} L ${(base.x + -uy * wing).toFixed(1)} ${(base.y + ux * wing).toFixed(1)} L ${(base.x - -uy * wing).toFixed(1)} ${(base.y - ux * wing).toFixed(1)} Z`
-}
-
-function flowArrow(fromBox: DOMRect, toBox: DOMRect, origin: DOMRect, label: string, key: string): Drawn | null {
-  const fromCenter = {
-    x: fromBox.left - origin.left + fromBox.width / 2,
-    y: fromBox.top - origin.top + fromBox.height / 2,
-  }
-  const toCenter = {
-    x: toBox.left - origin.left + toBox.width / 2,
-    y: toBox.top - origin.top + toBox.height / 2,
-  }
-  const start = borderPoint(fromBox, origin, toCenter, 16)
-  const tip = borderPoint(toBox, origin, fromCenter, 18)
-  const chord = Math.hypot(tip.x - start.x, tip.y - start.y)
-  if (chord < 8) return null
-  const mid = { x: (start.x + tip.x) / 2, y: (start.y + tip.y) / 2 }
-  const dx = tip.x - start.x
-  const dy = tip.y - start.y
-  const len = Math.hypot(dx, dy) || 1
-  const nx = -dy / len
-  const ny = dx / len
-  const away = nx * (mid.x - origin.width / 2) + ny * (mid.y - origin.height / 2)
-  const sign = away >= 0 ? 1 : -1
-  const bulge = Math.min(42, Math.max(18, chord * 0.18))
-  const control = { x: mid.x + nx * sign * bulge, y: mid.y + ny * sign * bulge }
-  const end = pull(control, tip, 12)
-  const labelAt = {
-    x: 0.25 * start.x + 0.5 * control.x + 0.25 * end.x,
-    y: 0.25 * start.y + 0.5 * control.y + 0.25 * end.y,
-  }
+function avatarStyle(index: number, count: number): { left: string; top: string } {
+  const angle = (-90 + index * (360 / count)) * (Math.PI / 180)
   return {
-    key,
-    line: `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} Q ${control.x.toFixed(1)} ${control.y.toFixed(1)} ${end.x.toFixed(1)} ${end.y.toFixed(1)}`,
-    head: headPath(tip, control, 13),
-    label,
-    labelAt,
+    left: `${50 + 38 * Math.cos(angle)}%`,
+    top: `${50 + 38 * Math.sin(angle)}%`,
   }
 }
 
-function Card({ emoji, name, role, detail }: { emoji: string; name: string; role: string; detail: string }) {
+function FamilyRing() {
   return (
-    <article className="pitch-node on relative z-10 w-full rounded-2xl border border-gray-400 bg-background px-4 py-3 shadow-material">
-      <h2 className="text-[20px] font-semibold leading-tight tracking-[-0.02em]">
-        <span aria-hidden>{emoji} </span>
-        {name}
-      </h2>
-      <p className="mt-1 text-[17px] font-medium leading-snug">{role}</p>
-      <p className="text-[16px] leading-snug text-gray-900">{detail}</p>
+    <div className="relative aspect-square w-full">
+      <svg className="absolute inset-[12%] h-[76%] w-[76%] text-gray-700" viewBox="0 0 100 100" aria-hidden>
+        <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="3.2 2.4" />
+      </svg>
+      <p className="absolute top-1/2 left-1/2 w-[46%] -translate-x-1/2 -translate-y-1/2 text-center text-[clamp(13px,1.05vw,16px)] font-semibold leading-snug">
+        {poolRingLabel}
+      </p>
+      {poolAvatars.map((family, index) => (
+        <div
+          key={family.id}
+          className="absolute -translate-x-1/2 -translate-y-1/2"
+          style={avatarStyle(index, poolAvatars.length)}
+          title={family.name}
+        >
+          <span className="flex h-[clamp(44px,4.6vw,68px)] w-[clamp(44px,4.6vw,68px)] items-center justify-center rounded-full border border-gray-400 bg-background text-[clamp(24px,2.4vw,36px)] shadow-material">
+            <span aria-hidden>{family.emoji}</span>
+            <span className="sr-only">{family.name}</span>
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Arrow() {
+  return (
+    <div className="flex h-full items-center">
+      <svg className="h-8 w-full text-gray-1000" viewBox="0 0 64 24" aria-hidden>
+        <path d="M2 12 H50" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M46 5 L58 12 L46 19 Z" fill="currentColor" />
+      </svg>
+    </div>
+  )
+}
+
+function PoolCard() {
+  return (
+    <article className="pitch-node on flex h-full max-h-[280px] flex-col items-center justify-center rounded-2xl border border-gray-400 bg-background px-4 py-4 text-center shadow-material">
+      <p className="text-[clamp(36px,3.4vw,52px)] leading-none" aria-hidden>
+        {poolPool.emoji}
+      </p>
+      <h2 className="mt-2 text-[clamp(18px,1.5vw,24px)] font-semibold leading-tight tracking-[-0.02em]">{poolPool.title}</h2>
+      <p className="mt-1 text-[clamp(14px,1.15vw,18px)] font-medium leading-snug">{poolPool.detail}</p>
+    </article>
+  )
+}
+
+function ClaimCard() {
+  return (
+    <article className="pitch-node on flex h-full max-h-[280px] flex-col items-center justify-center rounded-2xl border border-gray-400 bg-background px-4 py-4 text-center shadow-material">
+      <p className="text-[clamp(36px,3.4vw,52px)] leading-none" aria-hidden>
+        {poolClaim.emoji}
+      </p>
+      <p className="mt-2 text-[clamp(15px,1.2vw,18px)] font-semibold leading-snug">{poolClaim.detail}</p>
     </article>
   )
 }
 
 export function ProtocolDiagram() {
-  const frame = useRef<HTMLDivElement>(null)
-  const [arrows, setArrows] = useState<Drawn[]>([])
-
-  useLayoutEffect(() => {
-    function measure() {
-      const root = frame.current
-      if (!root) return
-      const origin = root.getBoundingClientRect()
-      const boxOf = (id: string) => root.querySelector(`[data-pool="${id}"]`)?.getBoundingClientRect() ?? null
-      const next: Drawn[] = []
-      for (const flow of poolFlows) {
-        const from = boxOf(flow.from)
-        const to = boxOf(flow.to)
-        if (!from || !to) continue
-        const drawn = flowArrow(from, to, origin, flow.label, `${flow.from}-${flow.to}`)
-        if (drawn) next.push(drawn)
-      }
-      setArrows(next)
-    }
-    const root = frame.current
-    if (!root) return
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(root)
-    return () => observer.disconnect()
-  }, [])
-
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto px-6 py-4 pb-24 md:px-10 md:py-4">
-      <h1 className="text-[clamp(32px,3vw,52px)] font-semibold leading-none tracking-[-0.03em]">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden px-5 pt-1 pb-16 md:px-8 md:pb-[4.75rem]">
+      <h1 className="shrink-0 text-[clamp(28px,2.5vw,40px)] font-semibold leading-none tracking-[-0.03em]">
         Families insure each other and earn from it
       </h1>
-      <div className="mt-3 hidden md:block">
-        <div ref={frame} className="relative mx-auto h-[min(560px,calc(100dvh-18rem))] w-full max-w-[1500px]">
-          <svg className="pointer-events-none absolute inset-0 h-full w-full text-gray-1000" aria-hidden>
-            {arrows.map((arrow) => (
-              <g key={arrow.key} className="pitch-arrow on">
-                <path className="pitch-arrow-line" d={arrow.line} pathLength={1} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                <path d={arrow.head} fill="currentColor" />
-              </g>
-            ))}
-          </svg>
-          {arrows.map((arrow) => (
-            <p
-              key={`${arrow.key}-label`}
-              className="absolute z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-gray-400 bg-background px-3 py-1 text-[15px] font-semibold"
-              style={{ left: arrow.labelAt.x, top: arrow.labelAt.y }}
-            >
-              {arrow.label}
-            </p>
-          ))}
-          {poolFamilies.map((family) => (
-            <div
-              key={family.id}
-              data-pool={family.id}
-              className="absolute w-[min(280px,24%)]"
-              style={{ left: family.place.left, top: family.place.top, transform: 'translate(-50%, -50%)' }}
-            >
-              <Card emoji={family.emoji} name={family.name} role={family.role} detail={family.detail} />
+      <div className="mt-3 hidden min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(240px,300px)] gap-4 md:grid">
+        <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto]">
+          <div className="grid h-full min-h-0 grid-cols-[minmax(0,1.15fr)_48px_minmax(180px,240px)_48px_minmax(200px,280px)] gap-1">
+            <div className="flex h-full w-full items-center justify-center">
+              <div className="w-[min(100%,48vh)] max-w-[520px]">
+                <FamilyRing />
+              </div>
             </div>
-          ))}
-          <div
-            data-pool="pool"
-            className="absolute top-1/2 left-1/2 w-[min(240px,20%)] -translate-x-1/2 -translate-y-1/2"
-          >
-            <article className="pitch-node on rounded-2xl border border-gray-400 bg-background px-4 py-4 text-center shadow-material">
-              <p className="text-[42px] leading-none" aria-hidden>🫙</p>
-              <h2 className="mt-2 text-[20px] font-semibold leading-tight tracking-[-0.02em]">Community pool</h2>
-              <p className="mt-1 text-[16px] leading-snug text-gray-900">No company in between.</p>
-            </article>
+            <Arrow />
+            <div className="flex h-full items-center">
+              <div className="h-[min(100%,260px)] w-full">
+                <PoolCard />
+              </div>
+            </div>
+            <Arrow />
+            <div className="flex h-full items-center">
+              <div className="h-[min(100%,260px)] w-full">
+                <ClaimCard />
+              </div>
+            </div>
           </div>
-          <div
-            data-pool={poolStore.id}
-            className="absolute w-[min(280px,24%)]"
-            style={{ left: poolStore.place.left, top: poolStore.place.top, transform: 'translate(-50%, -50%)' }}
-          >
-            <Card emoji={poolStore.emoji} name={poolStore.name} role={poolStore.role} detail={poolStore.detail} />
+          <div className="relative mt-1 h-[88px]">
+            <svg className="absolute inset-0 h-full w-full text-gray-1000" viewBox="0 0 1000 88" preserveAspectRatio="none" aria-hidden>
+              <path d="M860 8 C 860 62, 620 78, 360 70 C 180 64, 80 40, 70 18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <path d="M70 18 L 82 30 L 86 12 Z" fill="currentColor" />
+            </svg>
+            <p className="absolute top-8 left-1/2 max-w-[640px] -translate-x-1/2 rounded-full border border-gray-400 bg-background px-4 py-1.5 text-center text-[clamp(13px,1.1vw,16px)] font-semibold leading-snug shadow-material">
+              {poolReturn}
+            </p>
           </div>
         </div>
+        <ol className="flex min-h-0 flex-col justify-between gap-2 py-1">
+          {poolSteps.map((step) => (
+            <li key={step.n} className="flex gap-2.5">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-gray-400 bg-background text-[15px] font-semibold">
+                {step.n}
+              </span>
+              <p className="text-[clamp(14px,1.15vw,17px)] leading-snug">
+                <span className="font-semibold">{step.title}</span>
+                <span className="text-gray-900"> {step.detail}</span>
+              </p>
+            </li>
+          ))}
+        </ol>
       </div>
-      <div className="mt-4 flex flex-col gap-2 md:hidden">
-        {poolFamilies.map((family) => (
-          <Card key={family.id} emoji={family.emoji} name={family.name} role={family.role} detail={family.detail} />
-        ))}
-        <article className="rounded-2xl border border-gray-400 bg-background px-4 py-4 text-center shadow-material">
-          <p className="text-[42px] leading-none" aria-hidden>🫙</p>
-          <h2 className="mt-2 text-[20px] font-semibold">Community pool</h2>
-          <p className="mt-1 text-[16px] text-gray-900">No company in between.</p>
-        </article>
-        <Card emoji={poolStore.emoji} name={poolStore.name} role={poolStore.role} detail={poolStore.detail} />
+      <div className="mt-4 flex flex-col gap-3 overflow-y-auto md:hidden">
+        <div className="mx-auto w-[min(100%,280px)]">
+          <FamilyRing />
+        </div>
+        <PoolCard />
+        <ClaimCard />
+        <p className="rounded-full border border-gray-400 bg-background px-4 py-2 text-center text-[15px] font-semibold">{poolReturn}</p>
+        <ol className="space-y-2">
+          {poolSteps.map((step) => (
+            <li key={step.n} className="text-[16px] leading-snug">
+              <span className="font-semibold">{step.n}. {step.title}</span> {step.detail}
+            </li>
+          ))}
+        </ol>
       </div>
-      <ul className="mt-3 flex flex-wrap justify-center gap-2">
-        {poolFair.map((item) => (
-          <li key={item.text} className="rounded-full border border-gray-400 bg-background px-4 py-2 text-[17px] font-semibold">
+      <div className="mt-2 hidden shrink-0 items-center gap-3 rounded-2xl border border-gray-400 bg-background px-4 py-2.5 shadow-material md:flex">
+        <p className="shrink-0 text-[clamp(16px,1.3vw,20px)] font-semibold leading-tight">Key benefits</p>
+        <ul className="grid min-w-0 flex-1 grid-cols-4 gap-2">
+          {poolBenefits.map((item) => (
+            <li key={item.text} className="text-[clamp(13px,1.1vw,16px)] font-semibold leading-snug">
+              <span aria-hidden>{item.emoji} </span>
+              {item.text}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <ul className="mt-3 space-y-1 md:hidden">
+        {poolBenefits.map((item) => (
+          <li key={item.text} className="text-[16px] font-semibold">
             <span aria-hidden>{item.emoji} </span>
             {item.text}
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-center text-[clamp(16px,1.4vw,22px)] font-medium leading-snug">{poolCaption}</p>
     </div>
   )
 }

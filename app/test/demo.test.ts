@@ -9,6 +9,7 @@ import {
   HOUSEHOLD,
   LUCHO,
   buildStory,
+  communityPoolUrl,
   decodeDemoLog,
   formatDemoUsdc,
   matchStoreItem,
@@ -60,6 +61,8 @@ test('pool amounts keep a premium that two decimals would hide', () => {
   assert.equal(formatDemoUsdc(5_005000n), '$5.005')
   assert.equal(formatDemoUsdc(500000n), '$0.50')
   assert.equal(formatDemoUsdc(24_000000n), '$24.00')
+  assert.equal(formatDemoUsdc(9500n), '$0.0095')
+  assert.equal(formatDemoUsdc(50n), '$0.000050')
 })
 
 test('the first poll starts near the tip, then moves forward', () => {
@@ -98,7 +101,7 @@ test('a tab purchase becomes policy, quote, premium, tab, payment, and round-up'
   const story = buildStory([payment, covered, roundup], {
     score: 622n,
     maxCover: 24_000000n,
-    shareAssets: null,
+    shareAssets: 5_010000n,
     shareShares: null,
     previousScore: null,
     previousShareAssets: null,
@@ -109,7 +112,11 @@ test('a tab purchase becomes policy, quote, premium, tab, payment, and round-up'
   assert.match(story.steps[1].detail, /100 bps/)
   assert.match(story.steps[1].detail, /\$24\.00/)
   assert.equal(story.steps[2].title, 'Insurance Policy')
-  assert.match(story.steps[2].detail, /Cover \$1\.90/)
+  assert.match(story.steps[2].detail, /Premium \$0\.019 paid into the community pool/)
+  assert.match(story.steps[2].detail, /Tab of \$1\.90 insured/)
+  assert.match(story.steps[2].detail, /Community pool: \$5\.01/)
+  assert.equal(story.steps[2].href, communityPoolUrl)
+  assert.equal(story.steps[2].txHash, tx)
   assert.equal(story.steps[2].party, 'AgentCover')
   assert.equal(story.orders[0].via, 'tab')
   assert.equal(story.orders[0].productId, 'small-meal')

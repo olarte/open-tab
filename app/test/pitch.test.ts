@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { diagramArrowOn, diagramNodes } from '../lib/pitch/diagram'
-import { poolCaption, poolFair, poolFamilies, poolFlows, poolStore } from '../lib/pitch/pool'
+import { poolAvatars, poolBenefits, poolClaim, poolPool, poolReturn, poolRingLabel, poolSteps } from '../lib/pitch/pool'
 import { actualSplit, targetPortfolio } from '../lib/pitch/portfolio'
 import { formatBps, premiumBps, quotePolicy, scoreAfterOneOnTimeRepayment, usdcUnits } from '../lib/pitch/cover'
 import { protocolSteps } from '../lib/pitch/protocol'
@@ -142,24 +142,22 @@ test('the diagram has six cards and closes as a loop', () => {
 })
 
 test('the pool is families covering families, with no company in the middle', () => {
-  assert.deepEqual(poolFamilies.map((family) => family.name), ['Familia Rosa', 'Familia Pérez', 'Familia Dani'])
-  assert.equal(poolFamilies[0].role, 'Buys cover')
-  assert.match(poolFamilies[0].detail, /score/i)
-  assert.equal(poolFamilies[1].role, 'Deposits USDC')
-  assert.match(poolFamilies[1].detail, /premiums/i)
-  assert.equal(poolFamilies[2].role, 'Both')
-  assert.match(poolStore.detail, /collateral/)
-  assert.deepEqual(poolFlows.map((flow) => flow.label), ['Premium', 'Premium', 'Earnings', 'If unpaid'])
-  assert.deepEqual(poolFair.map((item) => item.text), [
-    'Score sets the fee',
-    'On time +20, fee drops',
-    'Share grows when they pay',
-  ])
-  assert.match(poolCaption, /No insurer in the middle/)
-  assert.match(pitchNotes[6].script, /Rosa/)
-  assert.match(pitchNotes[6].script, /Pérez/)
-  assert.match(pitchNotes[6].script, /Dani/)
+  assert.equal(poolAvatars.length, 6)
+  assert.deepEqual(poolAvatars.map((family) => family.name).slice(0, 3), ['Familia Rosa', 'Familia Pérez', 'Familia Luz'])
+  assert.match(poolRingLabel, /same group chat/)
+  assert.match(poolPool.detail, /no company/i)
+  assert.match(poolClaim.detail, /collateral/)
+  assert.match(poolReturn, /deposited/)
+  assert.deepEqual(poolSteps.map((step) => step.n), [1, 2, 3, 4, 5])
+  assert.match(poolSteps[1].detail, /score/)
+  assert.match(poolSteps[4].detail, /\+20/)
+  assert.equal(poolBenefits.length, 4)
+  assert.match(poolBenefits.map((item) => item.text).join(' '), /Aligned incentives/)
+  assert.match(pitchNotes[6].script, /group chat/)
+  assert.match(pitchNotes[6].script, /collateral/)
+  assert.match(pitchNotes[6].script, /deposited/)
   assert.equal(pitchNotes[6].script.toLowerCase().includes('compañ'), false)
+  assert.equal(pitchNotes[6].title, 'Families insure each other and earn from it')
 })
 
 test('the target mix is 100 percent and live assets split by the HBAR price', () => {

@@ -9,6 +9,9 @@ import { checkoutPortfolioAbi } from '../portfolio'
 
 export const HOUSEHOLD = '0x99454470b56B3d17eC5386cd0eD71822e516C584'
 export const LUCHO = '0xe2e75fF834e4a93A50452e4fa6531fe050aB73Eb'
+/** AgentCover pool on Sepolia. Premiums from Covered land here. */
+export const COMMUNITY_POOL = '0xD1B7Cf8D6fBfd42E25A9C413D62a110EafBcCEAd'
+export const communityPoolUrl = `https://sepolia.etherscan.io/address/${COMMUNITY_POOL}`
 
 const storefronts = mockMerchants.filter((merchant) => merchant.id === 'lacocina' || merchant.id === 'diapershop')
 
@@ -141,6 +144,7 @@ export type DemoStep = {
   timestamp: number | null
   tone: 'ok' | 'bad'
   order: number
+  href: string | null
 }
 
 export type DemoOrder = {
@@ -256,18 +260,32 @@ export function plainRevert(message: string): { title: string; detail: string } 
   return { title: 'Policy blocked', detail: 'The policy rejected this payment.' }
 }
 
-/** USDC from base units, keeping a third decimal when two decimals would hide it. */
+/** USDC from base units. Amounts under one cent keep enough decimals to stay visible. */
 export function formatDemoUsdc(amount: bigint): string {
   const sign = amount < 0n ? '-' : ''
   const value = amount < 0n ? -amount : amount
   const whole = value / 1_000000n
   const frac = value % 1_000000n
+  if (whole === 0n && frac > 0n && frac < 10_000n) {
+    if (frac >= 100n) {
+      const places = (frac / 100n).toString().padStart(4, '0')
+      return `${sign}$${whole.toString()}.${places}`
+    }
+    return `${sign}$${whole.toString()}.${frac.toString().padStart(6, '0')}`
+  }
   if (frac % 10_000n === 0n) {
     const cents = (frac / 10_000n).toString().padStart(2, '0')
     return `${sign}$${whole.toString()}.${cents}`
   }
   const milli = (frac / 1_000n).toString().padStart(3, '0')
   return `${sign}$${whole.toString()}.${milli}`
+}
+
+function coveredDetail(covered: DemoEvent, live: LiveSnap): string {
+  const premium = formatDemoUsdc(argBig(covered, 'premium'))
+  const tab = formatDemoUsdc(argBig(covered, 'amount'))
+  const balance = live.shareAssets === null ? '' : ` Community pool: ${formatDemoUsdc(live.shareAssets)}.`
+  return `Premium ${premium} paid into the community pool (AgentCover). Tab of ${tab} insured.${balance}`
 }
 
 export function formatShare(assets: bigint, shares: bigint): string {
@@ -407,6 +425,7 @@ export function buildStory(events: DemoEvent[], live: LiveSnap = emptySnap): { s
       amount: string | null,
       tone: 'ok' | 'bad',
       party: string | null = null,
+      href: string | null = null,
     ) => {
       steps.push({
         id: `${hash}:${kind}:${steps.length}`,
@@ -420,6 +439,7 @@ export function buildStory(events: DemoEvent[], live: LiveSnap = emptySnap): { s
         timestamp: when,
         tone,
         order: steps.length,
+        href,
       })
     }
 
@@ -452,10 +472,11 @@ export function buildStory(events: DemoEvent[], live: LiveSnap = emptySnap): { s
         push(
           'premium',
           'Insurance Policy',
-          `Premium paid ${formatDemoUsdc(argBig(covered, 'premium'))}. Cover ${formatDemoUsdc(argBig(covered, 'amount'))}.`,
+          coveredDetail(covered, live),
           formatDemoUsdc(argBig(covered, 'premium')),
           'ok',
           'AgentCover',
+          communityPoolUrl,
         )
       }
       if (opened || loanId > 0n) {
@@ -479,10 +500,11 @@ export function buildStory(events: DemoEvent[], live: LiveSnap = emptySnap): { s
       push(
         'premium',
         'Insurance Policy',
-        `Premium paid ${formatDemoUsdc(argBig(covered, 'premium'))}. Cover ${formatDemoUsdc(argBig(covered, 'amount'))}.`,
+        coveredDetail(covered, live),
         formatDemoUsdc(argBig(covered, 'premium')),
         'ok',
         'AgentCover',
+        communityPoolUrl,
       )
     }
 
