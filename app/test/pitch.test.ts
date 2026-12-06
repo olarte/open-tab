@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { diagramArrowOn, diagramNodes, insureNodes, insureSides } from '../lib/pitch/diagram'
+import { diagramArrowOn, diagramNodes } from '../lib/pitch/diagram'
+import { poolArrows, poolCaption, poolCollateral, poolNodes, poolPayout, poolTitle } from '../lib/pitch/pool'
 import { actualSplit, targetPortfolio } from '../lib/pitch/portfolio'
 import { formatBps, premiumBps, quotePolicy, scoreAfterOneOnTimeRepayment, usdcUnits } from '../lib/pitch/cover'
 import { protocolSteps } from '../lib/pitch/protocol'
@@ -140,19 +141,28 @@ test('the diagram has six cards and closes as a loop', () => {
   assert.equal(diagramArrowOn(1, 6, true), true)
 })
 
-test('the insurance cycle is two sides around the pool', () => {
-  assert.deepEqual(insureNodes.map((node) => node.beat), [1, 2, 3, 4])
-  assert.deepEqual(insureSides.map((side) => side.label), ['Families who need cover', 'Families who insure'])
-  assert.deepEqual(insureSides[0].beats, [1, 4])
-  assert.deepEqual(insureSides[1].beats, [2, 3])
-  assert.match(insureNodes[0].title, /💯/)
-  assert.match(insureNodes[0].detail, /0–1000/)
-  assert.match(insureNodes[1].title, /💵/)
-  assert.match(insureNodes[1].detail, /Share grows/)
-  assert.match(insureNodes[2].title, /🛟/)
-  assert.match(insureNodes[2].detail, /collateral/)
-  assert.match(insureNodes[3].title, /✅/)
-  assert.match(insureNodes[3].title, /\+20/)
+test('the pool is a Fronte investment, not a circle of friends', () => {
+  assert.equal(poolTitle, 'Families insure each other and earn from it')
+  assert.equal(poolNodes.families.title, 'Families with a tab')
+  assert.match(poolNodes.families.detail, /premium/)
+  assert.equal(poolNodes.pool.detail, 'USDC, onchain.')
+  assert.match(poolNodes.investors.title, /Fronte/)
+  assert.match(poolNodes.investors.detail, /Deposit USDC/)
+  assert.equal(poolArrows.premium, 'premium')
+  assert.equal(poolArrows.earnings, 'earnings')
+  assert.match(poolPayout, /unpaid/)
+  assert.match(poolCollateral, /collateral/)
+  assert.match(poolCaption, /not an insurance company/)
+  const script = pitchNotes[6].script
+  assert.match(script, /Fronte/)
+  assert.match(script, /premium/)
+  assert.match(script, /collateral/)
+  assert.equal(script.toLowerCase().includes('group chat'), false)
+  assert.equal(script.toLowerCase().includes('know each other'), false)
+  assert.equal(script.toLowerCase().includes('family trust'), false)
+  assert.equal(script.toLowerCase().includes('friend'), false)
+  assert.equal(script.toLowerCase().includes('compañ'), false)
+  assert.equal(pitchNotes[6].title, poolTitle)
 })
 
 test('the target mix is 100 percent and live assets split by the HBAR price', () => {

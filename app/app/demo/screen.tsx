@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { zeroAddress } from 'viem'
 import { mockMerchants } from '@/lib/catalog'
 import { config, formatUsdc, txUrl } from '@/lib/config'
@@ -269,9 +269,16 @@ export function DemoScreen({ focus = 'full' }: { focus?: 'full' | 'agent' } = {}
                       {step.amount ? <p className="num text-heading-20">{step.amount}</p> : null}
                     </div>
                     <p className="mt-1 text-copy-14 text-gray-900">{step.detail}</p>
-                    <a className="mt-2 inline-flex min-h-11 items-center text-label-14 text-blue-900" href={txUrl(step.txHash)} target="_blank" rel="noreferrer">
-                      View transaction
-                    </a>
+                    <div className="mt-2 flex flex-wrap gap-x-4">
+                      <a className="inline-flex min-h-11 items-center text-label-14 text-blue-900" href={txUrl(step.txHash)} target="_blank" rel="noreferrer">
+                        {step.href ? shortHash(step.txHash) : 'View transaction'}
+                      </a>
+                      {step.href ? (
+                        <a className="inline-flex min-h-11 items-center text-label-14 text-blue-900" href={step.href} target="_blank" rel="noreferrer">
+                          Community pool
+                        </a>
+                      ) : null}
+                    </div>
                   </div>
                 </article>
               ))}
@@ -376,18 +383,34 @@ function ChainScanner({ steps }: { steps: DemoStep[] }) {
         </thead>
         <tbody>
           {steps.map((step) => (
-            <tr key={step.id} className="border-b border-gray-300 align-middle">
-              <td className="py-2 pr-3"><Badge tone={badgeTone(step)}>{scannerBadge(step.kind)}</Badge></td>
-              <td className="py-2 pr-3">
-                <a className="num text-label-13 text-blue-900" href={txUrl(step.txHash)} target="_blank" rel="noreferrer">
-                  {shortHash(step.txHash)}
-                </a>
-              </td>
-              <td className="py-2 pr-3 text-copy-13">{step.party ?? '—'}</td>
-              <td className="num py-2 pr-3 text-copy-13">{step.amount ?? '—'}</td>
-              <td className="num py-2 pr-3 text-copy-13">{step.blockNumber > 0n ? step.blockNumber.toString() : '—'}</td>
-              <td className="py-2 text-copy-13 text-gray-900">{relativeAge(step.timestamp, now)}</td>
-            </tr>
+            <Fragment key={step.id}>
+              <tr className="border-b border-gray-300 align-middle">
+                <td className="py-2 pr-3"><Badge tone={badgeTone(step)}>{scannerBadge(step.kind)}</Badge></td>
+                <td className="py-2 pr-3">
+                  <a className="num text-label-13 text-blue-900" href={txUrl(step.txHash)} target="_blank" rel="noreferrer">
+                    {shortHash(step.txHash)}
+                  </a>
+                </td>
+                <td className="py-2 pr-3 text-copy-13">
+                  {step.href ? (
+                    <a className="text-blue-900" href={step.href} target="_blank" rel="noreferrer">{step.party ?? 'Community pool'}</a>
+                  ) : (step.party ?? '—')}
+                </td>
+                <td className="num py-2 pr-3 text-copy-13">{step.amount ?? '—'}</td>
+                <td className="num py-2 pr-3 text-copy-13">{step.blockNumber > 0n ? step.blockNumber.toString() : '—'}</td>
+                <td className="py-2 text-copy-13 text-gray-900">{relativeAge(step.timestamp, now)}</td>
+              </tr>
+              {step.href ? (
+                <tr className="border-b border-gray-300">
+                  <td colSpan={6} className="pb-3 text-copy-13 text-gray-900">
+                    {step.detail}{' '}
+                    <a className="num text-blue-900" href={txUrl(step.txHash)} target="_blank" rel="noreferrer">{shortHash(step.txHash)}</a>
+                    {' · '}
+                    <a className="text-blue-900" href={step.href} target="_blank" rel="noreferrer">Community pool</a>
+                  </td>
+                </tr>
+              ) : null}
+            </Fragment>
           ))}
         </tbody>
       </table>

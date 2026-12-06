@@ -37,13 +37,13 @@ Click once per box.
 
 When money runs short, Lucho puts it on the tab. The store is paid right away, the tab is insured, and when the family pays back, his score goes up. The change from every purchase goes into savings.
 
-## 7. Families insure each other — 1:40–2:00
+## 7. Families insure each other and earn from it — 1:40–2:00
 
-Click once for each concept.
+The slide is already complete. Do not click through it.
 
-Families pool savings in one jar, cover each other's tabs, and earn the fees. Score runs from 0 to 1000. Under 250, no cover. Low score: 2 percent and a small limit. 800 and up: 0.25 percent and a bigger limit. Pay on time, the score rises, the fee can fall, and the next tab can be bigger.
+Families who open a tab pay a small premium into one community pool. Their score sets the fee, and paying on time brings it down. Anyone on Fronte can invest in that pool and earn the premiums. The pool pays the store only if a tab goes unpaid, and only after the agent's own collateral.
 
-The calculator uses the contract. Fee: 25 bps at 800 and above, 50 at 600, 100 at 400, 200 at 250, and 0 below 250. Max cover is the credit limit times the score, divided by 1000. Premium is the tab times that rate, divided by 10000, with a 1-unit floor when the rate is not zero. If the tab does not fit, the charged premium is zero. A passing premium is added to the pool. One on-time repayment adds 20, that part stops at 200, and the score stops at 1000. The step chart is an example.
+Off the slide, if asked about the fee: 25 bps at 800 and above, 50 at 600, 100 at 400, 200 at 250, and 0 below 250. Max cover is the credit limit times the score, divided by 1000. Premium is the tab times that rate, divided by 10000, with a 1-unit floor when the rate is not zero. If the tab does not fit, the charged premium is zero. A passing premium is added to the pool. One on-time repayment adds 20, that part stops at 200, and the score stops at 1000.
 
 Off the slide, if asked: CasaOlarte is the household on stage. Reyes, Navarro, Duarte, and Salas are other examples. Registered smart accounts deposit USDC, receive shares, and can withdraw what is not locked. setHousehold lets an account in. setAgentAccounts links the household and the vault. The pool holds assets and shares. Premiums are added to assets, so the share value rises. Open cover cannot be withdrawn. The score uses payments, on-time repayment, funding, collateral, and AUM. The premium is 0.25%–2%. A score of 800 or more is 0.25%. Below 250 is uninsurable. Max cover is the credit limit times the score, divided by 1000. Lucho, lucho.casaolarte.opentab.eth, posts his own collateral with depositCollateral, and that is slashed before the pool. quote prices the cover. drawForAgent opens one tab inside the credit limit. payAsAgentWithItem checks the policy and pays the merchant, charlies.opentab.eth, instantly. quoteChange and depositChange send the round-up to RoundUpVault. Credit.repay, then releaseCoverage, raises the score. settleDefault slashes the agent's collateral first. The pool pays only the rest.
 
