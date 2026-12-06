@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { diagramArrowOn, diagramNodes } from '../lib/pitch/diagram'
-import { poolAvatars, poolBenefits, poolClaim, poolPool, poolReturn, poolRingLabel, poolSteps } from '../lib/pitch/pool'
+import { poolArrows, poolCaption, poolCollateral, poolNodes, poolPayout, poolTitle } from '../lib/pitch/pool'
 import { actualSplit, targetPortfolio } from '../lib/pitch/portfolio'
 import { formatBps, premiumBps, quotePolicy, scoreAfterOneOnTimeRepayment, usdcUnits } from '../lib/pitch/cover'
 import { protocolSteps } from '../lib/pitch/protocol'
@@ -141,23 +141,28 @@ test('the diagram has six cards and closes as a loop', () => {
   assert.equal(diagramArrowOn(1, 6, true), true)
 })
 
-test('the pool is families covering families, with no company in the middle', () => {
-  assert.equal(poolAvatars.length, 6)
-  assert.deepEqual(poolAvatars.map((family) => family.name).slice(0, 3), ['Familia Rosa', 'Familia Pérez', 'Familia Luz'])
-  assert.match(poolRingLabel, /same group chat/)
-  assert.match(poolPool.detail, /no company/i)
-  assert.match(poolClaim.detail, /collateral/)
-  assert.match(poolReturn, /deposited/)
-  assert.deepEqual(poolSteps.map((step) => step.n), [1, 2, 3, 4, 5])
-  assert.match(poolSteps[1].detail, /score/)
-  assert.match(poolSteps[4].detail, /\+20/)
-  assert.equal(poolBenefits.length, 4)
-  assert.match(poolBenefits.map((item) => item.text).join(' '), /Aligned incentives/)
-  assert.match(pitchNotes[6].script, /group chat/)
-  assert.match(pitchNotes[6].script, /collateral/)
-  assert.match(pitchNotes[6].script, /deposited/)
-  assert.equal(pitchNotes[6].script.toLowerCase().includes('compañ'), false)
-  assert.equal(pitchNotes[6].title, 'Families insure each other and earn from it')
+test('the pool is a Fronte investment, not a circle of friends', () => {
+  assert.equal(poolTitle, 'Families insure each other and earn from it')
+  assert.equal(poolNodes.families.title, 'Families with a tab')
+  assert.match(poolNodes.families.detail, /premium/)
+  assert.equal(poolNodes.pool.detail, 'USDC, onchain.')
+  assert.match(poolNodes.investors.title, /Fronte/)
+  assert.match(poolNodes.investors.detail, /Deposit USDC/)
+  assert.equal(poolArrows.premium, 'premium')
+  assert.equal(poolArrows.earnings, 'earnings')
+  assert.match(poolPayout, /unpaid/)
+  assert.match(poolCollateral, /collateral/)
+  assert.match(poolCaption, /not an insurance company/)
+  const script = pitchNotes[6].script
+  assert.match(script, /Fronte/)
+  assert.match(script, /premium/)
+  assert.match(script, /collateral/)
+  assert.equal(script.toLowerCase().includes('group chat'), false)
+  assert.equal(script.toLowerCase().includes('know each other'), false)
+  assert.equal(script.toLowerCase().includes('family trust'), false)
+  assert.equal(script.toLowerCase().includes('friend'), false)
+  assert.equal(script.toLowerCase().includes('compañ'), false)
+  assert.equal(pitchNotes[6].title, poolTitle)
 })
 
 test('the target mix is 100 percent and live assets split by the HBAR price', () => {
