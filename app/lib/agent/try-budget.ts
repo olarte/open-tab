@@ -4,7 +4,7 @@ export const TRY_MESSAGE_LIMIT = 10
 export const TRY_MAX_CHARS = 500
 export const TRY_DAILY_ACTIONS = 3
 
-export const TRY_SENDERS = ['Ze', 'Mom', 'Dad', 'Susi'] as const
+export const TRY_SENDERS = ['Dani', 'Mom', 'Dad', 'Susi'] as const
 
 export const TRY_BUDGET_NOTE =
   'The public demo budget for today is used up. You may still answer questions. Do not call a tool that sends a transaction. Tell the family the demo budget is used up and that no new transaction was sent.'
@@ -13,7 +13,7 @@ export type DayCount = { day: string; used: number }
 
 export function trySender(value: unknown): string {
   if (typeof value === 'string' && (TRY_SENDERS as readonly string[]).includes(value)) return value
-  return 'Ze'
+  return 'Dani'
 }
 
 export function usedOnDay(current: unknown, day: string): number {

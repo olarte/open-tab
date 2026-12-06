@@ -42,7 +42,8 @@ export async function POST(request: Request) {
     const turn = await runLucho({
       channel: 'web',
       householdId: 'casaolarte',
-      sender: 'family',
+      sender: 'Dani',
+      senderName: 'Dani',
       text: latest.text,
       history: thread.slice(0, -1),
       abortSignal: request.signal,

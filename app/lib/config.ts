@@ -40,7 +40,7 @@ export const config = {
     mockUsdc: '0x240b0316df57887dbbe58b586508b19e633a14aa' as `0x${string}`,
   },
   
-  // Bloxchain factory. The BasicAccount below is the earlier Ze household, kept for old receipts.
+  // Bloxchain factory. The BasicAccount below is the earlier household account, kept for old receipts.
   bloxchain: {
     basicFactory: '0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8' as `0x${string}`,
     basicAccount: (process.env.NEXT_PUBLIC_BASIC_ACCOUNT_ADDRESS || v3.basicAccount) as `0x${string}`,

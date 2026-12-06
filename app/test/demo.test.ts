@@ -257,7 +257,7 @@ test('put it on the tab uses open_tab, and cash does not', () => {
     channel: 'whatsapp',
     mode: 'reply',
     familySummary: '',
-    sender: 'Ze',
+    sender: 'Dani',
     userText: 'Buy diapers and put it on the tab',
   })
   assert.match(prompt, /Call open_tab/)
