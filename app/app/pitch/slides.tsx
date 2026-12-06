@@ -75,8 +75,18 @@ export function TitleSlide() {
       <h1 className="max-w-5xl text-balance text-[clamp(40px,5vw,68px)] font-semibold leading-[0.98] tracking-[-0.045em]">
         Agentic buy-now-pay-later
       </h1>
-      <p className="mt-6 text-[clamp(18px,2vw,28px)] font-medium tracking-[-0.02em] text-gray-900">
-        Open Tab 🚰 · ETHGlobal Agentic Markets
+      <p className="mt-6 flex items-center justify-center gap-[0.35em] text-[clamp(18px,2vw,28px)] font-medium tracking-[-0.02em] text-gray-900">
+        <span
+          aria-hidden
+          className="inline-block leading-none"
+          style={{
+            fontFamily: "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif",
+            fontSize: 'clamp(64px, 6.4vw, 96px)',
+          }}
+        >
+          🚰
+        </span>
+        <span>Open Tab · ETHGlobal Agentic Markets</span>
       </p>
     </Frame>
   )
