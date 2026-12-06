@@ -5,8 +5,6 @@ import { type ReactNode } from 'react'
 import { Badge } from '@/components/ui'
 import { Diagram } from './diagram'
 import { ProtocolDiagram } from './protocol'
-import { DIAGRAM_BEATS } from '@/lib/pitch/nav'
-
 const features = [
   'US money-in',
   'Colombia money-in and money-out',
@@ -365,26 +363,21 @@ export function MerchantSlide() {
   )
 }
 
-export function TabSlide({ beat }: { beat: number }) {
+export function TabSlide() {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto px-4 py-5 pb-20 md:px-8 md:py-4">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-        <h1 className="text-[clamp(26px,3vw,36px)] font-semibold tracking-[-0.03em]">How a tab works</h1>
-        <p className="text-label-14 text-gray-900">
-          {beat >= DIAGRAM_BEATS ? 'Next, who insures it.' : beat === 0 ? 'Click to build it.' : `${beat} of ${DIAGRAM_BEATS}`}
-        </p>
-      </div>
+      <h1 className="text-[clamp(26px,3vw,36px)] font-semibold tracking-[-0.03em]">How a tab works</h1>
       <div className="py-4 lg:flex lg:min-h-0 lg:flex-1 lg:items-center">
-        <Diagram beat={beat} />
+        <Diagram />
       </div>
     </div>
   )
 }
 
-export function InsureSlide({ beat }: { beat: number }) {
+export function InsureSlide() {
   return (
     <div className="pitch-protocol flex h-full min-h-0 w-full flex-col overflow-y-auto bg-[#fafafa] text-[#171717]" style={{ opacity: 1, filter: 'none', transform: 'none' }}>
-      <ProtocolDiagram beat={beat} />
+      <ProtocolDiagram />
     </div>
   )
 }

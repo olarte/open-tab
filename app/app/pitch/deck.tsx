@@ -33,7 +33,7 @@ const slides = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const
 export function Deck() {
   const [ready, setReady] = useState(false)
   const [notes, setNotes] = useState(false)
-  const [state, setState] = useState<PitchState>({ slide: 1, beat: 0 })
+  const [state, setState] = useState<PitchState>({ slide: 1 })
   const origin = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export function Deck() {
       const slide = slideFromHash(window.location.hash) ?? 1
       const params = new URLSearchParams(window.location.search)
       setNotes(params.get('notes') === '1')
-      setState({ slide, beat: 0 })
+      setState({ slide })
       setReady(true)
     })
     return () => window.cancelAnimationFrame(frame)
@@ -59,7 +59,7 @@ export function Deck() {
     function onHash() {
       const slide = slideFromHash(window.location.hash)
       if (!slide) return
-      setState((current) => (current.slide === slide ? current : { slide, beat: 0 }))
+      setState((current) => (current.slide === slide ? current : { slide }))
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
@@ -94,14 +94,12 @@ export function Deck() {
   }
 
   const slide = ready ? state.slide : 1
-  const beat = ready ? state.beat : 0
   const demo = slide === 8
 
   return (
     <div
       className={`relative flex min-h-0 flex-1 flex-col bg-background-200 text-gray-1000 ${demo ? '' : 'cursor-pointer select-none'}`}
       data-slide={slide}
-      data-beat={beat}
       data-notes={notes ? 'open' : 'closed'}
       onPointerDown={(event) => {
         const blocked = event.target instanceof Element && event.target.closest('[data-pitch-control], input, textarea, select, a, button')
@@ -139,14 +137,14 @@ export function Deck() {
       </div>
       <div className="flex min-h-0 flex-1 flex-col">
         {demo ? <DemoScreen focus="agent" /> : (
-          <div key={slide === 7 ? 'insure' : `${slide}-${beat === 0 ? 'open' : 'built'}`} className={`${slide === 7 ? 'pitch-fade' : 'pitch-in'} flex min-h-0 flex-1 flex-col`}>
+          <div key={slide} className={`${slide === 7 ? 'pitch-fade' : 'pitch-in'} flex min-h-0 flex-1 flex-col`}>
             {slide === 1 ? <TitleSlide /> : null}
             {slide === 2 ? <FiadoSlide /> : null}
             {slide === 3 ? <FronteSlide /> : null}
             {slide === 4 ? <LuchoSlide /> : null}
             {slide === 5 ? <MerchantSlide /> : null}
-            {slide === 6 ? <TabSlide beat={beat} /> : null}
-            {slide === 7 ? <InsureSlide beat={beat} /> : null}
+            {slide === 6 ? <TabSlide /> : null}
+            {slide === 7 ? <InsureSlide /> : null}
             {slide === 9 ? <HederaSlide /> : null}
             {slide === 10 ? <CloseSlide /> : null}
           </div>

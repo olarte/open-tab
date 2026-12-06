@@ -5,7 +5,7 @@ export type DiagramNode = {
   detail: string
 }
 
-/** One node per click. The last click closes the loop. */
+/** The six steps of a tab, shown together. The last step closes the loop. */
 export const diagramNodes: DiagramNode[] = [
   {
     beat: 1,
@@ -45,7 +45,7 @@ export const diagramNodes: DiagramNode[] = [
   },
 ]
 
-/** An arrow shows with the card it points at. The arrow from 6 back to 1 waits for the last click. */
+/** Every arrow is on once the diagram is showing, including the arrow from 6 back to 1. */
 export function diagramArrowOn(toBeat: number, beat: number, closing: boolean): boolean {
   if (closing) return beat >= diagramNodes.length
   return beat >= toBeat

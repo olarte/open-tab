@@ -12,8 +12,6 @@ import {
   scoreAfterOneOnTimeRepayment,
   usdcUnits,
 } from '@/lib/pitch/cover'
-import { INSURE_BEATS } from '@/lib/pitch/nav'
-
 function Mark({ n }: { n: number }) {
   return (
     <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#171717] text-[13px] font-semibold text-white">
@@ -44,12 +42,9 @@ function Jar() {
   )
 }
 
-function Card({ n, title, on, children }: { n: number; title: string; on: boolean; children: ReactNode }) {
+function Card({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
-    <section
-      className={`rounded-xl border-2 border-[#171717] bg-white px-3 py-2 text-[#171717] ${on ? '' : 'invisible'}`}
-      aria-hidden={on ? undefined : true}
-    >
+    <section className="rounded-xl border-2 border-[#171717] bg-white px-3 py-2 text-[#171717]">
       <h2 className="flex items-center gap-2 text-[16px] font-semibold leading-tight tracking-[-0.02em]">
         <Mark n={n} />
         {title}
@@ -186,9 +181,8 @@ function Out({ k, v }: { k: string; v: string }) {
   )
 }
 
-export function ProtocolDiagram({ beat }: { beat: number }) {
+export function ProtocolDiagram() {
   const [live, setLive] = useState<string | null>(null)
-  const hint = beat <= 0 ? 'Click to build it.' : beat >= INSURE_BEATS ? 'Next, the live demo.' : `${beat} of ${INSURE_BEATS}`
 
   useEffect(() => {
     const cover = config.contracts.agentCover
@@ -216,12 +210,9 @@ export function ProtocolDiagram({ beat }: { beat: number }) {
 
   return (
     <div className="pitch-protocol flex min-h-0 flex-1 flex-col justify-center px-4 py-3 pb-16 text-[#171717] md:px-6" style={{ opacity: 1, filter: 'none', transform: 'none' }}>
-      <div className="flex items-baseline justify-between gap-4">
-        <h1 className="text-[clamp(26px,2.8vw,36px)] font-semibold leading-none tracking-[-0.03em]">Families insure each other</h1>
-        <p className="shrink-0 text-[14px] font-medium">{hint}</p>
-      </div>
+      <h1 className="text-[clamp(26px,2.8vw,36px)] font-semibold leading-none tracking-[-0.03em]">Families insure each other</h1>
       <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1.15fr)]">
-        <Card n={1} title="Peer-to-peer insurance" on={beat >= 1}>
+        <Card n={1} title="Peer-to-peer insurance">
           <p>Families pool savings into one jar. It covers their agents&apos; tabs, and families earn the tab fees.</p>
           <div className="mt-2 flex gap-1">
             <Person />
@@ -232,13 +223,13 @@ export function ProtocolDiagram({ beat }: { beat: number }) {
         <div className="flex h-full flex-col items-center justify-center">
           <Jar />
         </div>
-        <Card n={2} title="Every agent has a score" on={beat >= 2}>
+        <Card n={2} title="Every agent has a score">
           <p>0–1000, from payments, on-time repayment, funding, and savings. It sets the fee, 0.25–2%, and the cover.</p>
           <Gauge />
           <p className="mt-1 text-[13px] font-medium leading-tight">Below 250, not insurable. Cover is the credit limit × score / 1000.</p>
         </Card>
         <div className="lg:col-span-2">
-          <Card n={3} title="Every paid tab raises the score" on={beat >= 3}>
+          <Card n={3} title="Every paid tab raises the score">
             <p>Pay on time, the score goes up, the fee gets cheaper, and the next tab can be bigger.</p>
             <StepChart />
           </Card>

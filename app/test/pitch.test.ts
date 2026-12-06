@@ -4,13 +4,13 @@ import { diagramArrowOn, diagramNodes } from '../lib/pitch/diagram'
 import { actualSplit, targetPortfolio } from '../lib/pitch/portfolio'
 import { formatBps, premiumBps, quotePolicy, scoreAfterOneOnTimeRepayment, usdcUnits } from '../lib/pitch/cover'
 import { protocolSteps } from '../lib/pitch/protocol'
-import { DIAGRAM_BEATS, DIAGRAM_SLIDE, INSURE_BEATS, advancePitch, inputFromKey, slideFromHash, SLIDE_COUNT, type PitchState } from '../lib/pitch/nav'
+import { DIAGRAM_BEATS, DIAGRAM_SLIDE, INSURE_SLIDE, advancePitch, inputFromKey, slideFromHash, SLIDE_COUNT, type PitchState } from '../lib/pitch/nav'
 import { scoreFromCounts } from '../lib/agent/score'
 import { noteSeconds, notesTotalSeconds, pitchNotes } from '../lib/pitch/script'
 import { balancesFromAccount } from '../lib/hedera/units'
 import { liveLabel } from '../components/live'
 
-const start: PitchState = { slide: 1, beat: 0 }
+const start: PitchState = { slide: 1 }
 
 test('the live mark counts seconds since the last successful update', () => {
   assert.equal(liveLabel(1_000, 1_000), 'live · updated 0s ago')
@@ -43,43 +43,19 @@ test('arrow right, space, and arrow left map to next and back', () => {
   assert.equal(inputFromKey('Enter'), null)
 })
 
-test('next walks the slides, and the tab diagram builds one beat per click', () => {
+test('next and back move one whole slide, including the tab and insurance slides', () => {
   let state = start
-  for (let slide = 2; slide <= DIAGRAM_SLIDE; slide += 1) {
+  for (let slide = 2; slide <= SLIDE_COUNT; slide += 1) {
     state = advancePitch(state, 'next')
-    assert.equal(state.slide, slide)
-    assert.equal(state.beat, 0)
+    assert.deepEqual(state, { slide })
   }
-  for (let beat = 1; beat <= DIAGRAM_BEATS; beat += 1) {
-    state = advancePitch(state, 'next')
-    assert.equal(state.slide, DIAGRAM_SLIDE)
-    assert.equal(state.beat, beat)
-  }
-  assert.deepEqual(advancePitch(state, 'next'), { slide: DIAGRAM_SLIDE + 1, beat: 0 })
-  assert.deepEqual(advancePitch({ slide: SLIDE_COUNT, beat: 0 }, 'next'), { slide: SLIDE_COUNT, beat: 0 })
-})
-
-test('back steps the diagram down, and leaving the next slide returns to the finished diagram', () => {
+  assert.deepEqual(advancePitch({ slide: SLIDE_COUNT }, 'next'), { slide: SLIDE_COUNT })
+  assert.deepEqual(advancePitch({ slide: DIAGRAM_SLIDE }, 'next'), { slide: INSURE_SLIDE })
+  assert.deepEqual(advancePitch({ slide: INSURE_SLIDE }, 'next'), { slide: 8 })
   assert.deepEqual(advancePitch(start, 'back'), start)
-  const built = advancePitch({ slide: 7, beat: 0 }, 'back')
-  assert.deepEqual(built, { slide: DIAGRAM_SLIDE, beat: DIAGRAM_BEATS })
-  const undone = advancePitch(built, 'back')
-  assert.deepEqual(undone, { slide: DIAGRAM_SLIDE, beat: DIAGRAM_BEATS - 1 })
-  assert.deepEqual(advancePitch({ slide: DIAGRAM_SLIDE, beat: 0 }, 'back'), { slide: 5, beat: 0 })
-  assert.deepEqual(advancePitch({ slide: 8, beat: 0 }, 'back'), { slide: 7, beat: INSURE_BEATS })
-})
-
-test('the insurance slide builds one concept per click', () => {
-  let state: PitchState = { slide: 7, beat: 0 }
-  for (let beat = 1; beat <= INSURE_BEATS; beat += 1) {
-    state = advancePitch(state, 'next')
-    assert.deepEqual(state, { slide: 7, beat })
-  }
-  assert.deepEqual(advancePitch(state, 'next'), { slide: 8, beat: 0 })
-  assert.deepEqual(advancePitch({ slide: 7, beat: 1 }, 'back'), { slide: 7, beat: 0 })
-  assert.deepEqual(advancePitch({ slide: 7, beat: 0 }, 'back'), { slide: 6, beat: DIAGRAM_BEATS })
-  assert.deepEqual(advancePitch({ slide: 7, beat: 2 }, 7), { slide: 7, beat: 2 })
-  assert.deepEqual(advancePitch({ slide: 5, beat: 0 }, 7), { slide: 7, beat: 0 })
+  assert.deepEqual(advancePitch({ slide: INSURE_SLIDE }, 'back'), { slide: DIAGRAM_SLIDE })
+  assert.deepEqual(advancePitch({ slide: DIAGRAM_SLIDE }, 'back'), { slide: 5 })
+  assert.deepEqual(advancePitch({ slide: 8 }, 'back'), { slide: INSURE_SLIDE })
 })
 
 test('the policy quote uses the AgentCover rate, cover, and premium rules', () => {
@@ -144,14 +120,15 @@ test('the policy quote uses the AgentCover rate, cover, and premium rules', () =
   assert.equal(still.total, capped.total)
 })
 
-test('number keys jump, and the same number does not reset the diagram', () => {
-  assert.deepEqual(advancePitch({ slide: DIAGRAM_SLIDE, beat: 4 }, 1), { slide: 1, beat: 0 })
-  assert.deepEqual(advancePitch(start, 10), { slide: 10, beat: 0 })
-  assert.deepEqual(advancePitch({ slide: DIAGRAM_SLIDE, beat: 4 }, DIAGRAM_SLIDE), { slide: DIAGRAM_SLIDE, beat: 4 })
-  assert.deepEqual(advancePitch({ slide: 10, beat: 0 }, DIAGRAM_SLIDE), { slide: DIAGRAM_SLIDE, beat: 0 })
+test('number keys jump, and the current slide stays put', () => {
+  assert.deepEqual(advancePitch({ slide: DIAGRAM_SLIDE }, 1), { slide: 1 })
+  assert.deepEqual(advancePitch(start, 10), { slide: 10 })
+  const diagram: PitchState = { slide: DIAGRAM_SLIDE }
+  assert.equal(advancePitch(diagram, DIAGRAM_SLIDE), diagram)
+  assert.deepEqual(advancePitch({ slide: 10 }, DIAGRAM_SLIDE), { slide: DIAGRAM_SLIDE })
 })
 
-test('the diagram has one box per click and closes as a loop', () => {
+test('the diagram has six cards and closes as a loop', () => {
   assert.equal(diagramNodes.length, DIAGRAM_BEATS)
   assert.deepEqual(diagramNodes.map((node) => node.beat), [1, 2, 3, 4, 5, 6])
   assert.match(diagramNodes[0].title, /Lucho asks/)

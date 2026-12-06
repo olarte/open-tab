@@ -1,8 +1,7 @@
 'use client'
 
 import { useLayoutEffect, useRef, useState } from 'react'
-import { diagramArrowOn, diagramNodes, type DiagramNode } from '@/lib/pitch/diagram'
-import { DIAGRAM_BEATS } from '@/lib/pitch/nav'
+import { diagramNodes, type DiagramNode } from '@/lib/pitch/diagram'
 
 function Node({ item, on }: { item: DiagramNode; on: boolean }) {
   return (
@@ -90,10 +89,9 @@ function loopArrow(fromBox: DOMRect, toBox: DOMRect, origin: DOMRect): { line: s
   }
 }
 
-export function Diagram({ beat }: { beat: number }) {
+export function Diagram() {
   const frame = useRef<HTMLDivElement>(null)
   const [arrows, setArrows] = useState<ArrowPath[]>([])
-  const closed = beat >= DIAGRAM_BEATS
 
   useLayoutEffect(() => {
     function measure() {
@@ -106,14 +104,13 @@ export function Diagram({ beat }: { beat: number }) {
       const next: ArrowPath[] = []
       for (let index = 0; index < boxes.length; index += 1) {
         const to = (index + 1) % boxes.length
-        const closing = index === boxes.length - 1
         const drawn = loopArrow(boxes[index], boxes[to], origin)
         if (!drawn) continue
         next.push({
           key: `${index}-${to}`,
           line: drawn.line,
           head: drawn.head,
-          on: diagramArrowOn(diagramNodes[to].beat, beat, closing),
+          on: true,
         })
       }
       setArrows(next)
@@ -124,7 +121,7 @@ export function Diagram({ beat }: { beat: number }) {
     const observer = new ResizeObserver(measure)
     observer.observe(root)
     return () => observer.disconnect()
-  }, [beat])
+  }, [])
 
   return (
     <div className="w-full">
@@ -145,16 +142,16 @@ export function Diagram({ beat }: { beat: number }) {
               className="absolute w-[min(230px,26%)]"
               style={{ left: spot.left, top: spot.top, transform: 'translate(-50%, -50%)' }}
             >
-              <Node item={item} on={beat >= item.beat} />
+              <Node item={item} on />
             </div>
           )
         })}
       </div>
       <div className="flex flex-col gap-2 md:hidden">
         {diagramNodes.map((item) => (
-          <Node key={item.beat} item={item} on={beat >= item.beat} />
+          <Node key={item.beat} item={item} on />
         ))}
-        {closed ? <p className="text-center text-label-14 text-gray-900">Back to the start.</p> : null}
+        <p className="text-center text-label-14 text-gray-900">Back to the start.</p>
       </div>
     </div>
   )
