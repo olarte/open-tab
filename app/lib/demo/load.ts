@@ -186,6 +186,30 @@ export async function collectDemoLogs(
   return events
 }
 
+/** Fill missing log timestamps from the block header so the scanner can say "12s ago". */
+export async function stampEvents(sources: DemoSource[], events: DemoEvent[]): Promise<void> {
+  const missing = [...new Set(events.filter((event) => event.timestamp === null && event.blockNumber > 0n).map((event) => event.blockNumber))]
+  if (missing.length === 0) return
+  const times = new Map<bigint, number>()
+  try {
+    await firstSource(sources, async (source) => {
+      if (!source.getBlock) throw new Error('block timestamp unavailable')
+      for (const blockNumber of missing) {
+        if (times.has(blockNumber)) continue
+        const block = await source.getBlock(blockNumber)
+        times.set(blockNumber, Number(block.timestamp))
+      }
+    })
+  } catch {
+    return
+  }
+  for (const event of events) {
+    if (event.timestamp !== null) continue
+    const time = times.get(event.blockNumber)
+    if (time) event.timestamp = time
+  }
+}
+
 export async function collectReverts(
   sources: DemoSource[],
   query: {

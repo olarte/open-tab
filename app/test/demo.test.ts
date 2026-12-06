@@ -12,6 +12,9 @@ import {
   decodeDemoLog,
   formatDemoUsdc,
   matchStoreItem,
+  relativeAge,
+  shortHash,
+  underwritingSetEvent,
   type DemoEvent,
 } from '../lib/demo/story'
 import { checkoutPortfolioAbi } from '../lib/portfolio'
@@ -104,7 +107,9 @@ test('a tab purchase becomes policy, quote, premium, tab, payment, and round-up'
   assert.match(story.steps[1].detail, /622/)
   assert.match(story.steps[1].detail, /100 bps/)
   assert.match(story.steps[1].detail, /\$24\.00/)
-  assert.equal(story.steps[2].title, 'Premium paid into the household pool')
+  assert.equal(story.steps[2].title, 'Insurance Policy')
+  assert.match(story.steps[2].detail, /Cover \$1\.90/)
+  assert.equal(story.steps[2].party, 'AgentCover')
   assert.equal(story.orders[0].via, 'tab')
   assert.equal(story.orders[0].productId, 'small-meal')
   assert.equal(story.orders[0].store, 'La Cocina')
@@ -257,4 +262,27 @@ test('put it on the tab uses open_tab, and cash does not', () => {
   assert.match(prompt, /Call open_tab/)
   assert.match(prompt, /drawForAgent/)
   assert.match(prompt, /Do not call pay_merchant/)
+})
+
+test('a bound policy is an insurance row, and ages stay short', () => {
+  const bound = decodeDemoLog({
+    topics: encodeEventTopics({
+      abi: [underwritingSetEvent],
+      eventName: 'UnderwritingSet',
+      args: { agent: LUCHO as Hex },
+    }) as Hex[],
+    data: encodeAbiParameters(
+      [{ type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }],
+      [640n, 200_000000n, 80_000000n],
+    ),
+    blockNumber: 12n,
+    transactionHash: tx,
+  })
+  assert.ok(bound)
+  const story = buildStory([{ ...bound, timestamp: 1_000 }])
+  assert.equal(story.steps[0].title, 'Insurance Policy')
+  assert.match(story.steps[0].detail, /Policy bound/)
+  assert.match(story.steps[0].detail, /\$200\.00/)
+  assert.equal(shortHash(tx), '0xabab…abab')
+  assert.equal(relativeAge(1_000, 1_012_000), '12s ago')
 })

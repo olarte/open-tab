@@ -55,6 +55,38 @@ export const coverageReleasedEvent = {
   ],
 } as const
 
+export const underwritingSetEvent = {
+  type: 'event',
+  name: 'UnderwritingSet',
+  inputs: [
+    { name: 'agent', type: 'address', indexed: true },
+    { name: 'initialScore', type: 'uint256', indexed: false },
+    { name: 'creditLimit', type: 'uint256', indexed: false },
+    { name: 'monthlyBudget', type: 'uint256', indexed: false },
+  ],
+} as const
+
+export const defaultSettledEvent = {
+  type: 'event',
+  name: 'DefaultSettled',
+  inputs: [
+    { name: 'loanId', type: 'uint256', indexed: true },
+    { name: 'agent', type: 'address', indexed: true },
+    { name: 'loss', type: 'uint256', indexed: false },
+    { name: 'collateralSlashed', type: 'uint256', indexed: false },
+    { name: 'poolPaid', type: 'uint256', indexed: false },
+  ],
+} as const
+
+export const agentUninsurableEvent = {
+  type: 'event',
+  name: 'AgentUninsurable',
+  inputs: [
+    { name: 'agent', type: 'address', indexed: true },
+    { name: 'score', type: 'uint256', indexed: false },
+  ],
+} as const
+
 export const roundUpEvent = {
   type: 'event',
   name: 'RoundUp',
@@ -73,6 +105,9 @@ export const demoAbi = [
   loanRepaidEvent,
   coveredEvent,
   coverageReleasedEvent,
+  underwritingSetEvent,
+  defaultSettledEvent,
+  agentUninsurableEvent,
   roundUpEvent,
 ] as const
 
@@ -80,7 +115,17 @@ export type DemoEvent = {
   txHash: Hex
   blockNumber: bigint
   timestamp: number | null
-  name: 'PaymentProcessed' | 'LoanOpened' | 'LoanRepaid' | 'Covered' | 'CoverageReleased' | 'RoundUp' | 'Rejected'
+  name:
+    | 'PaymentProcessed'
+    | 'LoanOpened'
+    | 'LoanRepaid'
+    | 'Covered'
+    | 'CoverageReleased'
+    | 'UnderwritingSet'
+    | 'DefaultSettled'
+    | 'AgentUninsurable'
+    | 'RoundUp'
+    | 'Rejected'
   args: Record<string, unknown>
 }
 
@@ -92,6 +137,8 @@ export type DemoStep = {
   title: string
   detail: string
   amount: string | null
+  party: string | null
+  timestamp: number | null
   tone: 'ok' | 'bad'
   order: number
 }
@@ -246,6 +293,9 @@ export function decodeDemoLog(log: RawDemoLog): DemoEvent | null {
       name !== 'LoanRepaid' &&
       name !== 'Covered' &&
       name !== 'CoverageReleased' &&
+      name !== 'UnderwritingSet' &&
+      name !== 'DefaultSettled' &&
+      name !== 'AgentUninsurable' &&
       name !== 'RoundUp'
     ) {
       return null
@@ -277,7 +327,13 @@ export function eventIsForHousehold(event: DemoEvent, household: string, agent: 
     const who = event.name === 'RoundUp' ? argAddress(event, 'household') : argAddress(event, 'family')
     return same(who, household)
   }
-  if (event.name === 'Covered' || event.name === 'CoverageReleased') {
+  if (
+    event.name === 'Covered' ||
+    event.name === 'CoverageReleased' ||
+    event.name === 'UnderwritingSet' ||
+    event.name === 'DefaultSettled' ||
+    event.name === 'AgentUninsurable'
+  ) {
     return same(argAddress(event, 'agent'), agent)
   }
   return event.name === 'Rejected'
@@ -339,16 +395,29 @@ export function buildStory(events: DemoEvent[], live: LiveSnap = emptySnap): { s
     const repaid = group.find((event) => event.name === 'LoanRepaid')
     const released = group.find((event) => event.name === 'CoverageReleased')
     const rejected = group.find((event) => event.name === 'Rejected')
+    const bound = group.find((event) => event.name === 'UnderwritingSet')
+    const claim = group.find((event) => event.name === 'DefaultSettled')
+    const dropped = group.find((event) => event.name === 'AgentUninsurable')
     const tx = hash as Hex
-    const push = (kind: string, title: string, detail: string, amount: string | null, tone: 'ok' | 'bad') => {
+    const when = group.find((event) => event.timestamp !== null)?.timestamp ?? null
+    const push = (
+      kind: string,
+      title: string,
+      detail: string,
+      amount: string | null,
+      tone: 'ok' | 'bad',
+      party: string | null = null,
+    ) => {
       steps.push({
-        id: `${hash}:${kind}`,
+        id: `${hash}:${kind}:${steps.length}`,
         txHash: tx,
         blockNumber,
         kind,
         title,
         detail,
         amount,
+        party,
+        timestamp: when,
         tone,
         order: steps.length,
       })
@@ -373,26 +442,28 @@ export function buildStory(events: DemoEvent[], live: LiveSnap = emptySnap): { s
         `${store} is allowed, and ${formatDemoUsdc(argBig(payment, 'amount'))} fits the budget and the limit.`,
         formatDemoUsdc(argBig(payment, 'amount')),
         'ok',
+        store,
       )
       if (covered) {
         const bits = [rateLabel(argBig(covered, 'rateBps'))]
         if (live.score !== null) bits.unshift(`Score ${live.score.toString()}`)
         if (live.maxCover !== null) bits.push(`max cover ${formatDemoUsdc(live.maxCover)}`)
-        push('quote', 'Insurance quoted', bits.join(' · '), formatDemoUsdc(argBig(covered, 'premium')), 'ok')
+        push('quote', 'Insurance quoted', bits.join(' · '), formatDemoUsdc(argBig(covered, 'premium')), 'ok', 'AgentCover')
         push(
           'premium',
-          'Premium paid into the household pool',
-          'Coverage opened for this tab.',
+          'Insurance Policy',
+          `Premium paid ${formatDemoUsdc(argBig(covered, 'premium'))}. Cover ${formatDemoUsdc(argBig(covered, 'amount'))}.`,
           formatDemoUsdc(argBig(covered, 'premium')),
           'ok',
+          'AgentCover',
         )
       }
       if (opened || loanId > 0n) {
         const principal = opened ? argBig(opened, 'principal') : argBig(payment, 'amount')
-        push('tab', 'Tab opened', 'Credit drew this through drawForAgent.', formatDemoUsdc(principal), 'ok')
+        push('tab', 'Tab opened', 'Credit drew this through drawForAgent.', formatDemoUsdc(principal), 'ok', 'Credit')
       }
       const item = description || category || 'Purchase'
-      push('paid', 'Merchant paid', `${item}${category ? ` · ${category}` : ''} · ${store}`, formatDemoUsdc(argBig(payment, 'amount')), 'ok')
+      push('paid', 'Merchant paid', `${item}${category ? ` · ${category}` : ''} · ${store}`, formatDemoUsdc(argBig(payment, 'amount')), 'ok', store)
       const hit = matchStoreItem({ description, category, merchant })
       orders.push({
         id: `${hash}:order`,
@@ -407,25 +478,57 @@ export function buildStory(events: DemoEvent[], live: LiveSnap = emptySnap): { s
     } else if (covered) {
       push(
         'premium',
-        'Premium paid into the household pool',
-        'Coverage opened for this tab.',
+        'Insurance Policy',
+        `Premium paid ${formatDemoUsdc(argBig(covered, 'premium'))}. Cover ${formatDemoUsdc(argBig(covered, 'amount'))}.`,
         formatDemoUsdc(argBig(covered, 'premium')),
         'ok',
+        'AgentCover',
+      )
+    }
+
+    if (!payment && bound) {
+      push(
+        'cover',
+        'Insurance Policy',
+        `Policy bound. Starting score ${argBig(bound, 'initialScore').toString()}. Cover limit ${formatDemoUsdc(argBig(bound, 'creditLimit'))}.`,
+        formatDemoUsdc(argBig(bound, 'creditLimit')),
+        'ok',
+        'AgentCover',
+      )
+    }
+    if (claim) {
+      push(
+        'claim',
+        'Insurance Policy',
+        `Claim settled. Loss ${formatDemoUsdc(argBig(claim, 'loss'))}. Pool paid ${formatDemoUsdc(argBig(claim, 'poolPaid'))}.`,
+        formatDemoUsdc(argBig(claim, 'poolPaid')),
+        'ok',
+        'AgentCover',
+      )
+    }
+    if (dropped) {
+      push(
+        'cover',
+        'Insurance Policy',
+        `Score ${argBig(dropped, 'score').toString()}. This agent is not insurable.`,
+        null,
+        'bad',
+        'AgentCover',
       )
     }
 
     if (!payment && opened) {
-      push('tab', 'Tab opened', 'Credit drew this through drawForAgent.', formatDemoUsdc(argBig(opened, 'principal')), 'ok')
+      push('tab', 'Tab opened', 'Credit drew this through drawForAgent.', formatDemoUsdc(argBig(opened, 'principal')), 'ok', 'Credit')
     }
     if (roundup) {
-      push('roundup', 'Round-up saved', 'Spare change went to the vault.', formatDemoUsdc(argBig(roundup, 'change')), 'ok')
+      push('roundup', 'Round-up saved', 'Spare change went to the vault.', formatDemoUsdc(argBig(roundup, 'change')), 'ok', 'Savings vault')
     }
     if (repaid) {
-      push('repaid', 'Tab repaid', 'The household paid the tab back.', formatDemoUsdc(argBig(repaid, 'amount')), 'ok')
+      push('repaid', 'Tab repaid', 'The household paid the tab back.', formatDemoUsdc(argBig(repaid, 'amount')), 'ok', 'Household')
     }
     if (released) {
       const onTime = released.args.onTime === true
-      push('released', 'Coverage released', onTime ? 'Repaid on time.' : 'The cover is closed.', null, 'ok')
+      push('released', 'Coverage released', onTime ? 'Repaid on time.' : 'The cover is closed.', null, 'ok', 'AgentCover')
       if (shareWentUp(live) && live.shareAssets !== null && live.shareShares !== null) {
         push('share', 'Pool share value up', `A share is now ${formatShare(live.shareAssets, live.shareShares)}.`, formatShare(live.shareAssets, live.shareShares), 'ok')
       } else if (live.shareAssets !== null && live.shareShares !== null && live.shareShares > 0n) {
@@ -439,4 +542,40 @@ export function buildStory(events: DemoEvent[], live: LiveSnap = emptySnap): { s
     }
   }
   return { steps, orders }
+}
+
+/** Shorten 0x1234…abcd for a scanner row. */
+export function shortHash(hash: string): string {
+  if (hash.length < 12) return hash
+  return `${hash.slice(0, 6)}…${hash.slice(-4)}`
+}
+
+/** Age of a unix-second timestamp, as in "12s ago". */
+export function relativeAge(timestamp: number | null, nowMs: number): string {
+  if (timestamp === null || !Number.isFinite(timestamp)) return '—'
+  const delta = Math.max(0, Math.floor(nowMs / 1000 - timestamp))
+  if (delta < 60) return `${delta}s ago`
+  if (delta < 3600) return `${Math.floor(delta / 60)}m ago`
+  if (delta < 86400) return `${Math.floor(delta / 3600)}h ago`
+  return `${Math.floor(delta / 86400)}d ago`
+}
+
+const SCANNER_BADGE: Record<string, string> = {
+  policy: 'Policy Check',
+  rejected: 'Policy Check',
+  quote: 'Insurance Quote',
+  premium: 'Insurance Policy',
+  cover: 'Insurance Policy',
+  claim: 'Insurance Policy',
+  released: 'Insurance Policy',
+  tab: 'Tab Opened',
+  paid: 'Merchant Paid',
+  roundup: 'Round-up Saved',
+  repaid: 'Tab Repaid',
+  share: 'Pool Share',
+  score: 'Score Update',
+}
+
+export function scannerBadge(kind: string): string {
+  return SCANNER_BADGE[kind] ?? kind
 }
